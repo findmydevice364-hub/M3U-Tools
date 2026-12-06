@@ -1,5 +1,23 @@
 M3U Tools GitHub_version — независимый гражданский технический проект. Проект не выражает политической поддержки или осуждения государств, не занимается политической агитацией и не собирает средства на военные цели. Удаление политических материалов из репозитория является редакционным решением владельца проекта.
 
+English
+
+M3U Tools GitHub_version is an independent civilian technology project. The project does not express political support for or opposition to any state, does not engage in political propaganda, and does not raise funds for military purposes. The removal of political content from the repository is an editorial decision made by the project owner.
+
+Français
+
+M3U Tools GitHub_version est un projet technologique civil indépendant. Le projet n’exprime aucun soutien politique ni aucune opposition à l’égard d’un État, ne mène aucune propagande politique et ne collecte pas de fonds à des fins militaires. La suppression de contenus politiques du dépôt relève d’une décision éditoriale du propriétaire du projet.
+
+Deutsch
+
+M3U Tools GitHub_version ist ein unabhängiges ziviles Technologieprojekt. Das Projekt bringt weder politische Unterstützung für noch politische Ablehnung gegenüber irgendeinem Staat zum Ausdruck, betreibt keine politische Propaganda und sammelt keine Spenden für militärische Zwecke. Die Entfernung politischer Inhalte aus dem Repository ist eine redaktionelle Entscheidung des Projekteigentümers.
+
+Українська
+
+M3U Tools GitHub_version — незалежний цивільний технічний проєкт. Проєкт не висловлює політичної підтримки чи осуду будь-яких держав, не займається політичною пропагандою та не збирає кошти на військові цілі. Видалення політичних матеріалів із репозиторію є редакційним рішенням власника проєкту.
+
+
+
 
 # **M3U Tools: IPTV Playlist Editor**
 
