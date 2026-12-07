@@ -1,20 +1,58 @@
 #EXTM3U
 #EXTINF:-1 ,ТВК (Красноярск)
 https://air.tvk6.ru/tvk24/tracks-v2a1/mono.m3u8
-#EXTINF:-1 tvg-id="ART.ru@SD" group-title="Россия",ART (576p)
-http://89.104.114.24:8080/art/index.m3u8
+#EXTINF:-1 ,Осетия-Ирыстон
+https://catchup.videoline.ru/iriston/tracks-v1a1/mono.m3u8
+#EXTINF:-1 ,Югра
+https://live-ugratv.cdnvideo.ru/ugratv/ugratv/tracks-v1a1/mono.m3u8
+#EXTINF:-1 ,Эхо ТВ
+https://live-echotv.cdnvideo.ru/echotv/echotv.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="AISTTV.ru@SD" group-title="Россия",Аист ТВ (1080p)
+http://live2-aisttv.cdnvideo.ru/aisttv2/aisttv.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="ChannelOne.ru@SD" group-title="Россия",Channel One (576p)
+http://178.217.49.7/1/index.m3u8
+#EXTINF:-1 tvg-id="DrGeneScott.us@SD" group-title="США",Dr. Gene Scott (480p)
+https://wescottcc.piksel.tech/Manifest/UTB-NetworkStream.m3u8
+#EXTINF:-1 tvg-id="History2LatinAmerica.us@Panregional" group-title="США",History 2 Latin America (1080p)
+http://190.93.224.42/HISTORY-2/index.m3u8
 #EXTINF:-1 tvg-id="NewsoftheWorld.us@Global" group-title="США",NOW News Global (720p)
 https://nowhls.wns.live/hls/stream.m3u8
+#EXTINF:-1 tvg-id="TVSWomenSports.us@SD" group-title="США",TVS Women Sports (720p)
+https://rpn.bozztv.com/gusa/gusa-tvswsn/index.m3u8
+#EXTINF:-1 tvg-id="ZarinTV.us@SD" group-title="США",Zarin TV (1080p)
+https://fl1002.bozztv.com/gf-zarintv/index.m3u8
 #EXTINF:-1 tvg-id="UtsavPlus.uk@SD" group-title="Великобритания",Utsav Plus (720p)
 https://raw.githubusercontent.com/amazeyourself/adaptive-streams/refs/heads/main/streams/gb/YuppTV/UtsavPlus.m3u8
-#EXTINF:-1 tvg-id="7080TV.it@SD" group-title="Италия",70-80 TV (1080P)
-https://585b674743bbb.streamlock.net/9050/9050/playlist.m3u8
 #EXTINF:-1 tvg-id="LaNuovaTV.it@SD" group-title="Италия",La Nuova TV
 https://5dcabf026b188.streamlock.net/lanuovatvbas/livestream/playlist.m3u8
+#EXTINF:-1 tvg-id="T9.it@SD" group-title="Италия",T9 (288p)
+https://streaming.softwarecreation.it/tnove/tnove/playlist.m3u8
+#EXTINF:-1 tvg-id="12tv.es@SD" group-title="Испания",12TV Alicante (720p)
+https://cloud.fastchannel.es/mic/manifiest/hls/12tv/12tv.m3u8
+#EXTINF:-1 tvg-id="Canal7TeleValencia.es@SD" group-title="Испания",7 TeleValencia (576p)
+https://play.cdn.enetres.net/9E9557EFCEBB43A89CEC8FBD3C500247022/028/playlist.m3u8
+#EXTINF:-1 tvg-id="GuadaTV.es@SD" group-title="Испания",Guada TV (720p) [Not 24/7]
+https://cloud.streamingconnect.tv/hls/guadatv/guadatv.m3u8
+#EXTINF:-1 tvg-id="PopularTVMurcia.es@SD" group-title="Испания",Popular TV Murcia (1080p) [Not 24/7]
+https://cloud.fastchannel.es/mic/manifiest/populartvrm.m3u8
+#EXTINF:-1 tvg-id="TelevisionAranda.es@SD" group-title="Испания",Televisión Aranda (720p)
+https://cloud.streamingconnect.tv/hls/telearanda/telearanda.m3u8
+#EXTINF:-1 ,CNN International
+https://turnerlive.warnermediacdn.com/hls/live/586495/cnngo/cnn_slate/VIDEO_0_3564000.m3u8
+#EXTINF:-1 ,Легендарный 24
+https://sevas.1tvcrimea.ru/legendarniy24.m3u8
+#EXTINF:-1 ,Миллет
+https://live1.1tvcrimea.ru/milletlive.m3u8
+#EXTINF:-1 ,Первый крымский
+https://live1.1tvcrimea.ru/1tvcrimea.m3u8
+#EXTINF:-1 ,Симферополь 24
+https://simf.1tvcrimea.ru/simferopol24.m3u8
+#EXTINF:-1 ,Тео ТВ
+https://stream.teotv.ru/live/site360/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/7/74/ARB_24_logo1.png" group-title="Azerbaijan Channels",ARB 24
 https://upload.wikimedia.org/wikipedia/commons/7/74/ARB_24_logo1.png
-#EXTINF:-1 group-title="Turkish Channels",TV8 HD TR (rez)
-https://tv8.daioncdn.net/tv8/tv8_480p.m3u8?&sid=6i1zihqoe4on&app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/az/a/a3/G%C3%BCnAz_TV.png" group-title="Azerbaijan Channels",Günaz TV
+https://upload.wikimedia.org/wikipedia/az/a/a3/G%C3%BCnAz_TV.png
 #EXTINF:-1 group-title="Turkish Channels",ATV Avrupa TR
 http://109.205.166.68:80/server126/hls/atv_avrp.m3u8?st=zlMYxmFR95XcleNSH9WiWw&e=1676581240
 #EXTINF:-1 group-title="Turkish Channels",TÜRK HABER
@@ -23,90 +61,174 @@ https://edge1.socialsmart.tv/turkhaber/bant1/playlist.m3u8
 https://hls.rt.com/hls/rtdru.m3u8
 #EXTINF:-1 group-title="Radio",ANS ÇM Radio
 https://live.ansradio.ws:8443/mp3_128
+#EXTINF:-1 tvg-logo="../Channel/logo/TVM Channel.png",TVMChannel
+http://cdn-01.bonus-tv.ru:80/tvm_edge/tracks-v1a1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Калейдоскоп ТВ.png",Калейдоскоп ТВ
+http://cdn-01.bonus-tv.ru:80/Kaleidoskop_edge/index.m3u8
+#EXTINF:-1,fd715789-382f-4ec6-b4ba-d8e2fde59c7b.m3u8
+https://live.zhanafm.kz:8181/memfs/fd715789-382f-4ec6-b4ba-d8e2fde59c7b.m3u8
+#EXTINF:-1 tvg-logo="https://i.postimg.cc/GtKZ2wHT/unnamed.jpg",ГІТ
+https://i.postimg.cc/GtKZ2wHT/unnamed.jpg
 #EXTINF:-1 tvg-logo="https://assets.limehd.tv/uploads/channel/10428/thumb_2224509bdab82cfcfaffe6b73fe26e7c.png",Салям
 https://assets.limehd.tv/uploads/channel/10428/thumb_2224509bdab82cfcfaffe6b73fe26e7c.png
 #EXTINF:-1 tvg-logo="https://assets.limehd.tv/uploads/channel/10272/thumb_915e2961accb5f2736151caccb4c1ecc.png",Эхо ТВ 24
 https://assets.limehd.tv/uploads/channel/10272/thumb_915e2961accb5f2736151caccb4c1ecc.png
 #EXTINF:-1 tvg-logo="https://assets.limehd.tv/uploads/channel/10328/thumb_a2e9c7ca91051d2181c5bdb80e778001.png",НВК Саха HD
 https://assets.limehd.tv/uploads/channel/10328/thumb_a2e9c7ca91051d2181c5bdb80e778001.png
+#EXTINF:-1 tvg-logo="https://www.oreol.tv/img/mirpremium1.jpg",Мир Premium HD
+https://www.oreol.tv/img/mirpremium1.jpg
 #EXTINF:-1 tvg-logo="../Channel/logo/ТВ Центр.png",ТВ Центр Int
 https://mhd128.iptv2022.com/p/kd9b62i39TCjCr6X7kg-uQ,1743195601/streaming/tvc_int/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/ОТР.png",ОТР
-https://mhd128.iptv2022.com/p/LNGuys_Pr1GIwtGvNUHvDQ,1743195601/streaming/otr/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Суббота!.png",Суббота
-https://mhd128.iptv2022.com/p/JOMxH-aLkCGhKaCjw2P_XQ,1743195602/streaming/superott/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/СТС Love.png",СТС Love (+4)
+https://mhd128.iptv2022.com/p/3VzIzQsKzP7RUSqvB2gm_w,1743195603/streaming/stsloveplus4/324/1/index.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Ю (2).png",Ю (+7)
 https://mhd128.iptv2022.com/p/2BlykzTgF4z83WmnJS2eMw,1743195603/streaming/channeluplus7/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/ТНТ4.png",ТНТ4 (+4)
+https://mhd128.iptv2022.com/p/lKE_7ZRZLRiq5LxcF_a9ww,1743195604/streaming/tnt4plus4/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Че!2.png",Че! (+2)
+https://mhd128.iptv2022.com/p/MVLFMrz6BzsiYI9da36elw,1743195604/streaming/cheplus2/324/1/index.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Че!2.png",Че! (+4)
 https://mhd128.iptv2022.com/p/uffWQc1hdpoq5ZOiBgsUAw,1743195604/streaming/cheplus4/324/1/index.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Че!2.png",Че! (+7)
 https://mhd128.iptv2022.com/p/3QygINBB2WFZf41GUSLrzg,1743195604/streaming/cheplus7/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Индийское кино.png",Индийское кино
-https://mhd128.iptv2022.com/p/-cjB3YypC08x8kpUaFFulw,1743195605/streaming/india/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Родное кино.png",Родное кино
-https://mhd128.iptv2022.com/p/tNQrShm5wyZQIWq9MnHFvA,1743195605/streaming/rodnoe/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Киномикс.png",Киномикс
-https://mhd128.iptv2022.com/p/2EIBn3WoZAsWbKHF7ANCCQ,1743195605/streaming/kinomix/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Наше новое кино.png",Наше новое кино
-https://mhd128.iptv2022.com/p/hsqHKAWjner5iAMEgYXbjQ,1743195605/streaming/nashe_n_kino/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Блокбастер.png",Блокбастер
-https://mhd128.iptv2022.com/p/yEjM8Z5BFpg95Coj61X7mA,1743195605/streaming/blokbaster/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Timeless Dizi Channel.png",Timeless Dizi Channel
-https://mhd128.iptv2022.com/p/Fci2k2jm-LmQb6nm7EmZUg,1743195606/streaming/dizitv/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Советское кино.png",Советское кино
-https://mhd128.iptv2022.com/p/JXdVNpcnY52CUMN_3QCafg,1743195607/streaming/sovietmovs/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Shot TV.png",Shot TV
-https://mhd128.iptv2022.com/p/lLj5Lol-4_KCL8ioh6lLIw,1743195607/streaming/shottv/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1,Novella TV
+https://mhd128.iptv2022.com/p/jmVzlpgad9p7U4eQOBdP8w,1743195606/streaming/telenovella/324/1/index.m3u8
+#EXTINF:-1,Сапфир
+https://mhd128.iptv2022.com/p/C8z0qGzsv9KI72CwcCUlvA,1743195606/streaming/sapfir/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/FilmBox.png",FilmBox
+https://mhd128.iptv2022.com/p/eJpeXeAjBec0V47FLNhi_w,1743195606/streaming/filmbox/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Trash.png",Trash
+https://mhd128.iptv2022.com/p/pGoobe-wTDLxCwp4uVfzDw,1743195606/streaming/trash/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Кинопоказ HD.png",Кинопоказ
+https://mhd128.iptv2022.com/p/a0zvDOBPopF-P_EynHQlwQ,1743195606/streaming/kinopokaz/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Кинокомедия.png",Кинокомедия
+https://mhd128.iptv2022.com/p/bojuBl6rBwwLaeMliVOcNA,1743195606/streaming/kinocomedia/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Классика кино.png",Классика кино
+https://mhd128.iptv2022.com/p/Vuu9pKwkxHMPqUeUzXuY_w,1743195607/streaming/k_kino/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/НТВ Сериал.png",НТВ сериал
+https://mhd128.iptv2022.com/p/uLP0e-vfqTfKAkTD-tXKSA,1743195607/streaming/ntvserial/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/О!Кино.png",О!Кино
+https://mhd128.iptv2022.com/p/aN9S_YvR6Maj4eTmwVX-2g,1743195607/streaming/okino/324/1/index.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/СТС Kids.png",СТС Kids
 https://mhd128.iptv2022.com/p/XfJG3oieeJApzgBMjEjuRQ,1743195607/streaming/stskids/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Детский мир.png",Детский Мир
-https://mhd128.iptv2022.com/p/GkxyVAixZ5CwsufULKkGwg,1743195607/streaming/detmir/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Советские мультфильмы.png",Советские мультфильмы
-https://mhd128.iptv2022.com/p/ipY5tT9UH1XJP06zjjnMNw,1743195607/streaming/rusmult/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Авто Плюс.png",Авто плюс
+https://mhd128.iptv2022.com/p/yBx0LlDYKWsgCJf5cDbjzQ,1743195607/streaming/avtoplus/324/1/tracks-v5a1/mono.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Драйв.png",Драйв
 https://mhd128.iptv2022.com/p/VaN3dp1-WW3zn8cIDWgeXQ,1743195608/streaming/drive/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Оружие.png",Оружие
+https://mhd128.iptv2022.com/p/787248sEQMrm3EvJuZzH4g,1743195608/streaming/orujie/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Точка отрыва.png",Точка отрыва
+https://mhd128.iptv2022.com/p/4SkmNre9d00-JkfYaRQl3A,1743195608/streaming/tochkaotriva/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Диалоги о рыбалке.png",Диалоги о рыбалке
+https://mhd128.iptv2022.com/p/w2QgVSc_VpYbo0T7EFBhHw,1743195608/streaming/oribalke/324/1/tracks-v5a1/mono.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Наша тема.png",Наша тема
 https://mhd128.iptv2022.com/p/i1zpeJ4-ryXiP7-SKg0uYA,1743195608/streaming/mytheme/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Кухня ТВ.png",Кухня ТВ
-https://mhd128.iptv2022.com/p/Bl5GVFdGt9H2DyYigbcJyQ,1743195608/streaming/kuhnya/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Здоровье.png",Здоровье
-https://mhd128.iptv2022.com/p/ukcw91O7_aG4UNF4goGnPg,1743195608/streaming/zdrav/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Живи.png",Живи Активно
-https://mhd128.iptv2022.com/p/yjDXIkqrrqnkHfBTfC_p-g,1743195608/streaming/zhivi_aktivno/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Радость Моя.png",Радость моя
-https://mhd128.iptv2022.com/p/f-GIQNep8KRpTuuNp6flWA,1743195609/streaming/radost/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/ТБН.png",ТБН
-https://mhd128.iptv2022.com/p/KDIOLKpAfKguKFC5hCD33g,1743195609/streaming/tbn/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Food network HD.png",Food Time
+https://mhd128.iptv2022.com/p/rTx9QRpVEhvkMH4RO__fxg,1743195608/streaming/edahd/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Здоровое ТВ.png",Здоровое ТВ
+https://mhd128.iptv2022.com/p/fhU0eZ4kfvbpaRfKAc1-UQ,1743195608/streaming/zdorovoe/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Конный мир.png",Конный Мир
+https://mhd128.iptv2022.com/p/WureHP0MvsIGzW4kKG2b-A,1743195608/streaming/konniy/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/World Fashion Channel HD.png",World Fashion Channel HD
+https://mhd128.iptv2022.com/p/VUf46v8AWsdVfEAjKPDZCg,1743195609/streaming/world_fashion/324/1/index.m3u8
+#EXTINF:-1,TBN Baltia
+https://mhd128.iptv2022.com/p/3S5AP1asPBzMuK7oRHen1Q,1743195609/streaming/tbn_baltic/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1,The Explorers
+https://mhd128.iptv2022.com/p/ftQUeei3s8Jy3hwFBLVdYA,1743195609/streaming/explorers/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/RTG HD.png",RTG HD
+https://mhd128.iptv2022.com/p/sZbzJLi39ud5w3NOzxjAvA,1743195609/streaming/rtghd/324/1/tracks-v5a1/mono.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Travel+ adventure HD.png",Travel+Adventure HD
 https://mhd128.iptv2022.com/p/C5hrFBN9wb-LHJzqDAwlpw,1743195609/streaming/travelhd/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1,Big Planet
-https://mhd128.iptv2022.com/p/dhxUje73IBjOyHgkBbx-8w,1743195609/streaming/big_planet/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/ZooПарк.png",Zooпарк
+https://mhd128.iptv2022.com/p/x95mkSiqAym2TGfjiJcLSw,1743195609/streaming/zoopark/324/1/tracks-v5a1/mono.m3u8
 #EXTINF:-1 tvg-logo="../Channel/logo/Телепутешествия.png",Телепутешествия
 https://mhd128.iptv2022.com/p/vOkErg6uS5zmiux-2GwunQ,1743195610/streaming/adventure/324/1/tracks-v5a1/mono.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Luxury.png",LUXURY
-https://mhd128.iptv2022.com/p/d9oF-3ppdWhGkj0XQ9dycw,1743195610/streaming/luxury/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Мир 24.png",МИР-24
-https://mhd128.iptv2022.com/p/X5m0UDztTbxy69cPY-z4uw,1743195612/streaming/mir24/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Вместе-РФ.png",Вместе-РФ
-https://mhd128.iptv2022.com/p/Zi13br4clb5vptRlQMa_FA,1743195612/streaming/vmeste-rf/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/Aiva.png",AIVA
-https://mhd128.iptv2022.com/p/MiX4beVAHAoLfILSfgtbAQ,1743195620/streaming/aiva_tv/324/1/index.m3u8
-#EXTINF:-1 tvg-logo="../Channel/logo/1HD.png",1HD Music
-https://mhd128.iptv2022.com/p/HSQ04W-yQnD2Bvfjqzm6Rg,1743195620/streaming/1hd_music/324/1/index.m3u8
-#EXTINF:-1 tvg-id="TV1000RussianKinoGlobal.ru@SD" tvg-name="TV1000 Russian Kino Global" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/TV1000_%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B5_%D0%BA%D0%B8%D0%BD%D0%BE_2014.png/1280px-TV1000_%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B5_%D0%BA%D0%B8%D0%BD%D0%BE_2014.png" group-title="Movies",TV1000 Russian Kino Global
-https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/TV1000_%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B5_%D0%BA%D0%B8%D0%BD%D0%BE_2014.png/1280px-TV1000_%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%B5_%D0%BA%D0%B8%D0%BD%D0%BE_2014.png
+#EXTINF:-1 tvg-logo="../Channel/logo/Нано.png",Нано
+https://mhd128.iptv2022.com/p/EfiSahW-xeSJaPRYXj4Ubg,1743195610/streaming/nano/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/2x2.png",2x2
+https://mhd128.iptv2022.com/p/MEHWo7iS3D-XrPSY94dOJg,1743195610/streaming/2x2/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/360°.png",index.m3u8
+https://mhd128.iptv2022.com/p/C4I8shOn_QVvEK2xlDXsjA,1743195610/streaming/360sd/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Театр.png",Театр
+https://mhd128.iptv2022.com/p/60wlMKr_V2X15y72Fwf6Ug,1743195611/streaming/theater/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Матч! Футбол 2 HD.png",Матч! Футбол 2 HD
+https://mhd128.iptv2022.com/p/sK2AhyB8HCDfGnIAnsAmvw,1743195611/streaming/footbal2hd/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Хоккейный HD.png",Хоккей ТВ
+https://mhd128.iptv2022.com/p/gqWHoX1UO6_3jPh7GWMOIg,1743195611/streaming/hokkeyniy/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/НТВ Стиль.png",ТВ Спорт
+https://mhd128.iptv2022.com/p/qhv7DhY0ebvuKq_OSm0Fxg,1743195611/streaming/sportivniyhd/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1,KHL Prime
+https://mhd128.iptv2022.com/p/uQV1ohj8KY1YmzKBvsqZUw,1743195611/streaming/khlhd/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1,KHL
+https://mhd128.iptv2022.com/p/J3cxYKLXMP71O07yeoXJRQ,1743195611/streaming/khltv/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Бокс ТВ.png",Бокс ТВ
+https://mhd128.iptv2022.com/p/5Kv_1XVeI3KPlk3PCOzK0w,1743195611/streaming/bokstv/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Старт.png",Старт
+https://mhd128.iptv2022.com/p/7UtvMw5weHuiPMqhte3uQQ,1743195611/streaming/start/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/M-1 Global.png",M-1 Global
+https://mhd128.iptv2022.com/p/hdtZFT9TgdSuoVYnLSNAjg,1743195611/streaming/m1global/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1,СОЛОВЬЁВLIVE
+https://mhd128.iptv2022.com/p/-jxKj9xntnJrfVrNLgSttQ,1743195612/streaming/solovyevlive/324/1/tracks-v5a1/mono.m3u8
+#EXTINF:-1,index.m3u8
+https://filmtvgroup.hopto.org:8080/NovosilkiTB/index.m3u8?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpYXQiOjE3ODg2ODMzNjIsImV4cCI6MTc4ODc2OTc2Miwic3ViIjoiQWRtaW4ifQ.elQlt9rDrYlfbg85aZPXxIarprRqhdf58qFUNs3wQqs
+#EXTINF:-1 group-title="Україна 🇺🇦",1+1 Україна
+http://portal.ott.pink/C5UK_1plus1SD/index.m3u8?token=927E03BF1A83DF5DE6628CAF78BA2C13
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="https://kinowalk.hopto.org/web/image/218/128x128?unique=2026-02-24%2017:40:47.422997&access_token=f67f6256-bd3e-439b-93fd-6a635aa57fd4",Solo ink
+https://kinowalk.hopto.org/web/image/218/128x128?unique=2026-02-24%2017:40:47.422997&access_token=f67f6256-bd3e-439b-93fd-6a635aa57fd4
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="https://kinowalk.hopto.org/web/image/248/128x128?unique=2026-03-14%2018:28:20.161244&access_token=f31e46cb-dcb9-48dc-a602-fe33b7cab0d0",Ёжик в тумане
+https://kinowalk.hopto.org/web/image/248/128x128?unique=2026-03-14%2018:28:20.161244&access_token=f31e46cb-dcb9-48dc-a602-fe33b7cab0d0
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="https://kinowalk.hopto.org/web/image/179/128x128?unique=2026-02-20%2001:57:49.533570&access_token=25e4e035-148f-40a8-8026-e7fa708b4d3c",BOGI
+https://kinowalk.hopto.org/web/image/179/128x128?unique=2026-02-20%2001:57:49.533570&access_token=25e4e035-148f-40a8-8026-e7fa708b4d3c
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/160?unique=2026-02-20+01%3A57%3A49.533570&access_token=07a454fd-a3fc-4f16-8042-67fc431210e8",JTX Online
+http://kinowalk.hopto.org/static-content/logo/160?unique=2026-02-20+01%3A57%3A49.533570&access_token=07a454fd-a3fc-4f16-8042-67fc431210e8
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/187?unique=2026-02-20+01%3A57%3A49.533570&access_token=446ac72a-eb3b-4c09-b508-817873730086",Wfliq
+http://kinowalk.hopto.org/static-content/logo/187?unique=2026-02-20+01%3A57%3A49.533570&access_token=446ac72a-eb3b-4c09-b508-817873730086
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/232?unique=2026-03-03+11%3A23%3A02.745062&access_token=d51627b4-7222-48a3-a991-1111fed44292",Play 4 Fun
+http://kinowalk.hopto.org/static-content/logo/232?unique=2026-03-03+11%3A23%3A02.745062&access_token=d51627b4-7222-48a3-a991-1111fed44292
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/362?unique=2026-08-18+06%3A06%3A40.073859&access_token=975d1554-c87e-42f0-94dd-20a5867139f1",Мультфильмы VHS
+http://kinowalk.hopto.org/static-content/logo/362?unique=2026-08-18+06%3A06%3A40.073859&access_token=975d1554-c87e-42f0-94dd-20a5867139f1
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/271?unique=2026-04-19+06%3A49%3A49.005553&access_token=bfdd2f15-29dc-4a9f-9fd9-8c88201c1357",MAKARSTRIM
+http://kinowalk.hopto.org/static-content/logo/271?unique=2026-04-19+06%3A49%3A49.005553&access_token=bfdd2f15-29dc-4a9f-9fd9-8c88201c1357
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/344?unique=2026-07-28+12%3A08%3A53.376419&access_token=2b06a826-73eb-4ef0-ae60-ce714a327e16",CZM Music
+http://kinowalk.hopto.org/static-content/logo/344?unique=2026-07-28+12%3A08%3A53.376419&access_token=2b06a826-73eb-4ef0-ae60-ce714a327e16
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/360?unique=2026-08-17+19%3A25%3A23.235022&access_token=1b8ca5d4-8179-43aa-88e1-736d7d141bc9",VB_EDH90sandDH90s
+http://kinowalk.hopto.org/static-content/logo/360?unique=2026-08-17+19%3A25%3A23.235022&access_token=1b8ca5d4-8179-43aa-88e1-736d7d141bc9
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/364?unique=2026-08-18+15%3A58%3A59.400531&access_token=6aef4408-c919-4c26-8ca9-156a3ca30eb4",VB_GH_and_RandB
+http://kinowalk.hopto.org/static-content/logo/364?unique=2026-08-18+15%3A58%3A59.400531&access_token=6aef4408-c919-4c26-8ca9-156a3ca30eb4
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/366?unique=2026-08-18+20%3A53%3A33.152019&access_token=ab8049e5-d7f3-404c-8c36-3d85b5f1869e",VBRusDancePops80-90
+http://kinowalk.hopto.org/static-content/logo/366?unique=2026-08-18+20%3A53%3A33.152019&access_token=ab8049e5-d7f3-404c-8c36-3d85b5f1869e
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/347?unique=2026-07-28+12%3A11%3A30.141066&access_token=45e61d27-efa2-4e8c-a01e-05a8cbe39305",OldClip TV
+http://kinowalk.hopto.org/static-content/logo/347?unique=2026-07-28+12%3A11%3A30.141066&access_token=45e61d27-efa2-4e8c-a01e-05a8cbe39305
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/348?unique=2026-07-28+12%3A12%3A13.560538&access_token=bc3fd77c-e0f4-470e-95fc-e3fbeb2a310c",bstmsc
+http://kinowalk.hopto.org/static-content/logo/348?unique=2026-07-28+12%3A12%3A13.560538&access_token=bc3fd77c-e0f4-470e-95fc-e3fbeb2a310c
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/349?unique=2026-07-28+15%3A30%3A15.709752&access_token=2a4b04bf-4c80-42f3-963d-adad4d6baf08",mp4_collection
+http://kinowalk.hopto.org/static-content/logo/349?unique=2026-07-28+15%3A30%3A15.709752&access_token=2a4b04bf-4c80-42f3-963d-adad4d6baf08
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/373?unique=2026-08-22+08%3A24%3A32.579390&access_token=35e5eba9-d947-46f5-8385-293289dc3cd6",Um! Music
+http://kinowalk.hopto.org/static-content/logo/373?unique=2026-08-22+08%3A24%3A32.579390&access_token=35e5eba9-d947-46f5-8385-293289dc3cd6
+#EXTINF:-1 group-title="Кинозалы 🍿 (VPN)" tvg-logo="http://kinowalk.hopto.org/static-content/logo/350?unique=2026-07-28+15%3A30%3A52.044357&access_token=f8bb024a-3bb0-432e-a855-32f43147d5c6",Песни о любви
+http://kinowalk.hopto.org/static-content/logo/350?unique=2026-07-28+15%3A30%3A52.044357&access_token=f8bb024a-3bb0-432e-a855-32f43147d5c6
+#EXTINF:-1 group-title="Оргтехсервис 🎯VPN",Viasat Nature
+https://flussonic.mkpnet.ru/tv-7a85ea25208f5bf7/video.m3u8
+#EXTINF:-1 group-title="Оргтехсервис 🎯VPN",СТС Kids
+https://flussonic.mkpnet.ru/tv-4af112c31b77e2a8/video.m3u8
+#EXTINF:-1 tvg-id="NTVVitrina.ru@SD" tvg-name="NTV Vitrina" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/NTV_logo_2003.svg/1280px-NTV_logo_2003.svg.png" group-title="General",NTV Vitrina
+https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/NTV_logo_2003.svg/1280px-NTV_logo_2003.svg.png
+#EXTINF:-1 tvg-id="RadioRossii.ru@HD" tvg-name="Radio Rossii" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Radio_Rossii_logo.svg/1920px-Radio_Rossii_logo.svg.png" group-title="General",Radio Rossii
+https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Radio_Rossii_logo.svg/1920px-Radio_Rossii_logo.svg.png
 #EXTINF:-1 tvg-id="834" tvg-name="Дом кино" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%D0%B0_%D0%94%D0%BE%D0%BC_%D0%9A%D0%B8%D0%BD%D0%BE.png/960px-%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%D0%B0_%D0%94%D0%BE%D0%BC_%D0%9A%D0%B8%D0%BD%D0%BE.png" group-title="Movies",Дом кино
 https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%D0%B0_%D0%94%D0%BE%D0%BC_%D0%9A%D0%B8%D0%BD%D0%BE.png/960px-%D0%9B%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF_%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB%D0%B0_%D0%94%D0%BE%D0%BC_%D0%9A%D0%B8%D0%BD%D0%BE.png
 #EXTINF:-1 tvg-id="1683" tvg-name="Россия 24" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Rossiya-24_Logo.svg/960px-Rossiya-24_Logo.svg.png" group-title="News",Россия 24
 https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Rossiya-24_Logo.svg/960px-Rossiya-24_Logo.svg.png
 #EXTINF:-1 tvg-id="AbanteTV.ph@HD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/d/d9/Abante_masthead.svg" group-title="News",Abante TV (1080p)
 https://upload.wikimedia.org/wikipedia/commons/d/d9/Abante_masthead.svg
+#EXTINF:-1,playlist.m3u8
+https://edge.socialsmart.tv/naturaltv/bant1/playlist.m3u8
 #EXTINF:-1 tvg-id="AMCEurope.uk@CzechRepublic" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/AMC_logo_2019.svg/960px-AMC_logo_2019.svg.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/149.0.0.0 Safari/537.3" group-title="Movies",AMC Europe Czech Republic
 https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/AMC_logo_2019.svg/960px-AMC_logo_2019.svg.png
-#EXTINF:-1 tvg-id="AXNAdria.us@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/AXN_logo_%282015%29.svg/960px-AXN_logo_%282015%29.svg.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/156.0.0.0 Safari/537.36" group-title="Movies",AXN Adria (576p)
-https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/AXN_logo_%282015%29.svg/960px-AXN_logo_%282015%29.svg.png
-#EXTINF:-1 tvg-id="CinemaxCentralEurope.hu@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Cinemax_2016.svg/960px-Cinemax_2016.svg.png" group-title="Movies",Cinemax Central Europe
-https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Cinemax_2016.svg/960px-Cinemax_2016.svg.png
+#EXTINF:-1 tvg-id="AnimaxAsia.sg@Taiwan" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Animax.png/960px-Animax.png" group-title="Animation",Animax Asia Taiwan
+https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Animax.png/960px-Animax.png
+#EXTINF:-1 tvg-id="AXNCrime.us@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/AXN_Crime_-_Logo.png/960px-AXN_Crime_-_Logo.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/130.0.0.0 Safari/537.36" group-title="Movies",AXN Crime
+https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/AXN_Crime_-_Logo.png/960px-AXN_Crime_-_Logo.png
 #EXTINF:-1 tvg-id="CNAOriginals.sg@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/CNA_new_logo.svg/500px-CNA_new_logo.svg.png" group-title="Documentary",CNA Originals (1080p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/CNA_new_logo.svg/500px-CNA_new_logo.svg.png
 #EXTINF:-1 tvg-id="CNBCAsia.sg@HD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/CNBC_2025.svg/960px-CNBC_2025.svg.png" group-title="Business",CNBC Asia HD (1080p)
@@ -117,47 +239,451 @@ https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Discovery_H%26H_Logo_2
 https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/DistritoComediaLOGO2018.png/960px-DistritoComediaLOGO2018.png
 #EXTINF:-1,jobetalborezlive.m3u8
 https://vdo6.instainternet.com:3272/live/jobetalborezlive.m3u8
-#EXTINF:-1 tvg-id="H2.bg@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/History2_logo_%282022%29.svg/500px-History2_logo_%282022%29.svg.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/149.0.0.0 Safari/537.3" group-title="Documentary",H2
-https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/History2_logo_%282022%29.svg/500px-History2_logo_%282022%29.svg.png
+#EXTINF:-1 tvg-id="HBOFamilyAsia.sg@HD" tvg-logo="https://upload.wikimedia.org/wikipedia/en/thumb/d/d2/HBO_Family_Asia_logo.svg/960px-HBO_Family_Asia_logo.svg.png" group-title="Family",HBO Family Asia HD (1080p)
+https://upload.wikimedia.org/wikipedia/en/thumb/d/d2/HBO_Family_Asia_logo.svg/960px-HBO_Family_Asia_logo.svg.png
 #EXTINF:-1 tvg-id="HBOSignatureAsia.sg@HD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/HBO_Signature_Asia.png/960px-HBO_Signature_Asia.png" group-title="Movies",HBO Signature Asia HD (1080p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/HBO_Signature_Asia.png/960px-HBO_Signature_Asia.png
 #EXTINF:-1 tvg-id="HistoryAsia.us@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/History_%282021%29.svg/500px-History_%282021%29.svg.png" group-title="Documentary",History Asia (720p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/History_%282021%29.svg/500px-History_%282021%29.svg.png
+#EXTINF:-1 tvg-id="i24NEWSEnglishWorld.il@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/LOGO_i24NEWS.png/960px-LOGO_i24NEWS.png" group-title="News",i24NEWS English World (1080p)
+https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/LOGO_i24NEWS.png/960px-LOGO_i24NEWS.png
+#EXTINF:-1,playlist.m3u8
+https://cdn.vegasplus.us/vegas/mmn01/playlist.m3u8
 #EXTINF:-1,greektv.m3u8
 http://live.greektv.ca/hls1/greektv.m3u8
-#EXTINF:-1 tvg-id="PressTV.ir@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Press_TV_logo.svg/960px-Press_TV_logo.svg.png" http-referrer="https://odysee.com/" group-title="News",Press TV (720p)
-https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Press_TV_logo.svg/960px-Press_TV_logo.svg.png
+#EXTINF:-1,index.m3u8
+https://tvcdn01.esilnet.kz/tv/mtrk/index.m3u8
+#EXTINF:-1,2d2e1038-9eb2-44df-a9b9-109de5752f3b_output_0.m3u8
+https://stream2.pivotalelements.com/memfs/2d2e1038-9eb2-44df-a9b9-109de5752f3b_output_0.m3u8
+#EXTINF:-1,master.m3u8
+https://cdn.pishow.tv/ott/live/315/master.m3u8
 #EXTINF:-1 tvg-id="RAZ3International.ua@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/b/bb/Raz_3_%282026%29.png" group-title="Undefined",RAZ 3 International
 https://upload.wikimedia.org/wikipedia/commons/b/bb/Raz_3_%282026%29.png
-#EXTINF:-1,playlist.m3u8
-https://video1.getstreamhosting.com:1936/8172/8172/playlist.m3u8
-#EXTINF:-1,index.m3u8
-http://178.134.1.158:8081/RENTV/index.m3u8
 #EXTINF:-1 tvg-id="RTIndia.in@HD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/a0/Russia-today-logo.svg" group-title="News",RT India (1080p)
 https://upload.wikimedia.org/wikipedia/commons/a/a0/Russia-today-logo.svg
-#EXTINF:-1,chunklist.m3u8
-https://59d39900ebfb8.streamlock.net/rytqrolive/rytqrolive/chunklist.m3u8
-#EXTINF:-1 tvg-id="SangatTV.uk@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/en/c/c3/Sangat_TV_logo.png" group-title="Undefined",Sangat TV (576p)
-https://upload.wikimedia.org/wikipedia/en/c/c3/Sangat_TV_logo.png
-#EXTINF:-1 tvg-id="SohailTV.ca@SD" tvg-logo="https://i.ibb.co/dtzjKfT/Sohail-TV.png" group-title="General",Sohail TV (1080p)
-https://i.ibb.co/dtzjKfT/Sohail-TV.png
 #EXTINF:-1 tvg-id="StingrayDJAZZ.ca@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Stingray_Djazz.png/960px-Stingray_Djazz.png" group-title="Music",Stingray DJAZZ (1080p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Stingray_Djazz.png/960px-Stingray_Djazz.png
 #EXTINF:-1 tvg-id="StingrayEasyListening.ca@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Stingray_Music_logo.svg/960px-Stingray_Music_logo.svg.png" group-title="Music",Stingray Easy Listening (1080p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Stingray_Music_logo.svg/960px-Stingray_Music_logo.svg.png
+#EXTINF:-1,playlist.m3u8
+https://video1.getstreamhosting.com:1936/8322/8322/playlist.m3u8
+#EXTINF:-1 tvg-id="TLCSoutheastAsia.sg@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/TLC_Logo.svg/960px-TLC_Logo.svg.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/156.0.0.0 Safari/537.36" group-title="Lifestyle",TLC Southeast Asia
+https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/TLC_Logo.svg/960px-TLC_Logo.svg.png
 #EXTINF:-1 tvg-id="TNTLatinAmerica.us@Colombia" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/TNT_Logo_2016.svg/960px-TNT_Logo_2016.svg.png" group-title="Undefined",TNT Latin America Colombia (1080p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/TNT_Logo_2016.svg/960px-TNT_Logo_2016.svg.png
-#EXTINF:-1 tvg-id="TRTWorld.tr@HD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/TRT_World.svg/960px-TRT_World.svg.png" group-title="News",TRT World HD
-https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/TRT_World.svg/960px-TRT_World.svg.png
-#EXTINF:-1 tvg-id="TVRIWorld.id@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/TVRIWorld.png/960px-TVRIWorld.png" group-title="Undefined",TVRI World (1080p)
-https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/TVRIWorld.png/960px-TVRIWorld.png
+#EXTINF:-1 tvg-id="TSC.ca@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/TSC_logo.svg/960px-TSC_logo.svg.png" group-title="Shop",TSC (720p)
+https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/TSC_logo.svg/960px-TSC_logo.svg.png
 #EXTINF:-1,unisontvatem.m3u8
 https://stream.unison.mx/hls/unisontvatem.m3u8
-#EXTINF:-1 tvg-id="WarnerTVAsia.us@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Warner2018LA.png/960px-Warner2018LA.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/144.0.0.0 Safari/537.36" group-title="Movies",Warner TV Asia (720p)
-https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Warner2018LA.png/960px-Warner2018LA.png
-#EXTINF:-1,master.m3u8
-https://live2.tensila.com/onair-v-1.xfm1027/hls/master.m3u8
-#EXTINF:-1,zhpd.m3u8
-https://liveplay.ycrmt.cn/sxgd/zhpd.m3u8
+#EXTINF:-1,index.m3u8
+https://hls.vantagetv.ee/vrock_stream/index.m3u8
+#EXTINF:-1 tvg-id="ViuTV.hk@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/ViuTV_logo.svg/960px-ViuTV_logo.svg.png" group-title="Undefined",ViuTV (1080i)
+https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/ViuTV_logo.svg/960px-ViuTV_logo.svg.png
 #EXTINF:-1 tvg-id="ZeeTVAsiaPacific.sg@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Zee_TV_Logo_2025.svg/960px-Zee_TV_Logo_2025.svg.png" group-title="Undefined",Zee TV Asia Pacific (720p)
 https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Zee_TV_Logo_2025.svg/960px-Zee_TV_Logo_2025.svg.png
+#EXTINF:-1 tvg-name="ПЕРВЫЙ РЕСПУБЛИКАНСКИЙ" group-title="Республиканские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/pervyj_respublikanskij.png",ПЕРВЫЙ РЕСПУБЛИКАНСКИЙ
+https://comtel-dnr.ru/iptv/images/pervyj_respublikanskij.png
+#EXTINF:-1 tvg-name="НОВОРОССИЯ ТВ" group-title="Республиканские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/novorossiya_tv.png",НОВОРОССИЯ ТВ
+https://comtel-dnr.ru/iptv/images/novorossiya_tv.png
+#EXTINF:-1 tvg-name="ЮНИОН" group-title="Республиканские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/yunion.png",ЮНИОН
+https://comtel-dnr.ru/iptv/images/yunion.png
+#EXTINF:-1 tvg-name="ОПЛОТ ТВ" group-title="Республиканские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/oplot_tv.png",ОПЛОТ ТВ
+https://comtel-dnr.ru/iptv/images/oplot_tv.png
+#EXTINF:-1 tvg-name="ОПЛОТ 2" group-title="Республиканские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/oplot_2.png",ОПЛОТ 2
+https://comtel-dnr.ru/iptv/images/oplot_2.png
+#EXTINF:-1 tvg-name="NewsFrontTV" group-title="Республиканские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/newsfronttv.png",NewsFrontTV
+https://comtel-dnr.ru/iptv/images/newsfronttv.png
+#EXTINF:-1 tvg-name="ПЕРВЫЙ КАНАЛ" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/pervyj_kanal.png",ПЕРВЫЙ КАНАЛ
+https://comtel-dnr.ru/iptv/images/pervyj_kanal.png
+#EXTINF:-1 tvg-name="РОССИЯ 1" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rossiya_1.png",РОССИЯ 1
+https://comtel-dnr.ru/iptv/images/rossiya_1.png
+#EXTINF:-1 tvg-name="РОССИЯ 24" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rossiya_24.png",РОССИЯ 24
+https://comtel-dnr.ru/iptv/images/rossiya_24.png
+#EXTINF:-1 tvg-name="РЕН ТВ" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ren_tv.png",РЕН ТВ
+https://comtel-dnr.ru/iptv/images/ren_tv.png
+#EXTINF:-1 tvg-name="НТВ" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ntv.png",НТВ
+https://comtel-dnr.ru/iptv/images/ntv.png
+#EXTINF:-1 tvg-name="ТВ ЦЕНТР" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tv_centr.png",ТВ ЦЕНТР
+https://comtel-dnr.ru/iptv/images/tv_centr.png
+#EXTINF:-1 tvg-name="ПЯТЫЙ КАНАЛ" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/pyatyj_kanal.png",ПЯТЫЙ КАНАЛ
+https://comtel-dnr.ru/iptv/images/pyatyj_kanal.png
+#EXTINF:-1 tvg-name="ПЯТНИЦА" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/pyatnica.png",ПЯТНИЦА
+https://comtel-dnr.ru/iptv/images/pyatnica.png
+#EXTINF:-1 tvg-name="ЗВЕЗДА" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zvezda.png",ЗВЕЗДА
+https://comtel-dnr.ru/iptv/images/zvezda.png
+#EXTINF:-1 tvg-name="РОССИЯ КУЛЬТУРА" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rossiya_kultura.png",РОССИЯ КУЛЬТУРА
+https://comtel-dnr.ru/iptv/images/rossiya_kultura.png
+#EXTINF:-1 tvg-name="ПОБЕДА" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/pobeda.png",ПОБЕДА
+https://comtel-dnr.ru/iptv/images/pobeda.png
+#EXTINF:-1 tvg-name="СТС" group-title="Общероссийские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sts.png",СТС
+https://comtel-dnr.ru/iptv/images/sts.png
+#EXTINF:-1 tvg-name="ТВ-3" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tv_3.png",ТВ-3
+https://comtel-dnr.ru/iptv/images/tv_3.png
+#EXTINF:-1 tvg-name="КИНОСЕРИЯ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kinoseriya.png",КИНОСЕРИЯ
+https://comtel-dnr.ru/iptv/images/kinoseriya.png
+#EXTINF:-1 tvg-name="КИНОКОМЕДИЯ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kinokomediya.png",КИНОКОМЕДИЯ
+https://comtel-dnr.ru/iptv/images/kinokomediya.png
+#EXTINF:-1 tvg-name="КИНОХИТ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kinohit.png",КИНОХИТ
+https://comtel-dnr.ru/iptv/images/kinohit.png
+#EXTINF:-1 tvg-name="КИНОМИКС" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kinomiks.png",КИНОМИКС
+https://comtel-dnr.ru/iptv/images/kinomiks.png
+#EXTINF:-1 tvg-name="CINEMA" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/cinema.png",CINEMA
+https://comtel-dnr.ru/iptv/images/cinema.png
+#EXTINF:-1 tvg-name="SONY SCI-FI" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sony_sci_fi.png",SONY SCI-FI
+https://comtel-dnr.ru/iptv/images/sony_sci_fi.png
+#EXTINF:-1 tvg-name="НТВ СЕРИАЛ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ntv_serial.png",НТВ СЕРИАЛ
+https://comtel-dnr.ru/iptv/images/ntv_serial.png
+#EXTINF:-1 tvg-name="ДОМ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/dom_kino.png",ДОМ КИНО
+https://comtel-dnr.ru/iptv/images/dom_kino.png
+#EXTINF:-1 tvg-name="КИНОСВИДАНИЕ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kinosvidanie.png",КИНОСВИДАНИЕ
+https://comtel-dnr.ru/iptv/images/kinosvidanie.png
+#EXTINF:-1 tvg-name="КИНОСЕМЬЯ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kinosemya.png",КИНОСЕМЬЯ
+https://comtel-dnr.ru/iptv/images/kinosemya.png
+#EXTINF:-1 tvg-name="TV 1000" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tv1000.png",TV 1000
+https://comtel-dnr.ru/iptv/images/tv1000.png
+#EXTINF:-1 tvg-name="TV1000 ACTION" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tv1000_action.png",TV1000 ACTION
+https://comtel-dnr.ru/iptv/images/tv1000_action.png
+#EXTINF:-1 tvg-name="TV1000 РУССКОЕ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tv1000_russkoe_kino.png",TV1000 РУССКОЕ КИНО
+https://comtel-dnr.ru/iptv/images/tv1000_russkoe_kino.png
+#EXTINF:-1 tvg-name="TV XXI" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tv_xxi.png",TV XXI
+https://comtel-dnr.ru/iptv/images/tv_xxi.png
+#EXTINF:-1 tvg-name="A1" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/a_1.png",A1
+https://comtel-dnr.ru/iptv/images/a_1.png
+#EXTINF:-1 tvg-name="A2" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/a_2.png",A2
+https://comtel-dnr.ru/iptv/images/a_2.png
+#EXTINF:-1 tvg-name="AMEDIA HIT" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/amedia_hit.png",AMEDIA HIT
+https://comtel-dnr.ru/iptv/images/amedia_hit.png
+#EXTINF:-1 tvg-name="AMEDIA PREMIUM" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/amedia_premium.png",AMEDIA PREMIUM
+https://comtel-dnr.ru/iptv/images/amedia_premium.png
+#EXTINF:-1 tvg-name="PARAMOUNT CHANNEL" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/paramount_channel.png",PARAMOUNT CHANNEL
+https://comtel-dnr.ru/iptv/images/paramount_channel.png
+#EXTINF:-1 tvg-name="PARAMOUNT COMEDY" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/paramount_comedy.png",PARAMOUNT COMEDY
+https://comtel-dnr.ru/iptv/images/paramount_comedy.png
+#EXTINF:-1 tvg-name="SONY CHANNEL" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sony_channel.png",SONY CHANNEL
+https://comtel-dnr.ru/iptv/images/sony_channel.png
+#EXTINF:-1 tvg-name="SONY TURBO" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sony_turbo.png",SONY TURBO
+https://comtel-dnr.ru/iptv/images/sony_turbo.png
+#EXTINF:-1 tvg-name="FOX" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/fox.png",FOX
+https://comtel-dnr.ru/iptv/images/fox.png
+#EXTINF:-1 tvg-name="FOX LIFE" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/fox_life.png",FOX LIFE
+https://comtel-dnr.ru/iptv/images/fox_life.png
+#EXTINF:-1 tvg-name="FILMBOX RUSSIA" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/filmbox.png",FILMBOX RUSSIA
+https://comtel-dnr.ru/iptv/images/filmbox.png
+#EXTINF:-1 tvg-name="FILMBOX ARTHOUSE" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/filmbox_arthouse.png",FILMBOX ARTHOUSE
+https://comtel-dnr.ru/iptv/images/filmbox_arthouse.png
+#EXTINF:-1 tvg-name="РУССКИЙ БЕСТСЕЛЛЕР" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/russkij_bestseller.png",РУССКИЙ БЕСТСЕЛЛЕР
+https://comtel-dnr.ru/iptv/images/russkij_bestseller.png
+#EXTINF:-1 tvg-name="РУССКИЙ ДЕТЕКТИВ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/russkij_detektiv.png",РУССКИЙ ДЕТЕКТИВ
+https://comtel-dnr.ru/iptv/images/russkij_detektiv.png
+#EXTINF:-1 tvg-name="РУССКИЙ ИЛЛЮЗИОН" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/russkij_illyuzion.png",РУССКИЙ ИЛЛЮЗИОН
+https://comtel-dnr.ru/iptv/images/russkij_illyuzion.png
+#EXTINF:-1 tvg-name="РУССКИЙ РОМАН" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/russkij_roman.png",РУССКИЙ РОМАН
+https://comtel-dnr.ru/iptv/images/russkij_roman.png
+#EXTINF:-1 tvg-name="РТВ - ЛЮБИМОЕ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rtv_lyubimoe_kino.png",РТВ - ЛЮБИМОЕ КИНО
+https://comtel-dnr.ru/iptv/images/rtv_lyubimoe_kino.png
+#EXTINF:-1 tvg-name="РОДНОЕ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rodnoe_kino.png",РОДНОЕ КИНО
+https://comtel-dnr.ru/iptv/images/rodnoe_kino.png
+#EXTINF:-1 tvg-name="НСТ" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nst.png",НСТ
+https://comtel-dnr.ru/iptv/images/nst.png
+#EXTINF:-1 tvg-name="НАШЕ НОВОЕ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nashe_novoe_kino.png",НАШЕ НОВОЕ КИНО
+https://comtel-dnr.ru/iptv/images/nashe_novoe_kino.png
+#EXTINF:-1 tvg-name="МУЖСКОЕ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/muzhskoe_kino.png",МУЖСКОЕ КИНО
+https://comtel-dnr.ru/iptv/images/muzhskoe_kino.png
+#EXTINF:-1 tvg-name="МИР СЕРИАЛА" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mir_seriala.png",МИР СЕРИАЛА
+https://comtel-dnr.ru/iptv/images/mir_seriala.png
+#EXTINF:-1 tvg-name="ЕВРОКИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/evrokino.png",ЕВРОКИНО
+https://comtel-dnr.ru/iptv/images/evrokino.png
+#EXTINF:-1 tvg-name="ИЛЛЮЗИОН+" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/illyuzion_plyus.png",ИЛЛЮЗИОН+
+https://comtel-dnr.ru/iptv/images/illyuzion_plyus.png
+#EXTINF:-1 tvg-name="ИНДИЙСКОЕ КИНО" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/indijskoe_kino.png",ИНДИЙСКОЕ КИНО
+https://comtel-dnr.ru/iptv/images/indijskoe_kino.png
+#EXTINF:-1 tvg-name="ZEE-TV" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zee_tv_rossiya.png",ZEE-TV
+https://comtel-dnr.ru/iptv/images/zee_tv_rossiya.png
+#EXTINF:-1 tvg-name="Русская комедия" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/russkaya-komedia.png",Русская комедия
+https://comtel-dnr.ru/iptv/images/russkaya-komedia.png
+#EXTINF:-1 tvg-name="Hollywood" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/hollywood.png",Hollywood
+https://comtel-dnr.ru/iptv/images/hollywood.png
+#EXTINF:-1 tvg-name="Время" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/vremia.png",Время
+https://comtel-dnr.ru/iptv/images/vremia.png
+#EXTINF:-1 tvg-name="Star Family" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/star-family.png",Star Family
+https://comtel-dnr.ru/iptv/images/star-family.png
+#EXTINF:-1 tvg-name="КАРУСЕЛЬ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/karusel.png",КАРУСЕЛЬ
+https://comtel-dnr.ru/iptv/images/karusel.png
+#EXTINF:-1 tvg-name="В ГОСТЯХ У СКАЗКИ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/v_gostyah_u_skazki.png",В ГОСТЯХ У СКАЗКИ
+https://comtel-dnr.ru/iptv/images/v_gostyah_u_skazki.png
+#EXTINF:-1 tvg-name="КАНАЛ DISNEY" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kanal_disney.png",КАНАЛ DISNEY
+https://comtel-dnr.ru/iptv/images/kanal_disney.png
+#EXTINF:-1 tvg-name="МАЛЫШ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/malysh.png",МАЛЫШ
+https://comtel-dnr.ru/iptv/images/malysh.png
+#EXTINF:-1 tvg-name="NICKELODEON" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nickelodeon_rossiya.png",NICKELODEON
+https://comtel-dnr.ru/iptv/images/nickelodeon_rossiya.png
+#EXTINF:-1 tvg-name="NICK JR" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nick_jr.png",NICK JR
+https://comtel-dnr.ru/iptv/images/nick_jr.png
+#EXTINF:-1 tvg-name="CARTOON NETWORK" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/cartoon_network.png",CARTOON NETWORK
+https://comtel-dnr.ru/iptv/images/cartoon_network.png
+#EXTINF:-1 tvg-name="ДЕТСКИЙ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/detskij.png",ДЕТСКИЙ
+https://comtel-dnr.ru/iptv/images/detskij.png
+#EXTINF:-1 tvg-name="ДЕТСКИЙ МИР" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/detskij_mir.png",ДЕТСКИЙ МИР
+https://comtel-dnr.ru/iptv/images/detskij_mir.png
+#EXTINF:-1 tvg-name="МУЛЬТ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mult.png",МУЛЬТ
+https://comtel-dnr.ru/iptv/images/mult.png
+#EXTINF:-1 tvg-name="МУЛЬТИМАНИЯ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/multimaniya.png",МУЛЬТИМАНИЯ
+https://comtel-dnr.ru/iptv/images/multimaniya.png
+#EXTINF:-1 tvg-name="РАДОСТЬ МОЯ" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/radost_moya.png",РАДОСТЬ МОЯ
+https://comtel-dnr.ru/iptv/images/radost_moya.png
+#EXTINF:-1 tvg-name="О!" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/o_.png",О!
+https://comtel-dnr.ru/iptv/images/o_.png
+#EXTINF:-1 tvg-name="МУЛЬТ И МУЗЫКА" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mult_i_muzyka.png",МУЛЬТ И МУЗЫКА
+https://comtel-dnr.ru/iptv/images/mult_i_muzyka.png
+#EXTINF:-1 tvg-name="Мосфильм. Золотая коллекция" group-title="Кино" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mosfilm.png",Мосфильм. Золотая коллекция
+https://comtel-dnr.ru/iptv/images/mosfilm.png
+#EXTINF:-1 tvg-name="TIJI" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tiji.png",TIJI
+https://comtel-dnr.ru/iptv/images/tiji.png
+#EXTINF:-1 tvg-name="CTC Kids" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ctc_kids.png",CTC Kids
+https://comtel-dnr.ru/iptv/images/ctc_kids.png
+#EXTINF:-1 tvg-name="DA VINCI LEARNING" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/da_vinci_learning.png",DA VINCI LEARNING
+https://comtel-dnr.ru/iptv/images/da_vinci_learning.png
+#EXTINF:-1 tvg-name="GULLI GIRL" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/gulli_girl.png",GULLI GIRL
+https://comtel-dnr.ru/iptv/images/gulli_girl.png
+#EXTINF:-1 tvg-name="JIMJAM" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/jimjam.png",JIMJAM
+https://comtel-dnr.ru/iptv/images/jimjam.png
+#EXTINF:-1 tvg-name="ANI" group-title="Детские" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ani.png",ANI
+https://comtel-dnr.ru/iptv/images/ani.png
+#EXTINF:-1 tvg-name="ПОЕХАЛИ!" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/poexali.png",ПОЕХАЛИ!
+https://comtel-dnr.ru/iptv/images/poexali.png
+#EXTINF:-1 tvg-name="Суббота!" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/super.png",Суббота!
+https://comtel-dnr.ru/iptv/images/super.png
+#EXTINF:-1 tvg-name="НТВ ХИТ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ntv_hit.png",НТВ ХИТ
+https://comtel-dnr.ru/iptv/images/ntv_hit.png
+#EXTINF:-1 tvg-name="НТВ ПРАВО" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ntv_pravo.png",НТВ ПРАВО
+https://comtel-dnr.ru/iptv/images/ntv_pravo.png
+#EXTINF:-1 tvg-name="НТВ СТИЛЬ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ntv_stil.png",НТВ СТИЛЬ
+https://comtel-dnr.ru/iptv/images/ntv_stil.png
+#EXTINF:-1 tvg-name="САРАФАН" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sarafan.png",САРАФАН
+https://comtel-dnr.ru/iptv/images/sarafan.png
+#EXTINF:-1 tvg-name="СПАС" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/spas.png",СПАС
+https://comtel-dnr.ru/iptv/images/spas.png
+#EXTINF:-1 tvg-name="ДОМАШНИЙ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/domashnij.png",ДОМАШНИЙ
+https://comtel-dnr.ru/iptv/images/domashnij.png
+#EXTINF:-1 tvg-name="МИР" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mir.png",МИР
+https://comtel-dnr.ru/iptv/images/mir.png
+#EXTINF:-1 tvg-name="МИР 24" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mir_24.png",МИР 24
+https://comtel-dnr.ru/iptv/images/mir_24.png
+#EXTINF:-1 tvg-name="ОТР" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/otr.png",ОТР
+https://comtel-dnr.ru/iptv/images/otr.png
+#EXTINF:-1 tvg-name="ТНТ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tnt.png",ТНТ
+https://comtel-dnr.ru/iptv/images/tnt.png
+#EXTINF:-1 tvg-name="Ю" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/yu.png",Ю
+https://comtel-dnr.ru/iptv/images/yu.png
+#EXTINF:-1 tvg-name="VIASAT HISTORY" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/viasat_history.png",VIASAT HISTORY
+https://comtel-dnr.ru/iptv/images/viasat_history.png
+#EXTINF:-1 tvg-name="СТС LOVE" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sts_love.png",СТС LOVE
+https://comtel-dnr.ru/iptv/images/sts_love.png
+#EXTINF:-1 tvg-name="VIASAT NATURE" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/viasat_nature.png",VIASAT NATURE
+https://comtel-dnr.ru/iptv/images/viasat_nature.png
+#EXTINF:-1 tvg-name="DISCOVERY CHANNEL" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/discovery_channel_rossiya.png",DISCOVERY CHANNEL
+https://comtel-dnr.ru/iptv/images/discovery_channel_rossiya.png
+#EXTINF:-1 tvg-name="DISCOVERY SCIENCE" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/discovery_science.png",DISCOVERY SCIENCE
+https://comtel-dnr.ru/iptv/images/discovery_science.png
+#EXTINF:-1 tvg-name="NAT GEO WILD" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nat_geo_wild.png",NAT GEO WILD
+https://comtel-dnr.ru/iptv/images/nat_geo_wild.png
+#EXTINF:-1 tvg-name="NATIONAL GEOGRAPHIC" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/national_geographic.png",NATIONAL GEOGRAPHIC
+https://comtel-dnr.ru/iptv/images/national_geographic.png
+#EXTINF:-1 tvg-name="HISTORY" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/history.png",HISTORY
+https://comtel-dnr.ru/iptv/images/history.png
+#EXTINF:-1 tvg-name="Калейдоскоп ТВ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kaleydoskop.png",Калейдоскоп ТВ
+https://comtel-dnr.ru/iptv/images/kaleydoskop.png
+#EXTINF:-1 tvg-name="VIASAT EXPLORE" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/viasat_explore.png",VIASAT EXPLORE
+https://comtel-dnr.ru/iptv/images/viasat_explore.png
+#EXTINF:-1 tvg-name="ЖИВАЯ ПЛАНЕТА" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zhivaya_planeta.png",ЖИВАЯ ПЛАНЕТА
+https://comtel-dnr.ru/iptv/images/zhivaya_planeta.png
+#EXTINF:-1 tvg-name="ИСТОРИЯ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/istoriya.png",ИСТОРИЯ
+https://comtel-dnr.ru/iptv/images/istoriya.png
+#EXTINF:-1 tvg-name="МОЯ ПЛАНЕТА" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/moya_planeta.png",МОЯ ПЛАНЕТА
+https://comtel-dnr.ru/iptv/images/moya_planeta.png
+#EXTINF:-1 tvg-name="МОРСКОЙ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/morskoj.png",МОРСКОЙ
+https://comtel-dnr.ru/iptv/images/morskoj.png
+#EXTINF:-1 tvg-name="ОХОТА И РЫБАЛКА" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ohota_i_rybalka.png",ОХОТА И РЫБАЛКА
+https://comtel-dnr.ru/iptv/images/ohota_i_rybalka.png
+#EXTINF:-1 tvg-name="МУЖСКОЙ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/muzhskoj.png",МУЖСКОЙ
+https://comtel-dnr.ru/iptv/images/muzhskoj.png
+#EXTINF:-1 tvg-name="ДИАЛОГИ О РЫБАЛКЕ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/dialogi_o_rybalke.png",ДИАЛОГИ О РЫБАЛКЕ
+https://comtel-dnr.ru/iptv/images/dialogi_o_rybalke.png
+#EXTINF:-1 tvg-name="ДИКИЙ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/dikij.png",ДИКИЙ
+https://comtel-dnr.ru/iptv/images/dikij.png
+#EXTINF:-1 tvg-name="360° Подмосковье" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/360-podmoskovie.png",360° Подмосковье
+https://comtel-dnr.ru/iptv/images/360-podmoskovie.png
+#EXTINF:-1 tvg-name="12 канал Омск" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/12_kanal.png",12 канал Омск
+https://comtel-dnr.ru/iptv/images/12_kanal.png
+#EXTINF:-1 tvg-name="2X2" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/2x2.png",2X2
+https://comtel-dnr.ru/iptv/images/2x2.png
+#EXTINF:-1 tvg-name="365 ДНЕЙ ТВ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/365_dnej_tv.png",365 ДНЕЙ ТВ
+https://comtel-dnr.ru/iptv/images/365_dnej_tv.png
+#EXTINF:-1 tvg-name="8 КАНАЛ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/8_kanal.png",8 КАНАЛ
+https://comtel-dnr.ru/iptv/images/8_kanal.png
+#EXTINF:-1 tvg-name="Авто Плюс" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/avto-plus.png",Авто Плюс
+https://comtel-dnr.ru/iptv/images/avto-plus.png
+#EXTINF:-1 tvg-name="DRIVE" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/drive.png",ДРАЙВ
+https://comtel-dnr.ru/iptv/images/drive.png
+#EXTINF:-1 tvg-name="DocuBox HD" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/docubox.png",DocuBox HD
+https://comtel-dnr.ru/iptv/images/docubox.png
+#EXTINF:-1 tvg-name="DTX" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/dtx.png",DTX
+https://comtel-dnr.ru/iptv/images/dtx.png
+#EXTINF:-1 tvg-name="FASHIONBOX HD" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/fashionbox.png",FashionBox
+https://comtel-dnr.ru/iptv/images/fashionbox.png
+#EXTINF:-1 tvg-name="OCEAN TV" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/ocean_tv.png",OCEAN TV
+https://comtel-dnr.ru/iptv/images/ocean_tv.png
+#EXTINF:-1 tvg-name="OUTDOOR CHANNEL" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/outdoor_channel.png",OUTDOOR CHANNEL
+https://comtel-dnr.ru/iptv/images/outdoor_channel.png
+#EXTINF:-1 tvg-name="RTG TV" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rtg_tv.png",RTG TV
+https://comtel-dnr.ru/iptv/images/rtg_tv.png
+#EXTINF:-1 tvg-name="Моторспорт ТВ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/motorsporttv.png",Моторспорт ТВ
+https://comtel-dnr.ru/iptv/images/motorsporttv.png
+#EXTINF:-1 tvg-name="WORLD FASHION CHANNEL" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/world_fashion_channel.png",WORLD FASHION CHANNEL
+https://comtel-dnr.ru/iptv/images/world_fashion_channel.png
+#EXTINF:-1 tvg-name="ZooПарк" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zoopark.png",ZooПарк
+https://comtel-dnr.ru/iptv/images/zoopark.png
+#EXTINF:-1 tvg-name="АВТО24" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/avto24.png",АВТО24
+https://comtel-dnr.ru/iptv/images/avto24.png
+#EXTINF:-1 tvg-name="ДОКТОР" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/doktor.png",ДОКТОР
+https://comtel-dnr.ru/iptv/images/doktor.png
+#EXTINF:-1 tvg-name="ДОМАШНИЕ ЖИВОТНЫЕ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/domashnie_zhivotnye.png",ДОМАШНИЕ ЖИВОТНЫЕ
+https://comtel-dnr.ru/iptv/images/domashnie_zhivotnye.png
+#EXTINF:-1 tvg-name="ДОМАШНИЙ 1" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/domashnij_1.png",ДОМАШНИЙ 1
+https://comtel-dnr.ru/iptv/images/domashnij_1.png
+#EXTINF:-1 tvg-name="ЖАРА" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zhara.png",ЖАРА
+https://comtel-dnr.ru/iptv/images/zhara.png
+#EXTINF:-1 tvg-name="ЖИВИ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zhivi.png",ЖИВИ
+https://comtel-dnr.ru/iptv/images/zhivi.png
+#EXTINF:-1 tvg-name="ЗАГОРОДНАЯ ЖИЗНЬ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zagorodnaya_zhizn.png",ЗАГОРОДНАЯ ЖИЗНЬ
+https://comtel-dnr.ru/iptv/images/zagorodnaya_zhizn.png
+#EXTINF:-1 tvg-name="КТО ЕСТЬ КТО" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kto_est_kto.png",КТО ЕСТЬ КТО
+https://comtel-dnr.ru/iptv/images/kto_est_kto.png
+#EXTINF:-1 tvg-name="МАМА" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mama.png",МАМА
+https://comtel-dnr.ru/iptv/images/mama.png
+#EXTINF:-1 tvg-name="МИР УВЛЕЧЕНИЙ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mir_uvlechenij.png",МИР УВЛЕЧЕНИЙ
+https://comtel-dnr.ru/iptv/images/mir_uvlechenij.png
+#EXTINF:-1 tvg-name="Красная линия" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/krasnaya-linia.png",Красная линия
+https://comtel-dnr.ru/iptv/images/krasnaya-linia.png
+#EXTINF:-1 tvg-name="НАУКА" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nauka.png",НАУКА
+https://comtel-dnr.ru/iptv/images/nauka.png
+#EXTINF:-1 tvg-name="НАШЕ ТВ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nashe_tv.png",НАШЕ ТВ
+https://comtel-dnr.ru/iptv/images/nashe_tv.png
+#EXTINF:-1 tvg-name="ПЕРВЫЙ ВЕГЕТАРИАНСКИЙ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/pervyj_vegetarianskij.png",ПЕРВЫЙ ВЕГЕТАРИАНСКИЙ
+https://comtel-dnr.ru/iptv/images/pervyj_vegetarianskij.png
+#EXTINF:-1 tvg-name="РБК" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rbk.png",РБК
+https://comtel-dnr.ru/iptv/images/rbk.png
+#EXTINF:-1 tvg-name="СОВЕРШЕННО СЕКРЕТНО" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sovershenno_sekretno.png",СОВЕРШЕННО СЕКРЕТНО
+https://comtel-dnr.ru/iptv/images/sovershenno_sekretno.png
+#EXTINF:-1 tvg-name="Союз" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/muzsoyuz.png",Союз
+https://comtel-dnr.ru/iptv/images/muzsoyuz.png
+#EXTINF:-1 tvg-name="Travel+Adventure" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/travel-adventure.png",Travel+Adventure
+https://comtel-dnr.ru/iptv/images/travel-adventure.png
+#EXTINF:-1 tvg-name="ТЕХНО 24" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tekhno_24.png",ТЕХНО 24
+https://comtel-dnr.ru/iptv/images/tekhno_24.png
+#EXTINF:-1 tvg-name="ЧЕ" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/che.png",ЧЕ
+https://comtel-dnr.ru/iptv/images/che.png
+#EXTINF:-1 tvg-name="ТНТ4" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tnt4.png",ТНТ4
+https://comtel-dnr.ru/iptv/images/tnt4.png
+#EXTINF:-1 tvg-name="МАТЧ ТВ" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_tv.png",МАТЧ ТВ
+https://comtel-dnr.ru/iptv/images/match_tv.png
+#EXTINF:-1 tvg-name="МАТЧ АРЕНА" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_arena.png",МАТЧ АРЕНА
+https://comtel-dnr.ru/iptv/images/match_arena.png
+#EXTINF:-1 tvg-name="ФУТБОЛ" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/futbol.png",ФУТБОЛ
+https://comtel-dnr.ru/iptv/images/futbol.png
+#EXTINF:-1 tvg-name="МАТЧ ФУТБОЛ 1" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_futbol_1.png",МАТЧ ФУТБОЛ 1
+https://comtel-dnr.ru/iptv/images/match_futbol_1.png
+#EXTINF:-1 tvg-name="МАТЧ ФУТБОЛ 2" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_futbol_2.png",МАТЧ ФУТБОЛ 2
+https://comtel-dnr.ru/iptv/images/match_futbol_2.png
+#EXTINF:-1 tvg-name="МАТЧ ФУТБОЛ 3" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_futbol_3.png",МАТЧ ФУТБОЛ 3
+https://comtel-dnr.ru/iptv/images/match_futbol_3.png
+#EXTINF:-1 tvg-name="МАТЧ! СТРАНА" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_nash_sport.png",МАТЧ! СТРАНА
+https://comtel-dnr.ru/iptv/images/match_nash_sport.png
+#EXTINF:-1 tvg-name="МАТЧ ИГРА" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_igra.png",МАТЧ ИГРА
+https://comtel-dnr.ru/iptv/images/match_igra.png
+#EXTINF:-1 tvg-name="МАТЧ БОЕЦ" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match_boec.png",МАТЧ БОЕЦ
+https://comtel-dnr.ru/iptv/images/match_boec.png
+#EXTINF:-1 tvg-name="МАТЧ ПРЕМЬЕР" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/match-premiere.png",МАТЧ ПРЕМЬЕР
+https://comtel-dnr.ru/iptv/images/match-premiere.png
+#EXTINF:-1 tvg-name="Extreme sports" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/extreme_sports.png",Extreme sports
+https://comtel-dnr.ru/iptv/images/extreme_sports.png
+#EXTINF:-1 tvg-name="Fast'n'Funbox" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/fast_and_fun_box.png",Fast&FunBox
+https://comtel-dnr.ru/iptv/images/fast_and_fun_box.png
+#EXTINF:-1 tvg-name="FIGHTBOX" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/fightbox.png",FIGHTBOX
+https://comtel-dnr.ru/iptv/images/fightbox.png
+#EXTINF:-1 tvg-name="Мир Баскетбола" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mir-basketbola.png",Мир Баскетбола
+https://comtel-dnr.ru/iptv/images/mir-basketbola.png
+#EXTINF:-1 tvg-name="Viasat Sport" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/viasat_sport.png",Viasat Sport
+https://comtel-dnr.ru/iptv/images/viasat_sport.png
+#EXTINF:-1 tvg-name="Бокс ТВ" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/box-tv.png",Бокс ТВ
+https://comtel-dnr.ru/iptv/images/box-tv.png
+#EXTINF:-1 tvg-name="Eurosport 1" group-title="Спорт" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/eurosport1.png",Eurosport 1
+https://comtel-dnr.ru/iptv/images/eurosport1.png
+#EXTINF:-1 tvg-name="МУЗ-ТВ" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/muz_tv.png",МУЗ-ТВ
+https://comtel-dnr.ru/iptv/images/muz_tv.png
+#EXTINF:-1 tvg-name="RU.TV" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rutv.png",RU.TV
+https://comtel-dnr.ru/iptv/images/rutv.png
+#EXTINF:-1 tvg-name="BRIDGE TV CLASSIC" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/bridge_tv_classic.png",BRIDGE TV CLASSIC
+https://comtel-dnr.ru/iptv/images/bridge_tv_classic.png
+#EXTINF:-1 tvg-name="BRIDGE TV Hits" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/bridge_tv_dance.png",BRIDGE TV Hits
+https://comtel-dnr.ru/iptv/images/bridge_tv_dance.png
+#EXTINF:-1 tvg-name="BRIDGE TV РУССКИЙ ХИТ" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/bridge_tv_russkij_hit.png",BRIDGE TV РУССКИЙ ХИТ
+https://comtel-dnr.ru/iptv/images/bridge_tv_russkij_hit.png
+#EXTINF:-1 tvg-name="EUROPA PLUS TV" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/europa_plus_tv.png",EUROPA PLUS TV
+https://comtel-dnr.ru/iptv/images/europa_plus_tv.png
+#EXTINF:-1 tvg-name="MCM Top" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mcm_top.png",MCM Top
+https://comtel-dnr.ru/iptv/images/mcm_top.png
+#EXTINF:-1 tvg-name="San Porto" group-title="Знания и развлечения" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/san_porto.png",San Porto
+https://comtel-dnr.ru/iptv/images/san_porto.png
+#EXTINF:-1 tvg-name="Восток ТВ" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/vostok-tv.png",Восток ТВ
+https://comtel-dnr.ru/iptv/images/vostok-tv.png
+#EXTINF:-1 tvg-name="MTV Rocks" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mtv_rocks.png",MTV Rocks
+https://comtel-dnr.ru/iptv/images/mtv_rocks.png
+#EXTINF:-1 tvg-name="MTV РОССИЯ" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/mtv_rossiya.png",MTV РОССИЯ
+https://comtel-dnr.ru/iptv/images/mtv_rossiya.png
+#EXTINF:-1 tvg-name="LEOMAX" group-title="FTA" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/shop24.png",LEOMAX
+https://comtel-dnr.ru/iptv/images/shop24.png
+#EXTINF:-1 tvg-name="КВН ТВ" group-title="FTA" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/kvn_tv.png",КВН ТВ
+https://comtel-dnr.ru/iptv/images/kvn_tv.png
+#EXTINF:-1 tvg-name="RUSSIAN MUSICBOX" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/russian_musicbox.png",RUSSIAN MUSICBOX
+https://comtel-dnr.ru/iptv/images/russian_musicbox.png
+#EXTINF:-1 tvg-name="VH1 CLASSIC" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/vh1_classic.png",VH1 CLASSIC
+https://comtel-dnr.ru/iptv/images/vh1_classic.png
+#EXTINF:-1 tvg-name="VH1 European" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/vh1.png",VH1 European
+https://comtel-dnr.ru/iptv/images/vh1.png
+#EXTINF:-1 tvg-name="Майдан" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/majdan.png",Майдан
+https://comtel-dnr.ru/iptv/images/majdan.png
+#EXTINF:-1 tvg-name="МУЗЫКА ПЕРВОГО" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/muzyka_pervogo.png",МУЗЫКА ПЕРВОГО
+https://comtel-dnr.ru/iptv/images/muzyka_pervogo.png
+#EXTINF:-1 tvg-name="НОСТАЛЬГИЯ" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/nostalgiya.png",НОСТАЛЬГИЯ
+https://comtel-dnr.ru/iptv/images/nostalgiya.png
+#EXTINF:-1 tvg-name="О2ТВ" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/o2tv.png",О2ТВ
+https://comtel-dnr.ru/iptv/images/o2tv.png
+#EXTINF:-1 tvg-name="ТНТ MUSIC" group-title="Музыка" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/tnt_music.png",ТНТ MUSIC
+https://comtel-dnr.ru/iptv/images/tnt_music.png
+#EXTINF:-1 tvg-name="ЩЕЛКОВО" group-title="Информационные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/shchelkovo.png",ЩЕЛКОВО
+https://comtel-dnr.ru/iptv/images/shchelkovo.png
+#EXTINF:-1 tvg-name="RT America" group-title="Информационные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rt.png",RT America (английский)
+https://comtel-dnr.ru/iptv/images/rt.png
+#EXTINF:-1 tvg-name="ПРОДВИЖЕНИЕ" group-title="Информационные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/prodvizhenie.png",ПРОДВИЖЕНИЕ
+https://comtel-dnr.ru/iptv/images/prodvizhenie.png
+#EXTINF:-1 tvg-name="RT Doc" group-title="Информационные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/rtd.png",RT Doc
+https://comtel-dnr.ru/iptv/images/rtd.png
+#EXTINF:-1 tvg-name="Большая Азия" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/bolshaya-azia.png",Большая Азия
+https://comtel-dnr.ru/iptv/images/bolshaya-azia.png
+#EXTINF:-1 tvg-name="Загородная Жизнь" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/zagorodnaya-zhizn.png",Загородная жизнь
+https://comtel-dnr.ru/iptv/images/zagorodnaya-zhizn.png
+#EXTINF:-1 tvg-name="МОСКВА 24" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/moskva_24.png",МОСКВА 24
+https://comtel-dnr.ru/iptv/images/moskva_24.png
+#EXTINF:-1 tvg-name="БЕЛРОС" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/belros.png",БЕЛРОС
+https://comtel-dnr.ru/iptv/images/belros.png
+#EXTINF:-1 tvg-name="БСТ" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/bst.png",БСТ
+https://comtel-dnr.ru/iptv/images/bst.png
+#EXTINF:-1 tvg-name="Дон 24" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/don-24.png",Дон 24
+https://comtel-dnr.ru/iptv/images/don-24.png
+#EXTINF:-1 tvg-name="САНКТ-ПЕТЕРБУРГ" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/sankt_peterburg.png",САНКТ-ПЕТЕРБУРГ
+https://comtel-dnr.ru/iptv/images/sankt_peterburg.png
+#EXTINF:-1 tvg-name="Москва. Доверие" group-title="Региональные" tvg-shift="0" tvg-logo="https://comtel-dnr.ru/iptv/images/moskva_doverie.png",Москва. Доверие
+https://comtel-dnr.ru/iptv/images/moskva_doverie.png
+#EXTINF:-1,playlist.m3u8
+https://qazsporttv-stream.qazcdn.com/qazsporttv3/qazsporttv3/playlist.m3u8
