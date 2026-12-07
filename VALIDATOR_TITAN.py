@@ -171,7 +171,10 @@ FFPROBE_READ_SECONDS = 5
 # NINE SOURCES
 # ============================================================
 
+
 SOURCES = [
+
+    # EXISTING SOURCES — ORIGINAL 9
 
     "https://gist.githubusercontent.com/ageresz/a1b1790b4febbf219df31ba32094e3bf/raw/76a3d1b67274410099fd7b665ba82380c22b4aec/4_List.m3u",
 
@@ -191,7 +194,21 @@ SOURCES = [
 
     "https://gist.githubusercontent.com/vladbondarenko97/b5d664837bd8ae6c74bc1196895ab1e2/raw/67e3bcfbae04849d2cbee41d2196a5ce5a0a0215/all.m3u",
 
+
+    # TITAN RUSSIA EXPANSION — NEW SOURCES
+
+    "https://gist.githubusercontent.com/halfnother/13180f5acbaa212b220f87cccfc79ceb/raw/d643c01aeb7dfd7cfc0c41338f26530c28db8649/ABCKT_Base.m3u",
+
+    "https://gist.githubusercontent.com/adikturmys-netizen/b2999005513116fc35db21d2e6288593/raw/622c7d766a3aa3dd922e2d708cf6d1c1e936a356/aitek_astana",
+
+    "https://gist.githubusercontent.com/adikturmys-netizen/3f6a418b9ec1c522678bf545310447e3/raw/fd982dab35d9f2fd9e7eb02918b3e6d65b449b62/aitek_channels.m3u",
+
+    "https://gist.githubusercontent.com/SergeySorokin/18fc87c93de1edb45634c6767de6468a/raw/a2d93609a7b7ab12b79a35bec0d5d837de7199ac/iptv.m3u8",
+
+    "https://gist.githubusercontent.com/Kurochka270/f3964ebe7318f887fd7265077dad8c13/raw/fe9028e0050ec55dacf41e365965939b806827d1/gistfile1.m3u",
+
 ]
+
 
 
 # ============================================================
