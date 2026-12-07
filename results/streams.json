@@ -1,0 +1,29 @@
+[
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/tvc.stream/playlist.m3u8",
+    "type": "HLS",
+    "title": "ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/tv-centr",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:19:58.668664+00:00"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/live/tvc.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/tv-centr",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:19:58.669859+00:00"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/tvc-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/tv-centr",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:19:58.670725+00:00"
+  }
+]
