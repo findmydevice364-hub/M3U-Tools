@@ -1,0 +1,27 @@
+#EXTM3U
+#EXTINF:-1 tvg-logo="../Channel/logo/Дума ТВ.png",Дума ТВ HD
+https://dumatv.iptv2022.com/tracks-v2a1/mono.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Россия 1 HD.png",Россия 1 HD
+http://mfe01.cliptv.az/dash/Rossiya_1_HDhfhf937456.ism/playlist.mpd
+#EXTINF:-1 tvg-logo="../Channel/logo/Че!.png",ЧЕ!
+https://mhd128.iptv2022.com/p/baoxSzb3p6vmRf605WCkPA,1743195610/streaming/cheott/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Успех.png",Успех
+https://mhd128.iptv2022.com/p/KwG6i4E96OI2ZjtKcfKYyw,1743195610/streaming/uspeh/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/НТВ Право.png",ТВ ПРНК
+https://mhd128.iptv2022.com/p/WhgVaLVlf3cZ_EF-ec_9rg,1743195611/streaming/1pnk/324/1/index.m3u8
+#EXTINF:-1 tvg-logo="../Channel/logo/Шант News HD.png",News Front TV
+https://mhd128.iptv2022.com/p/k4WTxju9JaJfo5ryu3pVQA,1743195621/streaming/news-front/324/1/index.m3u8
+#EXTINF:-1 group-title="CHILDREN'S 🧙",2x2
+http://5.188.221.43:8080/play/2x2
+#EXTINF:-1 group-title="CHILDREN'S 🧙",Солнце
+http://5.188.221.43:8080/play/disney
+#EXTINF:-1 group-title="♥18+",НЕВЕСТА
+https://video2.tizam.cc/files/1940967/la_sposa__s_perevodom.mp4
+#EXTINF:-1 tvg-id="FashionTV.ru@SD" tvg-name="FashionTV" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Fashion_TV_logo.svg/960px-Fashion_TV_logo.svg.png" group-title="Lifestyle",FashionTV
+https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Fashion_TV_logo.svg/960px-Fashion_TV_logo.svg.png
+#EXTINF:-1 tvg-id="RadioRossii.ru@HD" tvg-name="Radio Rossii" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Radio_Rossii_logo.svg/1920px-Radio_Rossii_logo.svg.png" group-title="General",Radio Rossii
+https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Radio_Rossii_logo.svg/1920px-Radio_Rossii_logo.svg.png
+#EXTINF:-1 tvg-id="QazaqstanInternational.kz@SD" tvg-logo="https://cdn.qazaqstan.tv/qazaqstan.png?w=420&h=196&format=png&resize=aspectfill&g=centeralt=" group-title="General",Qazaqstan International
+https://cdn.qazaqstan.tv/qazaqstan.png?w=420&h=196&format=png&resize=aspectfill&g=centeralt=
+#EXTINF:-1 tvg-id="TLCSoutheastAsia.sg@SD" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/TLC_Logo.svg/960px-TLC_Logo.svg.png" http-user-agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,like Gecko) Chrome/156.0.0.0 Safari/537.36" group-title="Lifestyle",TLC Southeast Asia
+https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/TLC_Logo.svg/960px-TLC_Logo.svg.png
