@@ -4,16 +4,16 @@
 """
 M3U DOMAIN DISCOVERY WORKER
 NLConnect reference domain database
-Version 2.1 (parallel + safe diagnostics + full logic)
+Version 2.1-expanded-fixed
 
-Single-file scanner.
-No domains.txt required.
-
-Output:
-results/streams.m3u
-results/streams.csv
-results/streams.json
-results/scan_report.json
+Исправления:
+- Реализован SAVE_INTERVAL
+- Проверка HTTP-статуса
+- Проверка final_url после редиректа
+- Разделение classification / validation_status
+- Шаблоны и неполные URL сохраняются в диагностику
+- Периодическое сохранение Master-результатов
+- Более точный учёт ошибок и пропущенных доменов
 """
 
 import asyncio
@@ -25,17 +25,18 @@ import re
 import hashlib
 import socket
 import ipaddress
-import traceback
+import sys
 from pathlib import Path
-from urllib.parse import urljoin, urlparse, urldefrag, parse_qs
+from urllib.parse import urljoin, urlparse, urldefrag
 from datetime import datetime, timezone
-from collections import defaultdict
+from collections import defaultdict, Counter
 from html.parser import HTMLParser
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, field
 from typing import Optional, List, Dict, Any, Set, Tuple
 
 
-VERSION = "2.1-full"
+VERSION = "2.1-expanded-fixed"
+BUILD_DATE = "2026-12-07"
 
 SOURCE = (
     "https://www.nlconnect.org/over-ons/"
@@ -51,26 +52,31 @@ OUTPUT.mkdir(exist_ok=True)
 
 DOMAIN_CONCURRENCY = 45
 MASTER_CONCURRENCY = 30
-PAGE_CONCURRENCY = 15
+PAGE_CONCURRENCY = 20          # слегка увеличен
 
 TIMEOUT = 15
+CONNECT_TIMEOUT = 8
 MAX_PAGE_SIZE = 2 * 1024 * 1024
 MAX_PAGES_PER_DOMAIN = 20
 MAX_TOTAL_PAGES = 50000
+MAX_REDIRECTS = 5
 
-SAVE_INTERVAL = 25
+SAVE_INTERVAL = 25             # сохранять каждые N доменов
 
-USER_AGENT = "M3U-Worker-Public-Discovery/2.1"
+USER_AGENT = "M3U-Worker-Public-Discovery/2.1-expanded-fixed"
+ACCEPT_HEADER = "text/html,application/json,application/javascript,*/*"
+ACCEPT_LANGUAGE = "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7"
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s"
+    format="%(asctime)s [%(levelname)-7s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
 )
 log = logging.getLogger("M3U-WORKER")
 
 
 # ============================================================
-# COMPLETE EMBEDDED DOMAIN DATABASE
+# COMPLETE EMBEDDED DOMAIN DATABASE (без изменений)
 # ============================================================
 
 DOMAINS_TEXT = r"""
@@ -874,7 +880,7 @@ zvezdatv.ru
 
 
 # ============================================================
-# DATABASE PROCESSING
+# DATABASE
 # ============================================================
 
 def load_database() -> Tuple[List[str], List[str]]:
@@ -897,12 +903,19 @@ def load_database() -> Tuple[List[str], List[str]]:
 DOMAINS, WILDCARDS = load_database()
 
 
+# ============================================================
+# UTILS
+# ============================================================
+
 def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
 def stream_type(url: str) -> Optional[str]:
-    path = urlparse(url).path.lower()
+    try:
+        path = urlparse(url).path.lower()
+    except Exception:
+        return None
     if path.endswith(".m3u8"):
         return "HLS"
     if path.endswith(".mpd"):
@@ -913,7 +926,10 @@ def stream_type(url: str) -> Optional[str]:
 
 
 def normalize_url(url: str) -> str:
-    return urldefrag(url.strip())[0].rstrip(".,;\"')]}>")
+    try:
+        return urldefrag(url.strip())[0].rstrip(".,;\"')]}>")
+    except Exception:
+        return url.strip()
 
 
 def is_allowed_host(host: Optional[str]) -> bool:
@@ -923,20 +939,15 @@ def is_allowed_host(host: Optional[str]) -> bool:
     if host in DOMAINS:
         return True
     for wildcard in WILDCARDS:
-        if host.endswith("." + wildcard):
+        if host == wildcard or host.endswith("." + wildcard):
             return True
     return False
 
 
 async def safe_public_host(host: str) -> bool:
-    """Асинхронная проверка DNS без блокировки event loop."""
     try:
         loop = asyncio.get_running_loop()
-        addresses = await loop.getaddrinfo(
-            host,
-            None,
-            type=socket.SOCK_STREAM
-        )
+        addresses = await loop.getaddrinfo(host, None, type=socket.SOCK_STREAM)
         if not addresses:
             return False
         for address in addresses:
@@ -949,6 +960,81 @@ async def safe_public_host(host: str) -> bool:
 
 
 # ============================================================
+# HLS CLASSIFICATION + URL VALIDATION
+# ============================================================
+
+def classify_hls_playlist(body: str) -> Dict[str, Any]:
+    """Возвращает classification + validation_status."""
+    if not body:
+        return {
+            "classification": "UNKNOWN",
+            "validation_status": "EMPTY",
+            "variants_count": 0,
+            "segments_count": 0,
+            "valid": False,
+            "error": "Empty response",
+        }
+
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+
+    if not lines or lines[0] != "#EXTM3U":
+        return {
+            "classification": "UNKNOWN",
+            "validation_status": "NO_EXTM3U",
+            "variants_count": 0,
+            "segments_count": 0,
+            "valid": False,
+            "error": "Missing #EXTM3U header",
+        }
+
+    variants = sum(1 for line in lines if line.startswith("#EXT-X-STREAM-INF:"))
+    segments = sum(1 for line in lines if line.startswith("#EXTINF:"))
+
+    if variants > 0:
+        classification = "MASTER"
+        validation_status = "HAS_VARIANTS"
+    elif segments > 0:
+        classification = "MEDIA"
+        validation_status = "HAS_SEGMENTS"
+    else:
+        classification = "UNKNOWN"
+        validation_status = "NO_STREAM_TAGS"
+
+    return {
+        "classification": classification,
+        "validation_status": validation_status,
+        "variants_count": variants,
+        "segments_count": segments,
+        "valid": classification != "UNKNOWN",
+        "error": None,
+    }
+
+
+def validate_candidate_url(url: str) -> Dict[str, Any]:
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return {"validity": "INVALID", "reason": "Parse error"}
+
+    if not parsed.scheme or not parsed.netloc:
+        return {"validity": "INVALID", "reason": "Missing scheme or netloc"}
+
+    if parsed.scheme not in ("http", "https"):
+        return {"validity": "INVALID", "reason": f"Unsupported scheme: {parsed.scheme}"}
+
+    if re.search(r"\{[^{}]+\}", url):
+        return {"validity": "TEMPLATE", "reason": "Unresolved placeholder"}
+
+    if re.search(r"(?:[?&][^=&]+=$)", url):
+        return {"validity": "INCOMPLETE", "reason": "Empty query parameter"}
+
+    if len(url) > 2048:
+        return {"validity": "INVALID", "reason": "URL too long"}
+
+    return {"validity": "CANDIDATE", "reason": None}
+
+
+# ============================================================
 # HTML PARSER
 # ============================================================
 
@@ -957,99 +1043,71 @@ class PageParser(HTMLParser):
         super().__init__()
         self.links: List[str] = []
         self.title: str = ""
-        self.in_title: bool = False
+        self.in_title = False
 
-    def handle_starttag(self, tag: str, attrs):
+    def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag.lower() == "title":
             self.in_title = True
-        for key in (
-            "src", "href", "data-src", "data-url",
-            "data-file", "data-hls", "data-stream",
-            "data-src-mp4", "data-playlist"
-        ):
+        for key in ("src", "href", "data-src", "data-url", "data-file",
+                    "data-hls", "data-stream", "data-src-mp4", "data-playlist"):
             value = attrs.get(key)
             if value:
                 self.links.append(value)
 
-    def handle_endtag(self, tag: str):
+    def handle_endtag(self, tag):
         if tag.lower() == "title":
             self.in_title = False
 
-    def handle_data(self, data: str):
+    def handle_data(self, data):
         if self.in_title:
             self.title += data.strip()
 
 
 # ============================================================
-# HLS CLASSIFICATION
+# DATA CLASSES
 # ============================================================
 
 @dataclass
 class PlaylistInfo:
     url: str
-    playlist_type: str          # "master" | "media" | "unknown" | "error"
-    variants: int = 0
-    segments: int = 0
+    classification: str = "UNKNOWN"
+    validation_status: str = "UNKNOWN"
+    variants_count: int = 0
+    segments_count: int = 0
+    valid: bool = False
     error: Optional[str] = None
-    domain: str = ""
-    title: str = ""
-    source: str = ""
     http_status: int = 0
+    final_url: str = ""
+    content_type: str = ""
+    validity: str = "CANDIDATE"
+    validity_reason: Optional[str] = None
     content_length: int = 0
-
-
-def classify_hls_playlist(body: str) -> Tuple[str, int, int]:
-    lines = [
-        line.strip()
-        for line in body.splitlines()
-        if line.strip()
-    ]
-
-    if not lines or lines[0] != "#EXTM3U":
-        return "unknown", 0, 0
-
-    variants = sum(
-        1 for line in lines
-        if line.startswith("#EXT-X-STREAM-INF:")
-    )
-
-    segments = sum(
-        1 for line in lines
-        if line.startswith("#EXTINF:")
-    )
-
-    if variants > 0:
-        return "master", variants, segments
-
-    if segments > 0:
-        return "media", variants, segments
-
-    return "unknown", variants, segments
+    checked_at: str = field(default_factory=timestamp)
 
 
 # ============================================================
-# MAIN WORKER
+# REGEX
 # ============================================================
 
-URL_PATTERN = re.compile(
-    r'''https?://[^\s"'<>\\]+''',
-    re.IGNORECASE
-)
-
+URL_PATTERN = re.compile(r'''https?://[^\s"'<>\\]+''', re.IGNORECASE)
 STREAM_PATTERN = re.compile(
     r'''["']([^"'<>]{1,2000}?\.(?:m3u8|mpd|m3u)(?:\?[^"'<>]*)?)["']''',
     re.IGNORECASE
 )
 
 
+# ============================================================
+# WORKER
+# ============================================================
+
 class Worker:
     def __init__(self):
-        self.results: List[Dict[str, Any]] = []
+        self.results: List[Dict[str, Any]] = []          # рабочие кандидаты
+        self.diagnostic_urls: List[Dict[str, Any]] = []  # шаблоны / неполные
         self.seen_streams: Set[str] = set()
         self.seen_pages: Set[str] = set()
         self.master_urls: List[str] = []
-
         self.master_results: List[Dict[str, Any]] = []
         self.master_seen: Set[str] = set()
 
@@ -1058,26 +1116,19 @@ class Worker:
         self.page_semaphore = asyncio.Semaphore(PAGE_CONCURRENCY)
 
         self.stats = defaultdict(lambda: {
-            "pages": 0,
-            "streams": 0,
-            "errors": 0,
-            "skipped": 0
+            "pages": 0, "streams": 0, "errors": 0, "skipped": 0
         })
 
         self.lock = asyncio.Lock()
         self.save_lock = asyncio.Lock()
         self.session: Optional[aiohttp.ClientSession] = None
-        self._save_counter = 0
-        self._domains_processed = 0
 
-    def add_stream(
-        self,
-        domain: str,
-        url: str,
-        source: str,
-        title: str = "",
-        status: int = 0
-    ) -> None:
+        self._domains_processed = 0
+        self._start_time = timestamp()
+        self._last_save_count = 0
+
+    def add_stream(self, domain: str, url: str, source: str,
+                   title: str = "", status: int = 0) -> None:
         url = normalize_url(url)
         kind = stream_type(url)
         if not kind:
@@ -1089,10 +1140,23 @@ class Worker:
         if not is_allowed_host(parsed.hostname):
             return
 
+        validation = validate_candidate_url(url)
+
+        # Шаблоны и неполные URL — в диагностику, а не в рабочие результаты
+        if validation["validity"] != "CANDIDATE":
+            self.diagnostic_urls.append({
+                "url": url,
+                "domain": domain,
+                "source": source,
+                "validity": validation["validity"],
+                "reason": validation["reason"],
+                "discovered_at": timestamp(),
+            })
+            return
+
         digest = hashlib.sha256(url.encode("utf-8")).hexdigest()
         if digest in self.seen_streams:
             return
-
         self.seen_streams.add(digest)
 
         item = {
@@ -1102,67 +1166,102 @@ class Worker:
             "title": (title or "")[:250],
             "source": source,
             "http_status": status,
-            "discovered_at": timestamp()
+            "discovered_at": timestamp(),
+            "validity": "CANDIDATE",
         }
-
         self.results.append(item)
         self.stats[domain]["streams"] += 1
 
-        # Кандидаты на master-плейлисты
-        if kind == "HLS":
-            if url not in self.master_seen:
-                self.master_seen.add(url)
-                self.master_urls.append(url)
+        if kind == "HLS" and url not in self.master_seen:
+            self.master_seen.add(url)
+            self.master_urls.append(url)
 
-        log.info("[FOUND] %s | %s", kind, url)
+        log.info("[FOUND] %-4s | %s", kind, url)
 
-    async def fetch(self, url: str) -> Tuple[Optional[str], int]:
+    async def fetch(self, url: str) -> Dict[str, Any]:
         async with self.page_semaphore:
             try:
+                timeout = aiohttp.ClientTimeout(total=TIMEOUT, connect=CONNECT_TIMEOUT)
                 async with self.session.get(
                     url,
-                    timeout=aiohttp.ClientTimeout(total=TIMEOUT),
+                    timeout=timeout,
                     allow_redirects=True,
-                    max_redirects=5
+                    max_redirects=MAX_REDIRECTS,
                 ) as response:
-                    if response.status >= 400:
-                        return None, response.status
 
-                    data = await response.content.read(MAX_PAGE_SIZE + 1)
-                    if len(data) > MAX_PAGE_SIZE:
-                        return None, response.status
+                    status = response.status
+                    final_url = str(response.url)
+                    content_type = response.headers.get("Content-Type", "")
 
-                    text = data.decode("utf-8", errors="replace")
-                    return text, response.status
+                    # Читаем тело порциями
+                    chunks = []
+                    total = 0
+                    async for chunk in response.content.iter_chunked(65536):
+                        chunks.append(chunk)
+                        total += len(chunk)
+                        if total > MAX_PAGE_SIZE:
+                            return {
+                                "status": status,
+                                "body": None,
+                                "final_url": final_url,
+                                "content_type": content_type,
+                                "error": "Response too large",
+                                "content_length": total,
+                            }
+
+                    data = b"".join(chunks)
+                    body = data.decode("utf-8", errors="replace")
+
+                    return {
+                        "status": status,
+                        "body": body,
+                        "final_url": final_url,
+                        "content_type": content_type,
+                        "error": None,
+                        "content_length": len(data),
+                    }
 
             except asyncio.TimeoutError:
-                log.debug("TIMEOUT %s", url)
-                return None, 0
+                return {"status": 0, "body": None, "final_url": url,
+                        "content_type": "", "error": "Timeout", "content_length": 0}
             except Exception as exc:
-                log.debug("FETCH ERROR %s: %s", url, exc)
-                return None, 0
+                return {"status": 0, "body": None, "final_url": url,
+                        "content_type": "", "error": str(exc), "content_length": 0}
 
     def extract(self, content: str, base_url: str) -> Set[str]:
         found: Set[str] = set()
-
         for value in URL_PATTERN.findall(content):
             found.add(normalize_url(value))
-
         for value in STREAM_PATTERN.findall(content):
-            found.add(normalize_url(urljoin(base_url, value)))
-
+            try:
+                found.add(normalize_url(urljoin(base_url, value)))
+            except Exception:
+                continue
         return found
 
     async def inspect_page(self, domain: str, url: str) -> List[str]:
-        if url in self.seen_pages:
+        if url in self.seen_pages or len(self.seen_pages) >= MAX_TOTAL_PAGES:
             return []
-        if len(self.seen_pages) >= MAX_TOTAL_PAGES:
-            return []
-
         self.seen_pages.add(url)
 
-        body, status = await self.fetch(url)
-        if body is None:
+        result = await self.fetch(url)
+        body = result.get("body")
+        status = result.get("status", 0)
+        final_url = result.get("final_url", url)
+
+        # Проверяем HTTP-статус
+        if status >= 400 or body is None:
+            self.stats[domain]["errors"] += 1
+            return []
+
+        # Проверяем, что после редиректа хост всё ещё разрешён
+        try:
+            final_host = urlparse(final_url).hostname
+            if not is_allowed_host(final_host):
+                log.debug("[REDIRECT BLOCKED] %s → %s", url, final_url)
+                self.stats[domain]["errors"] += 1
+                return []
+        except Exception:
             self.stats[domain]["errors"] += 1
             return []
 
@@ -1175,7 +1274,6 @@ class Worker:
             pass
 
         found = self.extract(body, url)
-
         for link in parser.links:
             try:
                 found.add(normalize_url(urljoin(url, link)))
@@ -1184,13 +1282,7 @@ class Worker:
 
         for candidate in found:
             if stream_type(candidate):
-                self.add_stream(
-                    domain=domain,
-                    url=candidate,
-                    source=url,
-                    title=parser.title,
-                    status=0
-                )
+                self.add_stream(domain, candidate, url, parser.title, status)
 
         return list(found)
 
@@ -1203,27 +1295,18 @@ class Worker:
             self.stats[domain]["errors"] += 1
             return
 
-        initial = [
-            f"https://{domain}/",
-            f"http://{domain}/"
-        ]
-
+        initial = [f"https://{domain}/", f"http://{domain}/"]
         discovered_pages: List[str] = []
 
-        for url in initial:
-            found = await self.inspect_page(domain, url)
-            for candidate in found:
-                parsed = urlparse(candidate)
-                if (
-                    parsed.hostname
-                    and parsed.hostname.lower() == domain
-                    and not stream_type(candidate)
-                ):
-                    discovered_pages.append(candidate)
+        for start in initial:
+            found = await self.inspect_page(domain, start)
+            for cand in found:
+                parsed = urlparse(cand)
+                if (parsed.hostname and parsed.hostname.lower() == domain
+                        and not stream_type(cand)):
+                    discovered_pages.append(cand)
 
-        # Ограниченное следование по страницам того же домена
-        unique_pages = list(dict.fromkeys(discovered_pages))
-        for page in unique_pages[:MAX_PAGES_PER_DOMAIN]:
+        for page in list(dict.fromkeys(discovered_pages))[:MAX_PAGES_PER_DOMAIN]:
             await self.inspect_page(domain, page)
 
     async def process_domain(self, index: int, domain: str) -> None:
@@ -1235,202 +1318,235 @@ class Worker:
                 self.stats[domain]["errors"] += 1
             finally:
                 self._domains_processed += 1
-                async with self.save_lock:
-                    self.save_results()
+
+                # Периодическое сохранение по SAVE_INTERVAL
+                if (self._domains_processed - self._last_save_count) >= SAVE_INTERVAL:
+                    async with self.save_lock:
+                        self.save_results()
+                        self._last_save_count = self._domains_processed
 
     async def inspect_master_playlist(self, url: str) -> PlaylistInfo:
-        body, status = await self.fetch(url)
+        validation = validate_candidate_url(url)
+        result = await self.fetch(url)
 
-        if body is None:
+        body = result.get("body")
+        status = result.get("status", 0)
+        final_url = result.get("final_url", url)
+        content_type = result.get("content_type", "")
+        fetch_error = result.get("error")
+        content_length = result.get("content_length", 0)
+
+        # Проверка final_url после редиректа
+        try:
+            final_host = urlparse(final_url).hostname
+            if not is_allowed_host(final_host):
+                return PlaylistInfo(
+                    url=url,
+                    classification="UNKNOWN",
+                    validation_status="REDIRECT_BLOCKED",
+                    valid=False,
+                    error="Redirected to disallowed host",
+                    http_status=status,
+                    final_url=final_url,
+                    content_type=content_type,
+                    validity=validation["validity"],
+                    validity_reason=validation["reason"],
+                    content_length=content_length,
+                )
+        except Exception:
+            pass
+
+        if body is None or status >= 400:
             return PlaylistInfo(
                 url=url,
-                playlist_type="error",
-                error=f"HTTP {status}",
-                http_status=status
+                classification="UNKNOWN",
+                validation_status="HTTP_ERROR",
+                valid=False,
+                error=fetch_error or f"HTTP {status}",
+                http_status=status,
+                final_url=final_url,
+                content_type=content_type,
+                validity=validation["validity"],
+                validity_reason=validation["reason"],
+                content_length=content_length,
             )
 
-        playlist_type, variants, segments = classify_hls_playlist(body)
+        cls = classify_hls_playlist(body)
 
         return PlaylistInfo(
             url=url,
-            playlist_type=playlist_type,
-            variants=variants,
-            segments=segments,
+            classification=cls["classification"],
+            validation_status=cls["validation_status"],
+            variants_count=cls["variants_count"],
+            segments_count=cls["segments_count"],
+            valid=cls["valid"],
+            error=cls["error"] or fetch_error,
             http_status=status,
-            content_length=len(body)
+            final_url=final_url,
+            content_type=content_type,
+            validity=validation["validity"],
+            validity_reason=validation["reason"],
+            content_length=content_length,
         )
 
     async def process_master(self, url: str) -> None:
         async with self.master_semaphore:
             try:
                 info = await self.inspect_master_playlist(url)
-
                 record = {
                     "url": info.url,
-                    "playlist_type": info.playlist_type,
-                    "variants": info.variants,
-                    "segments": info.segments,
+                    "final_url": info.final_url,
+                    "classification": info.classification,
+                    "validation_status": info.validation_status,
+                    "variants_count": info.variants_count,
+                    "segments_count": info.segments_count,
+                    "valid": info.valid,
                     "error": info.error,
                     "http_status": info.http_status,
+                    "content_type": info.content_type,
+                    "validity": info.validity,
+                    "validity_reason": info.validity_reason,
                     "content_length": info.content_length,
-                    "checked_at": timestamp()
+                    "checked_at": info.checked_at,
                 }
-
                 async with self.lock:
                     self.master_results.append(record)
 
-                log.info(
-                    "[MASTER CHECK] %s | type=%s | variants=%d | segments=%d",
-                    url,
-                    info.playlist_type,
-                    info.variants,
-                    info.segments
-                )
+                # Периодическое сохранение во время фазы 2
+                if len(self.master_results) % 15 == 0:
+                    async with self.save_lock:
+                        self.save_results()
 
+                log.info(
+                    "[MASTER] %-7s | %-12s | var=%-3d | seg=%-4d | st=%-3d | %s",
+                    info.classification,
+                    info.validation_status,
+                    info.variants_count,
+                    info.segments_count,
+                    info.http_status,
+                    url,
+                )
             except Exception:
                 log.exception("MASTER ERROR: %s", url)
 
     def save_results(self) -> None:
-        """
-        Вызывается только из-под save_lock.
-        Не запускать одновременно из нескольких задач.
-        """
+        # M3U — только рабочие кандидаты
+        try:
+            with (OUTPUT / "streams.m3u").open("w", encoding="utf-8") as f:
+                f.write("#EXTM3U\n")
+                for item in self.results:
+                    name = (item.get("title") or item.get("domain") or "unknown")
+                    name = name.replace("\n", " ").replace("\r", " ")
+                    f.write(f'#EXTINF:-1 group-title="DISCOVERED",{name}\n')
+                    f.write(item["url"] + "\n")
+        except Exception as e:
+            log.error("streams.m3u write error: %s", e)
 
-        # ---------- M3U ----------
-        with (OUTPUT / "streams.m3u").open("w", encoding="utf-8") as f:
-            f.write("#EXTM3U\n")
-            for item in self.results:
-                name = (item.get("title") or item.get("domain") or "unknown")
-                name = name.replace("\n", " ").replace("\r", " ")
-                f.write(f'#EXTINF:-1 group-title="DISCOVERED",{name}\n')
-                f.write(item["url"] + "\n")
+        # CSV
+        try:
+            fields = ["domain", "url", "type", "title", "source",
+                      "http_status", "discovered_at", "validity"]
+            with (OUTPUT / "streams.csv").open("w", encoding="utf-8-sig", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+                writer.writeheader()
+                writer.writerows(self.results)
+        except Exception as e:
+            log.error("streams.csv write error: %s", e)
 
-        # ---------- CSV ----------
-        fields = [
-            "domain", "url", "type", "title",
-            "source", "http_status", "discovered_at"
-        ]
-        with (OUTPUT / "streams.csv").open(
-            "w", encoding="utf-8-sig", newline=""
-        ) as f:
-            writer = csv.DictWriter(f, fieldnames=fields)
-            writer.writeheader()
-            writer.writerows(self.results)
+        # JSON
+        try:
+            (OUTPUT / "streams.json").write_text(
+                json.dumps(self.results, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception as e:
+            log.error("streams.json write error: %s", e)
 
-        # ---------- JSON ----------
-        (OUTPUT / "streams.json").write_text(
-            json.dumps(self.results, ensure_ascii=False, indent=2),
-            encoding="utf-8"
-        )
-
-        # ---------- Report ----------
-        master_stats = {
-            "master": 0,
-            "media": 0,
-            "unknown": 0,
-            "errors": 0
-        }
-        for x in self.master_results:
-            t = x.get("playlist_type", "unknown")
-            if t in master_stats:
-                master_stats[t] += 1
-            else:
-                master_stats["unknown"] += 1
+        # Report
+        master_stats = Counter(x.get("classification", "UNKNOWN") for x in self.master_results)
+        validation_stats = Counter(x.get("validation_status", "UNKNOWN") for x in self.master_results)
 
         report = {
             "version": VERSION,
+            "build_date": BUILD_DATE,
             "source": SOURCE,
+            "started_at": self._start_time,
+            "updated_at": timestamp(),
             "started_database_size": len(DOMAINS),
             "wildcard_rules": len(WILDCARDS),
             "domains_processed": self._domains_processed,
             "domains_with_stats": len(self.stats),
-            "streams_found": len(self.results),
+            "candidate_streams_found": len(self.results),   # явно кандидаты
+            "diagnostic_urls_count": len(self.diagnostic_urls),
             "types": {
-                kind: sum(1 for item in self.results if item.get("type") == kind)
-                for kind in ("HLS", "DASH", "M3U")
+                k: sum(1 for i in self.results if i.get("type") == k)
+                for k in ("HLS", "DASH", "M3U")
             },
             "domain_statistics": dict(self.stats),
-
-            # --- Master diagnostics ---
             "master_playlists_checked": len(self.master_results),
-            "master_statistics": master_stats,
+            "master_classification_stats": dict(master_stats),
+            "master_validation_stats": dict(validation_stats),
             "master_results": self.master_results,
-
-            "updated_at": timestamp()
+            "diagnostic_urls": self.diagnostic_urls,
         }
 
-        (OUTPUT / "scan_report.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2),
-            encoding="utf-8"
-        )
+        try:
+            (OUTPUT / "scan_report.json").write_text(
+                json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception as e:
+            log.error("scan_report.json write error: %s", e)
 
     async def run(self) -> None:
-        log.info("=" * 70)
+        log.info("=" * 72)
         log.info("M3U DOMAIN DISCOVERY WORKER %s", VERSION)
-        log.info("Embedded domains: %s", len(DOMAINS))
-        log.info("Wildcard rules: %s", len(WILDCARDS))
-        log.info(
-            "Concurrency → domains=%d | masters=%d | pages=%d",
-            DOMAIN_CONCURRENCY, MASTER_CONCURRENCY, PAGE_CONCURRENCY
-        )
-        log.info("=" * 70)
+        log.info("Embedded domains: %s | Wildcards: %s", len(DOMAINS), len(WILDCARDS))
+        log.info("Concurrency: domains=%d masters=%d pages=%d",
+                 DOMAIN_CONCURRENCY, MASTER_CONCURRENCY, PAGE_CONCURRENCY)
+        log.info("=" * 72)
 
         connector = aiohttp.TCPConnector(
-            limit=DOMAIN_CONCURRENCY + MASTER_CONCURRENCY + 10,
+            limit=DOMAIN_CONCURRENCY + MASTER_CONCURRENCY + 20,
             ttl_dns_cache=300,
-            enable_cleanup_closed=True
+            enable_cleanup_closed=True,
         )
-
         headers = {
             "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/json,application/javascript,*/*",
-            "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7"
+            "Accept": ACCEPT_HEADER,
+            "Accept-Language": ACCEPT_LANGUAGE,
         }
 
-        async with aiohttp.ClientSession(
-            connector=connector,
-            headers=headers
-        ) as self.session:
-
-            # ========== Phase 1: parallel domain scan ==========
+        async with aiohttp.ClientSession(connector=connector, headers=headers) as self.session:
+            # Phase 1
             log.info("Phase 1: scanning %d domains...", len(DOMAINS))
-
             tasks = [
-                asyncio.create_task(self.process_domain(i, domain))
-                for i, domain in enumerate(DOMAINS, 1)
+                asyncio.create_task(self.process_domain(i, d))
+                for i, d in enumerate(DOMAINS, 1)
             ]
-
             await asyncio.gather(*tasks, return_exceptions=True)
 
-            # ========== Phase 2: master playlist diagnostics ==========
+            # Phase 2
             unique_masters = list(dict.fromkeys(self.master_urls))
             if unique_masters:
-                log.info(
-                    "Phase 2: inspecting %d candidate playlists...",
-                    len(unique_masters)
-                )
-                master_tasks = [
-                    asyncio.create_task(self.process_master(url))
-                    for url in unique_masters
-                ]
-                await asyncio.gather(*master_tasks, return_exceptions=True)
+                log.info("Phase 2: inspecting %d candidates...", len(unique_masters))
+                mtasks = [asyncio.create_task(self.process_master(u)) for u in unique_masters]
+                await asyncio.gather(*mtasks, return_exceptions=True)
             else:
-                log.info("No candidate playlists discovered.")
+                log.info("No HLS candidates found.")
 
-        # Final save
         async with self.save_lock:
             self.save_results()
 
-        log.info("=" * 70)
-        log.info("SCAN FINISHED")
-        log.info("Domains processed: %s", self._domains_processed)
-        log.info("Streams found: %s", len(self.results))
-        log.info("Master playlists checked: %s", len(self.master_results))
-        log.info("Output directory: %s", OUTPUT.resolve())
-        log.info("=" * 70)
+        log.info("=" * 72)
+        log.info("FINISHED")
+        log.info("Domains processed          : %s", self._domains_processed)
+        log.info("Candidate streams found    : %s", len(self.results))
+        log.info("Diagnostic (template/etc.) : %s", len(self.diagnostic_urls))
+        log.info("Master playlists checked   : %s", len(self.master_results))
+        log.info("Output                     : %s", OUTPUT.resolve())
+        log.info("=" * 72)
 
 
-async def main() -> None:
+async def main():
     worker = Worker()
     await worker.run()
 
@@ -1439,8 +1555,7 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        log.warning(
-            "Interrupted by user. Previously discovered streams remain saved."
-        )
+        log.warning("Interrupted. Data saved up to last checkpoint.")
     except Exception:
         log.exception("Fatal error")
+        sys.exit(1)
