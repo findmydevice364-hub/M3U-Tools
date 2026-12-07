@@ -1,0 +1,3350 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+M3U MULTI-SOURCE VALIDATOR TITAN
+Version 4.0 FULL
+
+9 REMOTE SOURCES
+6 INDEPENDENT LOGICAL WORKER POOLS
+DYNAMIC CAPACITY BORROWING
+PLAYBACK TEST
+FORCED HOST REWRITE
+STABILITY CHECK
+DETAILED TITAN REPORT
+
+Pools:
+    DOWNLOAD       30
+    PARSING        30
+    ANALYSIS       30
+    HTTP_GET       40
+    HTTP_HEAD      40
+    FFPROBE        50
+
+The six pools have independent queues and independent statistics.
+The total concurrent task limit is the sum of their configured capacities.
+Unused capacity is dynamically borrowed by overloaded queues.
+
+Python >= 3.10
+"""
+
+import csv
+import os
+import re
+import sys
+import json
+import time
+import shutil
+import socket
+import logging
+import subprocess
+import importlib
+import threading
+import ipaddress
+
+from pathlib import Path
+from collections import deque
+from concurrent.futures import Future
+from urllib.parse import urlsplit, urlunsplit, urljoin
+from concurrent.futures import as_completed
+
+import requests
+
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+VERSION = "4.0 TITAN"
+
+OUTPUT_DIR = Path("results")
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+LIVE_FILE = OUTPUT_DIR / "live.m3u"
+DEAD_FILE = OUTPUT_DIR / "dead.m3u"
+UNKNOWN_FILE = OUTPUT_DIR / "unknown.m3u"
+DEGRADED_FILE = OUTPUT_DIR / "degraded.m3u"
+UNSTABLE_FILE = OUTPUT_DIR / "unstable.m3u"
+
+FINAL_PLAYLIST = OUTPUT_DIR / "FINAL_PLAYLIST.m3u"
+
+REPORT_FILE = OUTPUT_DIR / "report.csv"
+SOURCES_REPORT = OUTPUT_DIR / "sources_report.csv"
+SUMMARY_FILE = OUTPUT_DIR / "summary.txt"
+TITAN_REPORT = OUTPUT_DIR / "TITAN_REPORT.txt"
+
+# ------------------------------------------------------------
+# SIX INDEPENDENT POOLS
+# These are each pool's base capacity.
+# ------------------------------------------------------------
+
+POOL_CONFIG = {
+    "DOWNLOAD": 30,
+    "PARSING": 30,
+    "ANALYSIS": 30,
+    "HTTP_GET": 40,
+    "HTTP_HEAD": 40,
+    "FFPROBE": 50,
+}
+
+TOTAL_WORKER_BUDGET = sum(POOL_CONFIG.values())
+
+# ------------------------------------------------------------
+# DYNAMIC RESOURCE MANAGEMENT
+# ------------------------------------------------------------
+
+# The manager does not combine the six queues.
+# It only reallocates unused execution capacity.
+
+DYNAMIC_BORROWING = True
+
+# ------------------------------------------------------------
+# NETWORK
+# ------------------------------------------------------------
+
+SOURCE_TIMEOUT = 30
+
+CONNECT_TIMEOUT = 8
+READ_TIMEOUT = 12
+
+MAX_SOURCE_SIZE = 20 * 1024 * 1024
+MAX_PLAYLIST_SIZE = 1024 * 1024
+
+# Direct media: read only a small initial sample.
+DIRECT_MEDIA_SAMPLE_SIZE = 64 * 1024
+
+SEGMENT_RANGE_SIZE = 2048
+
+RETRIES = 1
+
+GET_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 Chrome/120.0 Safari/537.36"
+)
+
+# ------------------------------------------------------------
+# FORCED HOST REWRITE
+# ------------------------------------------------------------
+
+HOST_REWRITES = {
+    "stream8.cinerama.uz": "stream1.cinerama.uz",
+}
+
+# ------------------------------------------------------------
+# PLAYBACK / STABILITY
+# ------------------------------------------------------------
+
+PLAYBACK_TEST_ENABLED = True
+
+PLAYBACK_TEST_SECONDS = 5
+PLAYBACK_TIMEOUT = 25
+
+STABILITY_CHECK_ENABLED = True
+STABILITY_PASSES = 2
+STABILITY_INTERVAL = 3
+
+# ------------------------------------------------------------
+# FFPROBE
+# ------------------------------------------------------------
+
+FFPROBE_TIMEOUT = 25
+
+FFPROBE_ANALYZE_DURATION = "3000000"
+FFPROBE_PROBE_SIZE = "1000000"
+
+FFPROBE_READ_SECONDS = 5
+
+# ------------------------------------------------------------
+# URL SAFETY
+# ------------------------------------------------------------
+
+# Only HTTP and HTTPS are accepted.
+# Credentials embedded in URLs are rejected.
+# Private, loopback and link-local destinations are rejected.
+# This is a conservative public-source validator.
+#
+# DNS is checked before requests, but DNS rebinding protection
+# cannot be guaranteed by this check alone.
+
+
+# ============================================================
+# NINE SOURCES
+# ============================================================
+
+SOURCES = [
+
+    "https://gist.githubusercontent.com/ageresz/a1b1790b4febbf219df31ba32094e3bf/raw/76a3d1b67274410099fd7b665ba82380c22b4aec/4_List.m3u",
+
+    "https://gist.githubusercontent.com/Coroner1st/b5ef1380c724bbeda71133666fde0b91/raw/c132e067e4095a7e937c5e57537fca65a2ff2760/rutv.m3u",
+
+    "https://gist.githubusercontent.com/dzhafar777-ai/2bc403291f95dbee9bb29a4a41735312/raw/91ff2f904b3c25325790aa798cf6f4e4363d0c8c/playlist.m3u",
+
+    "https://gist.githubusercontent.com/GrayBouncyBear/e8f725bb85daba0c7382a266af461d35/raw/46f3bf63907079b65dc36f00323fc999e64c0fcf/gistfile1.m3u",
+
+    "https://gist.githubusercontent.com/abdurehmanofff/4ce50591129586c727f08e3494a3540a/raw/16c6ea1231295a88c4b61d128d712dc13aebc808/all.m3u",
+
+    "https://gist.githubusercontent.com/Vitaleksi/15d57d137d997135d3993a9024a04856/raw/2ad64c1f0264578f0335f68fa14f8063b32cfd55/Miks.m3u8",
+
+    "https://gist.githubusercontent.com/vitaliyvarchenko93/45c162236b2ec2aa62c972a13f8b62d5/raw/23640fb4f70959e0886951d97c89b81521755156/iptv.m3u",
+
+    "https://gist.githubusercontent.com/Fladdislav/ece3ca104a5331d6229a40b4ece0f13f/raw/98c27da49500b20ede87334bb94e4a62badb9b34/ru_epg.m3u",
+
+    "https://gist.githubusercontent.com/vladbondarenko97/b5d664837bd8ae6c74bc1196895ab1e2/raw/67e3bcfbae04849d2cbee41d2196a5ce5a0a0215/all.m3u",
+
+]
+
+
+# ============================================================
+# LOGGING
+# ============================================================
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)-7s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+
+log = logging.getLogger("M3U_TITAN")
+
+
+# ============================================================
+# THREAD LOCAL HTTP SESSIONS
+# ============================================================
+
+thread_local = threading.local()
+
+
+def get_session():
+
+    if not hasattr(thread_local, "session"):
+
+        session = requests.Session()
+
+        session.headers.update({
+            "User-Agent": GET_USER_AGENT,
+            "Accept": "*/*",
+            "Connection": "keep-alive",
+        })
+
+        thread_local.session = session
+
+    return thread_local.session
+
+
+# ============================================================
+# DYNAMIC SIX-POOL RESOURCE MANAGER
+# ============================================================
+
+class PoolTask:
+
+    def __init__(self, future, function, args, kwargs, pool):
+
+        self.future = future
+        self.function = function
+        self.args = args
+        self.kwargs = kwargs
+        self.pool = pool
+
+
+class DynamicPoolManager:
+    """
+    Six independent queues.
+    One bounded physical worker budget.
+    Dynamic borrowing of unused pool capacity.
+
+    Base capacities are preserved when all pools are busy.
+    Unused capacity can be borrowed by queues with excess demand.
+
+    No task is moved after execution has started.
+    """
+
+    def __init__(self, pool_config):
+
+        self.pool_config = dict(pool_config)
+
+        self.total_workers = sum(
+            self.pool_config.values()
+        )
+
+        self.condition = threading.Condition()
+
+        self.queues = {
+            name: deque()
+            for name in self.pool_config
+        }
+
+        self.active = {
+            name: 0
+            for name in self.pool_config
+        }
+
+        self.completed = {
+            name: 0
+            for name in self.pool_config
+        }
+
+        self.failed = {
+            name: 0
+            for name in self.pool_config
+        }
+
+        self.borrowed_peak = {
+            name: 0
+            for name in self.pool_config
+        }
+
+        self.running = True
+
+        self.threads = []
+
+        for index in range(self.total_workers):
+
+            worker = threading.Thread(
+                target=self._worker_loop,
+                name=f"TITAN-WORKER-{index + 1}",
+                daemon=True,
+            )
+
+            worker.start()
+
+            self.threads.append(worker)
+
+        log.info(
+            "TITAN RESOURCE MANAGER: %d workers, %d independent pools",
+            self.total_workers,
+            len(self.pool_config),
+        )
+
+    def submit(self, pool_name, function, *args, **kwargs):
+
+        if pool_name not in self.queues:
+            raise ValueError(f"Unknown pool: {pool_name}")
+
+        future = Future()
+
+        task = PoolTask(
+            future,
+            function,
+            args,
+            kwargs,
+            pool_name,
+        )
+
+        with self.condition:
+
+            if not self.running:
+                raise RuntimeError("Pool manager is shutting down")
+
+            self.queues[pool_name].append(task)
+
+            self.condition.notify_all()
+
+        return future
+
+    def _calculate_allocations(self):
+
+        """
+        First reserve each pool's base share up to its demand.
+        Then distribute unused capacity to pools with excess demand.
+        """
+
+        demand = {}
+
+        for name in self.pool_config:
+
+            demand[name] = (
+                self.active[name]
+                + len(self.queues[name])
+            )
+
+        allocation = {}
+
+        for name, base in self.pool_config.items():
+
+            allocation[name] = min(
+                base,
+                demand[name],
+            )
+
+        used = sum(allocation.values())
+
+        spare = max(
+            0,
+            self.total_workers - used,
+        )
+
+        if not DYNAMIC_BORROWING or spare == 0:
+            return allocation
+
+        names = list(self.pool_config.keys())
+
+        # Fair round-robin borrowing.
+        while spare > 0:
+
+            changed = False
+
+            for name in names:
+
+                if spare <= 0:
+                    break
+
+                if allocation[name] < demand[name]:
+
+                    allocation[name] += 1
+                    spare -= 1
+                    changed = True
+
+                    borrowed = max(
+                        0,
+                        allocation[name] - self.pool_config[name],
+                    )
+
+                    self.borrowed_peak[name] = max(
+                        self.borrowed_peak[name],
+                        borrowed,
+                    )
+
+            if not changed:
+                break
+
+        return allocation
+
+    def _next_task(self):
+
+        allocation = self._calculate_allocations()
+
+        # Prefer the pool with the largest queue pressure
+        # relative to its current allocation.
+        candidates = []
+
+        for name in self.pool_config:
+
+            if not self.queues[name]:
+                continue
+
+            if self.active[name] >= allocation[name]:
+                continue
+
+            base = self.pool_config[name]
+
+            pressure = (
+                len(self.queues[name])
+                / max(1, base)
+            )
+
+            candidates.append(
+                (pressure, name)
+            )
+
+        if not candidates:
+            return None
+
+        candidates.sort(
+            reverse=True
+        )
+
+        selected = candidates[0][1]
+
+        task = self.queues[selected].popleft()
+
+        self.active[selected] += 1
+
+        return task
+
+    def _worker_loop(self):
+
+        while True:
+
+            with self.condition:
+
+                task = None
+
+                while self.running:
+
+                    task = self._next_task()
+
+                    if task is not None:
+                        break
+
+                    self.condition.wait(
+                        timeout=0.5
+                    )
+
+                if not self.running and task is None:
+                    return
+
+            if task is None:
+                continue
+
+            future = task.future
+
+            if not future.set_running_or_notify_cancel():
+
+                with self.condition:
+
+                    self.active[task.pool] -= 1
+                    self.condition.notify_all()
+
+                continue
+
+            try:
+
+                result = task.function(
+                    *task.args,
+                    **task.kwargs,
+                )
+
+                future.set_result(result)
+
+                with self.condition:
+                    self.completed[task.pool] += 1
+
+            except BaseException as exc:
+
+                future.set_exception(exc)
+
+                with self.condition:
+                    self.failed[task.pool] += 1
+
+            finally:
+
+                with self.condition:
+
+                    self.active[task.pool] -= 1
+
+                    self.condition.notify_all()
+
+    def snapshot(self):
+
+        with self.condition:
+
+            allocations = self._calculate_allocations()
+
+            result = {}
+
+            for name in self.pool_config:
+
+                base = self.pool_config[name]
+
+                result[name] = {
+
+                    "base": base,
+
+                    "active": self.active[name],
+
+                    "queued": len(self.queues[name]),
+
+                    "allocation": allocations[name],
+
+                    "borrowed": max(
+                        0,
+                        allocations[name] - base,
+                    ),
+
+                    "borrowed_peak": self.borrowed_peak[name],
+
+                    "completed": self.completed[name],
+
+                    "failed": self.failed[name],
+
+                }
+
+            return result
+
+    def shutdown(self, wait=True):
+
+        with self.condition:
+
+            self.running = False
+
+            self.condition.notify_all()
+
+        if wait:
+
+            for worker in self.threads:
+                worker.join()
+
+
+POOL_MANAGER = None
+
+
+def run_pool(pool_name, function, items, key_function=None):
+
+    """
+    Submit a stage to its independent logical queue.
+    Results are returned in the original item order.
+    """
+
+    futures = []
+
+    for item in items:
+
+        future = POOL_MANAGER.submit(
+            pool_name,
+            function,
+            item,
+        )
+
+        futures.append(
+            (future, item)
+        )
+
+    results = []
+
+    for future, original in futures:
+
+        try:
+
+            results.append(
+                future.result()
+            )
+
+        except Exception as exc:
+
+            log.exception(
+                "%s task failed: %s",
+                pool_name,
+                exc,
+            )
+
+            results.append({
+
+                "task_error": str(exc),
+
+                "original": original,
+
+            })
+
+    return results
+
+
+# ============================================================
+# URL HELPERS
+# ============================================================
+
+URL_PATTERN = re.compile(
+    r'https?://[^\s<>"\']+',
+    re.IGNORECASE,
+)
+
+
+def clean_url(value):
+
+    value = value.strip().strip('"').strip("'")
+    value = value.rstrip(",;")
+
+    if value.startswith(("http://", "https://")):
+        return value
+
+    return None
+
+
+def get_url_from_text(value):
+
+    match = URL_PATTERN.search(value)
+
+    if not match:
+        return None
+
+    return clean_url(match.group(0))
+
+
+def valid_http_url(url):
+
+    try:
+
+        parsed = urlsplit(url)
+
+        return (
+            parsed.scheme.lower() in ("http", "https")
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+        )
+
+    except Exception:
+
+        return False
+
+
+def rewrite_url(url):
+
+    """
+    Force hostname replacement while preserving:
+    scheme, port, path, query and fragment.
+    """
+
+    try:
+
+        parsed = urlsplit(url)
+
+        hostname = parsed.hostname
+
+        if not hostname:
+            return url, False
+
+        replacement = HOST_REWRITES.get(
+            hostname.lower()
+        )
+
+        if not replacement:
+            return url, False
+
+        # Preserve an explicitly specified port.
+        netloc = replacement
+
+        if parsed.port:
+            netloc += f":{parsed.port}"
+
+        rewritten = urlunsplit((
+            parsed.scheme,
+            netloc,
+            parsed.path,
+            parsed.query,
+            parsed.fragment,
+        ))
+
+        return rewritten, True
+
+    except Exception:
+
+        return url, False
+
+
+def default_channel_name(url):
+
+    parsed = urlsplit(url)
+
+    filename = Path(parsed.path).name
+
+    return filename or parsed.netloc
+
+
+def public_destination_check(url):
+
+    """
+    Conservative public destination check.
+    Reject local/private/reserved destinations.
+    """
+
+    try:
+
+        parsed = urlsplit(url)
+
+        if parsed.scheme.lower() not in ("http", "https"):
+            return False, "UNSUPPORTED_SCHEME"
+
+        if not parsed.hostname:
+            return False, "NO_HOSTNAME"
+
+        if parsed.username or parsed.password:
+            return False, "URL_CREDENTIALS_REJECTED"
+
+        hostname = parsed.hostname
+
+        try:
+
+            ip = ipaddress.ip_address(hostname)
+
+            if not ip.is_global:
+                return False, "NON_PUBLIC_IP"
+
+            return True, ""
+
+        except ValueError:
+            pass
+
+        addresses = socket.getaddrinfo(
+            hostname,
+            parsed.port or (
+                443 if parsed.scheme == "https" else 80
+            ),
+            type=socket.SOCK_STREAM,
+        )
+
+        if not addresses:
+            return False, "DNS_NO_ADDRESS"
+
+        for address in addresses:
+
+            ip = ipaddress.ip_address(
+                address[4][0]
+            )
+
+            if not ip.is_global:
+                return False, "DNS_NON_PUBLIC_ADDRESS"
+
+        return True, ""
+
+    except socket.gaierror:
+        return False, "DNS_ERROR"
+
+    except Exception as exc:
+        return False, str(exc)
+
+
+# ============================================================
+# M3U PARSER
+# ============================================================
+
+def parse_m3u(content):
+
+    lines = content.lstrip("\ufeff").splitlines()
+
+    channels = []
+
+    current_extinf = None
+    current_metadata = []
+
+    for raw in lines:
+
+        line = raw.strip()
+
+        if not line:
+            continue
+
+        if line.startswith("#EXTINF:"):
+
+            current_extinf = line
+            current_metadata = []
+
+            inline_url = get_url_from_text(line)
+
+            if inline_url:
+
+                prefix, _, label = line.partition(",")
+
+                name = URL_PATTERN.sub(
+                    "",
+                    label,
+                ).strip(" ,;\t")
+
+                if not name or name.isdigit():
+                    name = default_channel_name(inline_url)
+
+                channels.append({
+
+                    "name": name,
+
+                    "url": inline_url,
+
+                    "extinf": prefix + "," + name,
+
+                    "metadata": [],
+
+                })
+
+                current_extinf = None
+                current_metadata = []
+
+            continue
+
+        if line.startswith("#"):
+
+            if current_extinf is not None:
+                current_metadata.append(line)
+
+            continue
+
+        url = clean_url(line)
+
+        if not url:
+            continue
+
+        if current_extinf is not None:
+
+            prefix, _, label = current_extinf.partition(",")
+
+            name = label.strip()
+
+            if not name or name.isdigit():
+                name = default_channel_name(url)
+
+            channels.append({
+
+                "name": name,
+
+                "url": url,
+
+                "extinf": prefix + "," + name,
+
+                "metadata": list(current_metadata),
+
+            })
+
+            current_extinf = None
+            current_metadata = []
+
+        else:
+
+            channels.append({
+
+                "name": default_channel_name(url),
+
+                "url": url,
+
+                "extinf": "#EXTINF:-1," + default_channel_name(url),
+
+                "metadata": [],
+
+            })
+
+    return channels
+
+
+# ============================================================
+# FFPROBE / FFMPEG INSTALLATION
+# ============================================================
+
+def locate_binary(name):
+
+    found = shutil.which(name)
+
+    if found:
+        return found
+
+    if os.name == "nt":
+        found = shutil.which(name + ".exe")
+
+        if found:
+            return found
+
+    return None
+
+
+def ensure_media_binaries():
+
+    """
+    Prefer system FFmpeg/FFprobe.
+    If missing, try ffmpeg-downloader installation.
+    """
+
+    ffmpeg_path = locate_binary("ffmpeg")
+    ffprobe_path = locate_binary("ffprobe")
+
+    if ffmpeg_path and ffprobe_path:
+
+        log.info("FFmpeg found: %s", ffmpeg_path)
+        log.info("FFprobe found: %s", ffprobe_path)
+
+        return ffmpeg_path, ffprobe_path
+
+    log.warning(
+        "FFmpeg/FFprobe not both available. "
+        "Trying ffmpeg-downloader."
+    )
+
+    try:
+
+        import ffmpeg_downloader
+
+    except ImportError:
+
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "ffmpeg-downloader",
+            ],
+            check=True,
+            timeout=300,
+        )
+
+        importlib.invalidate_caches()
+
+        import ffmpeg_downloader
+
+    scripts_dir = Path(
+        sysconfig.get_path("scripts")
+    )
+
+    cli_name = "ffdl.exe" if os.name == "nt" else "ffdl"
+
+    cli = scripts_dir / cli_name
+
+    if not cli.exists():
+
+        found = shutil.which("ffdl")
+
+        if found:
+            cli = Path(found)
+
+    if cli.exists():
+
+        subprocess.run(
+            [str(cli), "install"],
+            check=True,
+            timeout=600,
+        )
+
+    # Re-check PATH after installation.
+    ffmpeg_path = locate_binary("ffmpeg")
+    ffprobe_path = locate_binary("ffprobe")
+
+    if not ffmpeg_path or not ffprobe_path:
+
+        raise RuntimeError(
+            "FFmpeg/FFprobe binaries were not found after installation. "
+            "Install FFmpeg and FFprobe and make them available in PATH."
+        )
+
+    for binary in (ffmpeg_path, ffprobe_path):
+
+        result = subprocess.run(
+            [binary, "-version"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"Binary verification failed: {binary}"
+            )
+
+    return ffmpeg_path, ffprobe_path
+
+
+# sysconfig is imported here to keep the main import section compact.
+import sysconfig
+
+
+# ============================================================
+# STAGE 1 - DOWNLOAD
+# ============================================================
+
+def download_one_source(item):
+
+    index, source = item
+
+    session = get_session()
+
+    try:
+
+        response = session.get(
+            source,
+            timeout=SOURCE_TIMEOUT,
+            stream=True,
+            allow_redirects=True,
+        )
+
+        try:
+
+            response.raise_for_status()
+
+            data = bytearray()
+
+            for chunk in response.iter_content(16384):
+
+                if not chunk:
+                    continue
+
+                data.extend(chunk)
+
+                if len(data) > MAX_SOURCE_SIZE:
+                    raise ValueError("SOURCE_SIZE_LIMIT")
+
+            content = bytes(data).decode(
+                "utf-8-sig",
+                errors="replace",
+            )
+
+        finally:
+            response.close()
+
+        return {
+
+            "index": index,
+            "source": source,
+            "status": "DOWNLOADED",
+            "content": content,
+            "error": "",
+
+        }
+
+    except Exception as exc:
+
+        return {
+
+            "index": index,
+            "source": source,
+            "status": "DOWNLOAD_ERROR",
+            "content": "",
+            "error": str(exc),
+
+        }
+
+
+def download_all_sources():
+
+    log.info("STAGE 1: DOWNLOAD")
+
+    items = list(
+        enumerate(SOURCES, 1)
+    )
+
+    results = run_pool(
+        "DOWNLOAD",
+        download_one_source,
+        items,
+    )
+
+    results.sort(
+        key=lambda item: item.get("index", 0)
+    )
+
+    return results
+
+
+# ============================================================
+# STAGE 2 - PARSING
+# ============================================================
+
+def parse_one_source(download_result):
+
+    if download_result.get("status") != "DOWNLOADED":
+
+        return {
+
+            **download_result,
+
+            "channels": [],
+            "parsed_count": 0,
+            "status": "PARSE_SKIPPED",
+
+        }
+
+    try:
+
+        channels = parse_m3u(
+            download_result["content"]
+        )
+
+        return {
+
+            **download_result,
+
+            "channels": channels,
+            "parsed_count": len(channels),
+            "status": "PARSED",
+
+        }
+
+    except Exception as exc:
+
+        return {
+
+            **download_result,
+
+            "channels": [],
+            "parsed_count": 0,
+            "status": "PARSE_ERROR",
+            "error": str(exc),
+
+        }
+
+
+def parse_all_sources(downloaded):
+
+    log.info("STAGE 2: PARSING")
+
+    results = run_pool(
+        "PARSING",
+        parse_one_source,
+        downloaded,
+    )
+
+    results.sort(
+        key=lambda item: item.get("index", 0)
+    )
+
+    return results
+
+
+# ============================================================
+# COLLECT / DEDUPLICATE / REWRITE
+# ============================================================
+
+def collect_channels(parsed):
+
+    channels = []
+    seen = set()
+    source_stats = []
+
+    for source in parsed:
+
+        source_stats.append({
+
+            "index": source.get("index"),
+            "source": source.get("source"),
+            "status": source.get("status"),
+            "channels": source.get("parsed_count", 0),
+            "error": source.get("error", ""),
+
+        })
+
+        for channel in source.get("channels", []):
+
+            original_url = channel["url"].strip()
+
+            effective_url, rewritten = rewrite_url(
+                original_url
+            )
+
+            key = effective_url.lower()
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+
+            item = dict(channel)
+
+            item["original_url"] = original_url
+            item["url"] = effective_url
+            item["url_rewritten"] = rewritten
+
+            item["source_index"] = source.get("index")
+            item["source_url"] = source.get("source")
+
+            item["rewrite_note"] = (
+                "FORCED_HOST_REWRITE"
+                if rewritten else ""
+            )
+
+            channels.append(item)
+
+            if rewritten:
+
+                log.info(
+                    "[FORCED REWRITE] %s -> %s",
+                    original_url,
+                    effective_url,
+                )
+
+    return channels, source_stats
+
+
+# ============================================================
+# STAGE 3 - ANALYSIS
+# ============================================================
+
+def analyze_channel(channel):
+
+    url = channel["url"]
+
+    if not valid_http_url(url):
+
+        return {
+
+            **channel,
+
+            "analysis": "INVALID_URL",
+            "kind": "INVALID",
+            "analysis_error": "INVALID_HTTP_URL",
+
+        }
+
+    allowed, reason = public_destination_check(url)
+
+    if not allowed:
+
+        return {
+
+            **channel,
+
+            "analysis": "REJECTED",
+            "kind": "INVALID",
+            "analysis_error": reason,
+
+        }
+
+    path = urlsplit(url).path.lower()
+
+    if ".m3u8" in path:
+
+        kind = "HLS"
+
+    elif ".mpd" in path:
+
+        kind = "DASH"
+
+    elif path.endswith((".ts", ".mp4", ".m4v", ".mkv", ".mp3", ".aac")):
+
+        kind = "DIRECT_MEDIA"
+
+    else:
+
+        kind = "UNKNOWN_MEDIA"
+
+    return {
+
+        **channel,
+
+        "analysis": "URL_VALID",
+        "kind": kind,
+        "analysis_error": "",
+
+    }
+
+
+def analyze_all(channels):
+
+    log.info("STAGE 3: ANALYSIS")
+
+    results = run_pool(
+        "ANALYSIS",
+        analyze_channel,
+        channels,
+    )
+
+    order = {
+        item["url"]: index
+        for index, item in enumerate(channels)
+    }
+
+    results.sort(
+        key=lambda item: order.get(item.get("url"), 999999)
+    )
+
+    return results
+
+
+# ============================================================
+# HTTP HELPERS
+# ============================================================
+
+def read_response_sample(response):
+
+    """
+    Read only enough bytes to identify the response.
+
+    Direct media is never rejected merely because the full file
+    is larger than MAX_PLAYLIST_SIZE.
+
+    HLS documents are read with a strict size limit.
+    """
+
+    data = bytearray()
+    iterator = response.iter_content(16384)
+
+    first = True
+
+    for chunk in iterator:
+
+        if not chunk:
+            continue
+
+        data.extend(chunk)
+
+        if first:
+
+            first = False
+
+            prefix = bytes(data[:4096]).lstrip()
+
+            is_playlist = prefix.startswith(b"#EXTM3U")
+
+            if not is_playlist:
+
+                return bytes(
+                    data[:DIRECT_MEDIA_SAMPLE_SIZE]
+                ), False, False
+
+        if len(data) > MAX_PLAYLIST_SIZE:
+
+            return (
+                bytes(data[:MAX_PLAYLIST_SIZE]),
+                True,
+                True,
+            )
+
+    body = bytes(data)
+
+    is_playlist = body.lstrip().startswith(b"#EXTM3U")
+
+    return body, is_playlist, False
+
+
+def fetch_resource(session, url, headers=None, range_header=None):
+
+    request_headers = dict(headers or {})
+
+    if range_header:
+        request_headers["Range"] = range_header
+
+    response = session.get(
+        url,
+        headers=request_headers,
+        timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+        stream=True,
+        allow_redirects=True,
+    )
+
+    try:
+
+        code = response.status_code
+        final_url = response.url
+
+        if code not in (200, 206):
+
+            return {
+
+                "ok": False,
+                "code": code,
+                "url": final_url,
+                "body": b"",
+                "is_playlist": False,
+                "truncated": False,
+                "content_type": response.headers.get(
+                    "Content-Type", ""
+                ),
+
+            }
+
+        body, is_playlist, truncated = read_response_sample(
+            response
+        )
+
+        return {
+
+            "ok": bool(body),
+            "code": code,
+            "url": final_url,
+            "body": body,
+            "is_playlist": is_playlist,
+            "truncated": truncated,
+            "content_type": response.headers.get(
+                "Content-Type", ""
+            ),
+
+        }
+
+    finally:
+        response.close()
+
+
+# ============================================================
+# STAGE 4 - HTTP HEAD
+# ============================================================
+
+def head_check(channel):
+
+    url = channel["url"]
+
+    if channel.get("analysis") != "URL_VALID":
+
+        return {
+
+            "head_status": "HEAD_SKIPPED",
+            "head_code": "",
+            "head_final_url": url,
+            "head_error": channel.get("analysis_error", ""),
+
+        }
+
+    session = get_session()
+
+    for attempt in range(RETRIES + 1):
+
+        try:
+
+            response = session.head(
+                url,
+                timeout=(CONNECT_TIMEOUT, READ_TIMEOUT),
+                allow_redirects=True,
+            )
+
+            try:
+
+                code = response.status_code
+
+                if 200 <= code < 400:
+                    status = "HEAD_OK"
+
+                elif code in (405, 501):
+                    status = "HEAD_UNSUPPORTED"
+
+                else:
+                    status = "HEAD_HTTP_ERROR"
+
+                return {
+
+                    "head_status": status,
+                    "head_code": code,
+                    "head_final_url": response.url,
+                    "head_error": "",
+
+                }
+
+            finally:
+                response.close()
+
+        except requests.Timeout:
+
+            if attempt >= RETRIES:
+
+                return {
+
+                    "head_status": "HEAD_TIMEOUT",
+                    "head_code": "",
+                    "head_final_url": url,
+                    "head_error": "TIMEOUT",
+
+                }
+
+        except requests.RequestException as exc:
+
+            if attempt >= RETRIES:
+
+                return {
+
+                    "head_status": "HEAD_ERROR",
+                    "head_code": "",
+                    "head_final_url": url,
+                    "head_error": str(exc),
+
+                }
+
+    return {
+
+        "head_status": "HEAD_UNKNOWN",
+        "head_code": "",
+        "head_final_url": url,
+        "head_error": "RETRIES_EXHAUSTED",
+
+    }
+
+
+def run_head_stage(channels):
+
+    log.info("STAGE 4: HTTP HEAD")
+
+    results = run_pool(
+        "HTTP_HEAD",
+        head_check,
+        channels,
+    )
+
+    return {
+        item["url"]: result
+        for item, result in zip(channels, results)
+    }
+
+
+# ============================================================
+# HLS INSPECTION
+# ============================================================
+
+def inspect_playlist_text(playlist_url, body):
+
+    lines = [
+        line.strip()
+        for line in body.splitlines()
+        if line.strip()
+    ]
+
+    if not lines or not lines[0].startswith("#EXTM3U"):
+
+        return {
+
+            "type": "NOT_HLS",
+            "variant": None,
+            "segment": None,
+            "map_uri": None,
+            "key_uri": None,
+            "part_uri": None,
+
+        }
+
+    variant = None
+    segment = None
+    map_uri = None
+    key_uri = None
+    part_uri = None
+
+    expect_variant = False
+
+    for line in lines:
+
+        if line.startswith("#EXT-X-STREAM-INF"):
+
+            expect_variant = True
+            continue
+
+        if line.startswith("#EXT-X-MAP:"):
+
+            match = re.search(
+                r'URI="([^"]+)"',
+                line,
+            )
+
+            if match:
+                map_uri = urljoin(
+                    playlist_url,
+                    match.group(1),
+                )
+
+            continue
+
+        if line.startswith("#EXT-X-KEY:"):
+
+            match = re.search(
+                r'URI="([^"]+)"',
+                line,
+            )
+
+            if match:
+                key_uri = urljoin(
+                    playlist_url,
+                    match.group(1),
+                )
+
+            continue
+
+        if line.startswith("#EXT-X-PART:"):
+
+            match = re.search(
+                r'URI="([^"]+)"',
+                line,
+            )
+
+            if match and not part_uri:
+                part_uri = urljoin(
+                    playlist_url,
+                    match.group(1),
+                )
+
+            continue
+
+        if line.startswith("#"):
+            continue
+
+        absolute = urljoin(
+            playlist_url,
+            line,
+        )
+
+        if expect_variant and variant is None:
+
+            variant = absolute
+            expect_variant = False
+            continue
+
+        if segment is None:
+            segment = absolute
+
+    if variant:
+
+        return {
+
+            "type": "MASTER",
+            "variant": variant,
+            "segment": None,
+            "map_uri": map_uri,
+            "key_uri": key_uri,
+            "part_uri": part_uri,
+
+        }
+
+    return {
+
+        "type": "MEDIA",
+        "variant": None,
+        "segment": segment or part_uri,
+        "map_uri": map_uri,
+        "key_uri": key_uri,
+        "part_uri": part_uri,
+
+    }
+
+
+# ============================================================
+# STAGE 5 - HTTP GET
+# ============================================================
+
+def get_check(channel):
+
+    url = channel["url"]
+
+    if channel.get("analysis") != "URL_VALID":
+
+        return {
+
+            "get_status": "GET_SKIPPED",
+            "get_code": "",
+            "get_final_url": url,
+            "get_type": "INVALID",
+            "get_error": channel.get("analysis_error", ""),
+            "hls_variant": "",
+            "first_segment": "",
+            "hls_map": "",
+            "hls_key": "",
+
+        }
+
+    session = get_session()
+
+    last_error = ""
+
+    for attempt in range(RETRIES + 1):
+
+        try:
+
+            response = fetch_resource(
+                session,
+                url,
+            )
+
+            if not response["ok"]:
+
+                last_error = (
+                    "HTTP_"
+                    + str(response["code"])
+                )
+
+                if attempt < RETRIES:
+                    continue
+
+                return {
+
+                    "get_status": "GET_HTTP_ERROR",
+                    "get_code": response["code"],
+                    "get_final_url": response["url"],
+                    "get_type": "UNKNOWN",
+                    "get_error": last_error,
+                    "hls_variant": "",
+                    "first_segment": "",
+                    "hls_map": "",
+                    "hls_key": "",
+
+                }
+
+            body = response["body"]
+            code = response["code"]
+            final_url = response["url"]
+
+            if not response["is_playlist"]:
+
+                return {
+
+                    "get_status": "GET_OK",
+                    "get_code": code,
+                    "get_final_url": final_url,
+                    "get_type": "DIRECT_MEDIA",
+                    "get_error": "",
+                    "hls_variant": "",
+                    "first_segment": "",
+                    "hls_map": "",
+                    "hls_key": "",
+                    "get_content_type": response["content_type"],
+                    "get_sample_bytes": len(body),
+
+                }
+
+            if response["truncated"]:
+
+                return {
+
+                    "get_status": "PLAYLIST_TOO_LARGE",
+                    "get_code": code,
+                    "get_final_url": final_url,
+                    "get_type": "HLS",
+                    "get_error": "PLAYLIST_SIZE_LIMIT",
+                    "hls_variant": "",
+                    "first_segment": "",
+                    "hls_map": "",
+                    "hls_key": "",
+
+                }
+
+            text = body.decode(
+                "utf-8-sig",
+                errors="replace",
+            )
+
+            info = inspect_playlist_text(
+                final_url,
+                text,
+            )
+
+            playlist_url = final_url
+
+            if info["type"] == "MASTER":
+
+                variant = info["variant"]
+
+                variant_response = fetch_resource(
+                    session,
+                    variant,
+                )
+
+                if not variant_response["ok"]:
+
+                    return {
+
+                        "get_status": "VARIANT_ERROR",
+                        "get_code": variant_response["code"],
+                        "get_final_url": final_url,
+                        "get_type": "MASTER",
+                        "get_error": "VARIANT_HTTP_ERROR",
+                        "hls_variant": variant,
+                        "first_segment": "",
+                        "hls_map": "",
+                        "hls_key": "",
+
+                    }
+
+                if not variant_response["is_playlist"]:
+
+                    return {
+
+                        "get_status": "INVALID_VARIANT",
+                        "get_code": variant_response["code"],
+                        "get_final_url": final_url,
+                        "get_type": "MASTER",
+                        "get_error": "VARIANT_NOT_M3U",
+                        "hls_variant": variant,
+                        "first_segment": "",
+                        "hls_map": "",
+                        "hls_key": "",
+
+                    }
+
+                playlist_url = variant_response["url"]
+
+                info = inspect_playlist_text(
+                    playlist_url,
+                    variant_response["body"].decode(
+                        "utf-8-sig",
+                        errors="replace",
+                    ),
+                )
+
+            segment = info["segment"]
+
+            if not segment:
+
+                return {
+
+                    "get_status": "NO_SEGMENTS",
+                    "get_code": code,
+                    "get_final_url": final_url,
+                    "get_type": info["type"],
+                    "get_error": "NO_MEDIA_SEGMENT",
+                    "hls_variant": info["variant"] or "",
+                    "first_segment": "",
+                    "hls_map": info["map_uri"] or "",
+                    "hls_key": info["key_uri"] or "",
+
+                }
+
+            # Validate one media segment with a bounded Range request.
+            segment_response = fetch_resource(
+                session,
+                segment,
+                range_header=f"bytes=0-{SEGMENT_RANGE_SIZE - 1}",
+            )
+
+            if not segment_response["ok"]:
+
+                return {
+
+                    "get_status": "SEGMENT_ERROR",
+                    "get_code": segment_response["code"],
+                    "get_final_url": final_url,
+                    "get_type": info["type"],
+                    "get_error": "SEGMENT_HTTP_ERROR",
+                    "hls_variant": info["variant"] or "",
+                    "first_segment": segment,
+                    "hls_map": info["map_uri"] or "",
+                    "hls_key": info["key_uri"] or "",
+
+                }
+
+            if not segment_response["body"]:
+
+                return {
+
+                    "get_status": "EMPTY_SEGMENT",
+                    "get_code": segment_response["code"],
+                    "get_final_url": final_url,
+                    "get_type": info["type"],
+                    "get_error": "EMPTY_SEGMENT",
+                    "hls_variant": info["variant"] or "",
+                    "first_segment": segment,
+                    "hls_map": info["map_uri"] or "",
+                    "hls_key": info["key_uri"] or "",
+
+                }
+
+            return {
+
+                "get_status": "GET_OK",
+                "get_code": code,
+                "get_final_url": final_url,
+                "get_type": info["type"],
+                "get_error": "",
+                "hls_variant": info["variant"] or "",
+                "first_segment": segment,
+                "hls_map": info["map_uri"] or "",
+                "hls_key": info["key_uri"] or "",
+                "get_content_type": response["content_type"],
+                "get_sample_bytes": len(body),
+
+            }
+
+        except requests.Timeout:
+
+            last_error = "TIMEOUT"
+
+        except requests.RequestException as exc:
+
+            last_error = str(exc)
+
+        except Exception as exc:
+
+            last_error = str(exc)
+
+        if attempt < RETRIES:
+            time.sleep(0.5)
+
+    return {
+
+        "get_status": "GET_ERROR",
+        "get_code": "",
+        "get_final_url": url,
+        "get_type": "UNKNOWN",
+        "get_error": last_error,
+        "hls_variant": "",
+        "first_segment": "",
+        "hls_map": "",
+        "hls_key": "",
+
+    }
+
+
+def run_get_stage(channels):
+
+    log.info("STAGE 5: HTTP GET")
+
+    results = run_pool(
+        "HTTP_GET",
+        get_check,
+        channels,
+    )
+
+    return {
+        item["url"]: result
+        for item, result in zip(channels, results)
+    }
+
+
+# ============================================================
+# FFPROBE
+# ============================================================
+
+def ffprobe_check(channel, ffprobe_path, target_url=None):
+
+    url = target_url or channel["url"]
+
+    headers = (
+        f"User-Agent: {GET_USER_AGENT}\r\n"
+    )
+
+    command = [
+
+        ffprobe_path,
+
+        "-v", "error",
+
+        "-rw_timeout", "15000000",
+
+        "-headers", headers,
+
+        "-analyzeduration", FFPROBE_ANALYZE_DURATION,
+
+        "-probesize", FFPROBE_PROBE_SIZE,
+
+        "-read_intervals",
+        f"%+{FFPROBE_READ_SECONDS}",
+
+        "-show_entries",
+        (
+            "stream=codec_type,codec_name,width,height,"
+            "sample_rate,channels:"
+            "format=format_name,duration"
+        ),
+
+        "-of", "json",
+
+        url,
+
+    ]
+
+    try:
+
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=FFPROBE_TIMEOUT,
+        )
+
+        if result.returncode != 0:
+
+            return {
+
+                "ffprobe_status": "FFPROBE_ERROR",
+                "ffprobe_error": result.stderr.strip()[:1000],
+                "ffprobe_streams": 0,
+                "ffprobe_video_streams": 0,
+                "ffprobe_audio_streams": 0,
+                "ffprobe_format": "",
+                "ffprobe_codecs": "",
+                "ffprobe_resolution": "",
+
+            }
+
+        data = json.loads(
+            result.stdout or "{}"
+        )
+
+        streams = data.get("streams", [])
+        fmt = data.get("format", {})
+
+        video_streams = [
+            stream for stream in streams
+            if stream.get("codec_type") == "video"
+        ]
+
+        audio_streams = [
+            stream for stream in streams
+            if stream.get("codec_type") == "audio"
+        ]
+
+        if not streams:
+
+            return {
+
+                "ffprobe_status": "NO_STREAMS",
+                "ffprobe_error": "NO_MEDIA_STREAMS",
+                "ffprobe_streams": 0,
+                "ffprobe_video_streams": 0,
+                "ffprobe_audio_streams": 0,
+                "ffprobe_format": fmt.get("format_name", ""),
+                "ffprobe_codecs": "",
+                "ffprobe_resolution": "",
+
+            }
+
+        codecs = sorted({
+
+            stream.get("codec_name", "")
+
+            for stream in streams
+
+            if stream.get("codec_name")
+
+        })
+
+        resolutions = sorted({
+
+            f'{stream.get("width")}x{stream.get("height")}'
+
+            for stream in video_streams
+
+            if stream.get("width") and stream.get("height")
+
+        })
+
+        return {
+
+            "ffprobe_status": "FFPROBE_OK",
+            "ffprobe_error": "",
+            "ffprobe_streams": len(streams),
+            "ffprobe_video_streams": len(video_streams),
+            "ffprobe_audio_streams": len(audio_streams),
+            "ffprobe_format": fmt.get("format_name", ""),
+            "ffprobe_codecs": ",".join(codecs),
+            "ffprobe_resolution": ",".join(resolutions),
+
+        }
+
+    except subprocess.TimeoutExpired:
+
+        return {
+
+            "ffprobe_status": "FFPROBE_TIMEOUT",
+            "ffprobe_error": "TIMEOUT",
+            "ffprobe_streams": 0,
+            "ffprobe_video_streams": 0,
+            "ffprobe_audio_streams": 0,
+            "ffprobe_format": "",
+            "ffprobe_codecs": "",
+            "ffprobe_resolution": "",
+
+        }
+
+    except Exception as exc:
+
+        return {
+
+            "ffprobe_status": "FFPROBE_ERROR",
+            "ffprobe_error": str(exc),
+            "ffprobe_streams": 0,
+            "ffprobe_video_streams": 0,
+            "ffprobe_audio_streams": 0,
+            "ffprobe_format": "",
+            "ffprobe_codecs": "",
+            "ffprobe_resolution": "",
+
+        }
+
+
+def run_ffprobe_task(item):
+
+    channel, ffprobe_path, target_url = item
+
+    return ffprobe_check(
+        channel,
+        ffprobe_path,
+        target_url,
+    )
+
+
+def run_ffprobe_stage(channels, get_results, ffprobe_path):
+
+    log.info("STAGE 6: FFPROBE")
+
+    tasks = []
+
+    for channel in channels:
+
+        get_result = get_results.get(
+            channel["url"],
+            {},
+        )
+
+        target_url = (
+            get_result.get("get_final_url")
+            or channel["url"]
+        )
+
+        tasks.append((
+            channel,
+            ffprobe_path,
+            target_url,
+        ))
+
+    results = run_pool(
+        "FFPROBE",
+        run_ffprobe_task,
+        tasks,
+    )
+
+    return {
+        channel["url"]: result
+        for channel, result in zip(channels, results)
+    }
+
+
+# ============================================================
+# PLAYBACK TEST
+# ============================================================
+
+def playback_test(channel, ffmpeg_path, target_url=None):
+
+    """
+    Actual decode test using FFmpeg.
+
+    The test attempts to decode a short sample.
+    It does not require both audio and video:
+    audio-only and video-only streams are valid.
+    """
+
+    url = target_url or channel["url"]
+
+    headers = (
+        f"User-Agent: {GET_USER_AGENT}\r\n"
+    )
+
+    command = [
+
+        ffmpeg_path,
+
+        "-nostdin",
+
+        "-hide_banner",
+
+        "-v", "error",
+
+        "-headers", headers,
+
+        "-i", url,
+
+        "-t", str(PLAYBACK_TEST_SECONDS),
+
+        "-map", "0:v:0?",
+        "-map", "0:a:0?",
+
+        "-f", "null",
+
+        "-",
+
+    ]
+
+    try:
+
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=PLAYBACK_TIMEOUT,
+        )
+
+        if result.returncode == 0:
+
+            return {
+
+                "playback_status": "PLAYBACK_OK",
+                "playback_error": "",
+                "playback_target": url,
+
+            }
+
+        error = (
+            result.stderr.strip()[-1500:]
+            or "FFMPEG_DECODE_FAILED"
+        )
+
+        return {
+
+            "playback_status": "PLAYBACK_ERROR",
+            "playback_error": error,
+            "playback_target": url,
+
+        }
+
+    except subprocess.TimeoutExpired:
+
+        return {
+
+            "playback_status": "PLAYBACK_TIMEOUT",
+            "playback_error": "PLAYBACK_TIMEOUT",
+            "playback_target": url,
+
+        }
+
+    except Exception as exc:
+
+        return {
+
+            "playback_status": "PLAYBACK_ERROR",
+            "playback_error": str(exc),
+            "playback_target": url,
+
+        }
+
+
+def playback_task(item):
+
+    channel, ffmpeg_path, target_url = item
+
+    return playback_test(
+        channel,
+        ffmpeg_path,
+        target_url,
+    )
+
+
+def run_playback_stage(channels, get_results, ffmpeg_path):
+
+    log.info("STAGE 7: PLAYBACK TEST")
+
+    tasks = []
+
+    for channel in channels:
+
+        get_result = get_results.get(
+            channel["url"],
+            {},
+        )
+
+        target_url = (
+            get_result.get("get_final_url")
+            or channel["url"]
+        )
+
+        tasks.append((
+            channel,
+            ffmpeg_path,
+            target_url,
+        ))
+
+    results = run_pool(
+        "FFPROBE",
+        playback_task,
+        tasks,
+    )
+
+    return {
+        channel["url"]: result
+        for channel, result in zip(channels, results)
+    }
+
+
+# ============================================================
+# STABILITY CHECK
+# ============================================================
+
+def stability_task(item):
+
+    channel, ffprobe_path, ffmpeg_path, get_result = item
+
+    time.sleep(STABILITY_INTERVAL)
+
+    target_url = (
+        get_result.get("get_final_url")
+        or channel["url"]
+    )
+
+    session = get_session()
+
+    try:
+
+        response = fetch_resource(
+            session,
+            target_url,
+        )
+
+        if not response["ok"]:
+
+            return {
+
+                "stability_status": "STABILITY_FAILED",
+                "stability_http_code": response["code"],
+                "stability_error": "SECOND_HTTP_CHECK_FAILED",
+
+            }
+
+        probe = ffprobe_check(
+            channel,
+            ffprobe_path,
+            target_url,
+        )
+
+        if probe["ffprobe_status"] != "FFPROBE_OK":
+
+            return {
+
+                "stability_status": "STABILITY_UNKNOWN",
+                "stability_http_code": response["code"],
+                "stability_error": probe["ffprobe_status"],
+
+            }
+
+        playback = playback_test(
+            channel,
+            ffmpeg_path,
+            target_url,
+        )
+
+        if playback["playback_status"] == "PLAYBACK_OK":
+
+            return {
+
+                "stability_status": "STABLE",
+                "stability_http_code": response["code"],
+                "stability_error": "",
+
+            }
+
+        return {
+
+            "stability_status": "UNSTABLE",
+            "stability_http_code": response["code"],
+            "stability_error": playback["playback_error"],
+
+        }
+
+    except Exception as exc:
+
+        return {
+
+            "stability_status": "STABILITY_UNKNOWN",
+            "stability_http_code": "",
+            "stability_error": str(exc),
+
+        }
+
+
+def run_stability_stage(
+    channels,
+    get_results,
+    ffprobe_path,
+    ffmpeg_path,
+):
+
+    if not STABILITY_CHECK_ENABLED or STABILITY_PASSES < 2:
+
+        return {
+            channel["url"]: {
+                "stability_status": "NOT_CHECKED",
+                "stability_http_code": "",
+                "stability_error": "",
+            }
+            for channel in channels
+        }
+
+    log.info("STAGE 8: STABILITY CHECK")
+
+    tasks = []
+
+    for channel in channels:
+
+        get_result = get_results.get(
+            channel["url"],
+            {},
+        )
+
+        tasks.append((
+            channel,
+            ffprobe_path,
+            ffmpeg_path,
+            get_result,
+        ))
+
+    results = run_pool(
+        "FFPROBE",
+        stability_task,
+        tasks,
+    )
+
+    return {
+        channel["url"]: result
+        for channel, result in zip(channels, results)
+    }
+
+
+# ============================================================
+# STATUS CLASSIFICATION
+# ============================================================
+
+DEFINITIVE_DEAD_CODES = {
+    404,
+    410,
+}
+
+
+def classify_channel(item):
+
+    get_status = item.get("get_status", "")
+    probe_status = item.get("ffprobe_status", "")
+    playback_status = item.get("playback_status", "")
+    stability_status = item.get("stability_status", "")
+
+    get_code = item.get("get_code")
+
+    # A stable stream must pass all required checks.
+    if (
+        get_status == "GET_OK"
+        and probe_status == "FFPROBE_OK"
+        and playback_status == "PLAYBACK_OK"
+        and stability_status in ("STABLE", "NOT_CHECKED")
+    ):
+
+        item["status"] = "LIVE"
+
+        item["result"] = (
+            "HTTP_OK + FFPROBE_OK + PLAYBACK_OK + STABLE"
+        )
+
+        return item
+
+    # Accessible and probeable, but playback/stability is incomplete.
+    if (
+        get_status == "GET_OK"
+        and probe_status == "FFPROBE_OK"
+        and playback_status == "PLAYBACK_OK"
+        and stability_status in (
+            "STABILITY_UNKNOWN",
+            "NOT_CHECKED",
+        )
+    ):
+
+        item["status"] = "DEGRADED"
+
+        item["result"] = "MEDIA_ACCESSIBLE_BUT_STABILITY_INCOMPLETE"
+
+        return item
+
+    # Explicit playback errors or inconsistent repeated results.
+    if (
+        playback_status in (
+            "PLAYBACK_ERROR",
+            "PLAYBACK_TIMEOUT",
+        )
+        or stability_status == "UNSTABLE"
+    ):
+
+        item["status"] = "UNSTABLE"
+
+        item["result"] = "PLAYBACK_OR_STABILITY_FAILURE"
+
+        return item
+
+    # Confirmed unavailable only for definitive HTTP responses.
+    if (
+        get_status == "GET_HTTP_ERROR"
+        and get_code in DEFINITIVE_DEAD_CODES
+    ):
+
+        item["status"] = "DEAD"
+
+        item["result"] = f"CONFIRMED_HTTP_{get_code}"
+
+        return item
+
+    # Invalid URL or repeated confirmed media absence.
+    if item.get("analysis") in ("INVALID_URL", "REJECTED"):
+
+        item["status"] = "UNKNOWN"
+
+        item["result"] = item.get("analysis_error", "URL_REJECTED")
+
+        return item
+
+    # Everything else remains unknown rather than being called dead.
+    item["status"] = "UNKNOWN"
+
+    item["result"] = (
+        f"GET={get_status}; "
+        f"FFPROBE={probe_status}; "
+        f"PLAYBACK={playback_status}; "
+        f"STABILITY={stability_status}"
+    )
+
+    return item
+
+
+# ============================================================
+# MERGE RESULTS
+# ============================================================
+
+def merge_results(
+    channels,
+    head_results,
+    get_results,
+    ffprobe_results,
+    playback_results,
+    stability_results,
+):
+
+    merged = []
+
+    for channel in channels:
+
+        url = channel["url"]
+
+        item = {
+
+            **channel,
+
+            **head_results.get(url, {}),
+            **get_results.get(url, {}),
+            **ffprobe_results.get(url, {}),
+            **playback_results.get(url, {}),
+            **stability_results.get(url, {}),
+
+        }
+
+        item = classify_channel(item)
+
+        merged.append(item)
+
+    return merged
+
+
+# ============================================================
+# OUTPUT PLAYLISTS
+# ============================================================
+
+def write_playlist(path, channels):
+
+    with path.open(
+        "w",
+        encoding="utf-8",
+        newline="\n",
+    ) as file:
+
+        file.write("#EXTM3U\n")
+
+        for channel in channels:
+
+            file.write(
+                channel["extinf"] + "\n"
+            )
+
+            for metadata in channel.get("metadata", []):
+
+                file.write(metadata + "\n")
+
+            # The effective URL is written.
+            # If forced rewrite was applied, the rewritten URL is used.
+            file.write(
+                channel["url"] + "\n"
+            )
+
+
+# ============================================================
+# CSV REPORTS
+# ============================================================
+
+REPORT_FIELDS = [
+
+    "name",
+    "original_url",
+    "url",
+    "url_rewritten",
+    "rewrite_note",
+
+    "source_index",
+    "source_url",
+
+    "kind",
+    "analysis",
+    "analysis_error",
+
+    "head_status",
+    "head_code",
+    "head_final_url",
+    "head_error",
+
+    "get_status",
+    "get_code",
+    "get_final_url",
+    "get_type",
+    "get_error",
+    "get_content_type",
+    "get_sample_bytes",
+
+    "hls_variant",
+    "first_segment",
+    "hls_map",
+    "hls_key",
+
+    "ffprobe_status",
+    "ffprobe_streams",
+    "ffprobe_video_streams",
+    "ffprobe_audio_streams",
+    "ffprobe_format",
+    "ffprobe_codecs",
+    "ffprobe_resolution",
+    "ffprobe_error",
+
+    "playback_status",
+    "playback_error",
+    "playback_target",
+
+    "stability_status",
+    "stability_http_code",
+    "stability_error",
+
+    "status",
+    "result",
+
+]
+
+
+def write_report(results):
+
+    with REPORT_FILE.open(
+        "w",
+        encoding="utf-8-sig",
+        newline="",
+    ) as file:
+
+        writer = csv.DictWriter(
+            file,
+            fieldnames=REPORT_FIELDS,
+            extrasaction="ignore",
+        )
+
+        writer.writeheader()
+        writer.writerows(results)
+
+
+def write_sources_report(source_stats):
+
+    with SOURCES_REPORT.open(
+        "w",
+        encoding="utf-8-sig",
+        newline="",
+    ) as file:
+
+        fields = [
+            "index",
+            "source",
+            "status",
+            "channels",
+            "error",
+        ]
+
+        writer = csv.DictWriter(
+            file,
+            fieldnames=fields,
+        )
+
+        writer.writeheader()
+        writer.writerows(source_stats)
+
+
+# ============================================================
+# TITAN REPORT
+# ============================================================
+
+def write_titan_report(
+    results,
+    source_stats,
+    elapsed,
+    ffmpeg_path,
+    ffprobe_path,
+    pool_snapshot,
+):
+
+    counts = {}
+
+    for status in (
+        "LIVE",
+        "DEGRADED",
+        "UNSTABLE",
+        "DEAD",
+        "UNKNOWN",
+    ):
+
+        counts[status] = sum(
+            1 for item in results
+            if item.get("status") == status
+        )
+
+    lines = [
+
+        f"M3U MULTI-SOURCE VALIDATOR {VERSION}",
+
+        "=" * 78,
+
+        f"Generated: {time.strftime('%Y-%m-%d %H:%M:%S')}",
+
+        f"Elapsed seconds: {elapsed:.2f}",
+
+        "",
+
+        "SOURCE SUMMARY",
+
+        "-" * 78,
+
+        f"Configured sources: {len(SOURCES)}",
+
+        f"Parsed sources: {sum(1 for x in source_stats if x['status'] == 'PARSED')}",
+
+        f"Failed sources: {sum(1 for x in source_stats if x['status'] != 'PARSED')}",
+
+        f"Unique channels: {len(results)}",
+
+        "",
+
+        "CHANNEL STATUS",
+
+        "-" * 78,
+
+        f"LIVE:      {counts['LIVE']}",
+
+        f"DEGRADED:  {counts['DEGRADED']}",
+
+        f"UNSTABLE:  {counts['UNSTABLE']}",
+
+        f"DEAD:      {counts['DEAD']}",
+
+        f"UNKNOWN:   {counts['UNKNOWN']}",
+
+        "",
+
+        "VALIDATION COUNTS",
+
+        "-" * 78,
+
+        f"HTTP GET successful: {sum(1 for x in results if x.get('get_status') == 'GET_OK')}",
+
+        f"HTTP HEAD successful: {sum(1 for x in results if x.get('head_status') == 'HEAD_OK')}",
+
+        f"FFprobe successful: {sum(1 for x in results if x.get('ffprobe_status') == 'FFPROBE_OK')}",
+
+        f"Playback successful: {sum(1 for x in results if x.get('playback_status') == 'PLAYBACK_OK')}",
+
+        f"Stable on repeat: {sum(1 for x in results if x.get('stability_status') == 'STABLE')}",
+
+        "",
+
+        "FORCED URL REWRITES",
+
+        "-" * 78,
+
+    ]
+
+    rewritten = [
+        item for item in results
+        if item.get("url_rewritten")
+    ]
+
+    if rewritten:
+
+        for item in rewritten:
+
+            lines.append(
+                f"{item['original_url']} -> {item['url']}"
+            )
+
+            lines.append(
+                f"    Status: {item.get('status')}"
+            )
+
+    else:
+
+        lines.append("No URL rewrites were required.")
+
+    lines.extend([
+
+        "",
+
+        "WORKER POOLS",
+
+        "-" * 78,
+
+    ])
+
+    for name, stats in pool_snapshot.items():
+
+        lines.append(
+
+            f"{name}: "
+            f"base={stats['base']} "
+            f"active={stats['active']} "
+            f"queued={stats['queued']} "
+            f"allocation={stats['allocation']} "
+            f"borrowed={stats['borrowed']} "
+            f"borrowed_peak={stats['borrowed_peak']} "
+            f"completed={stats['completed']} "
+            f"failed={stats['failed']}"
+
+        )
+
+    lines.extend([
+
+        "",
+
+        "MEDIA BINARIES",
+
+        "-" * 78,
+
+        f"FFmpeg: {ffmpeg_path}",
+
+        f"FFprobe: {ffprobe_path}",
+
+        "",
+
+        "OUTPUT FILES",
+
+        "-" * 78,
+
+        f"LIVE: {LIVE_FILE}",
+
+        f"DEGRADED: {DEGRADED_FILE}",
+
+        f"UNSTABLE: {UNSTABLE_FILE}",
+
+        f"DEAD: {DEAD_FILE}",
+
+        f"UNKNOWN: {UNKNOWN_FILE}",
+
+        f"FINAL PLAYLIST: {FINAL_PLAYLIST}",
+
+        f"CSV report: {REPORT_FILE}",
+
+        f"Sources report: {SOURCES_REPORT}",
+
+        f"Summary: {SUMMARY_FILE}",
+
+        "",
+
+        "CHANNEL DETAILS",
+
+        "-" * 78,
+
+    ])
+
+    for item in results:
+
+        lines.extend([
+
+            "",
+
+            f"CHANNEL: {item.get('name', '')}",
+
+            f"STATUS: {item.get('status', '')}",
+
+            f"ORIGINAL URL: {item.get('original_url', '')}",
+
+            f"EFFECTIVE URL: {item.get('url', '')}",
+
+            f"REWRITE: {item.get('rewrite_note', '')}",
+
+            f"SOURCE INDEX: {item.get('source_index', '')}",
+
+            f"ANALYSIS: {item.get('analysis', '')}",
+
+            f"HEAD: {item.get('head_status', '')} / {item.get('head_code', '')}",
+
+            f"GET: {item.get('get_status', '')} / {item.get('get_code', '')}",
+
+            f"GET FINAL URL: {item.get('get_final_url', '')}",
+
+            f"MEDIA TYPE: {item.get('get_type', '')}",
+
+            f"FFPROBE: {item.get('ffprobe_status', '')}",
+
+            f"FORMAT: {item.get('ffprobe_format', '')}",
+
+            f"CODECS: {item.get('ffprobe_codecs', '')}",
+
+            f"RESOLUTION: {item.get('ffprobe_resolution', '')}",
+
+            f"PLAYBACK: {item.get('playback_status', '')}",
+
+            f"STABILITY: {item.get('stability_status', '')}",
+
+            f"RESULT: {item.get('result', '')}",
+
+        ])
+
+    TITAN_REPORT.write_text(
+        "\n".join(lines) + "\n",
+        encoding="utf-8",
+    )
+
+    return lines
+
+
+# ============================================================
+# SUMMARY
+# ============================================================
+
+def write_summary(
+    results,
+    source_stats,
+    elapsed,
+    ffprobe_path,
+    ffmpeg_path,
+):
+
+    total = len(results)
+
+    counts = {
+        status: sum(
+            1 for item in results
+            if item.get("status") == status
+        )
+        for status in (
+            "LIVE",
+            "DEGRADED",
+            "UNSTABLE",
+            "DEAD",
+            "UNKNOWN",
+        )
+    }
+
+    source_ok = sum(
+        1 for item in source_stats
+        if item["status"] == "PARSED"
+    )
+
+    lines = [
+
+        f"M3U VALIDATOR {VERSION}",
+
+        "=" * 65,
+
+        f"Sources configured: {len(SOURCES)}",
+
+        f"Sources parsed: {source_ok}",
+
+        f"Sources failed: {len(source_stats) - source_ok}",
+
+        f"Unique channels: {total}",
+
+        "",
+
+        f"LIVE: {counts['LIVE']}",
+
+        f"DEGRADED: {counts['DEGRADED']}",
+
+        f"UNSTABLE: {counts['UNSTABLE']}",
+
+        f"DEAD: {counts['DEAD']}",
+
+        f"UNKNOWN: {counts['UNKNOWN']}",
+
+        "",
+
+        f"Elapsed: {elapsed:.2f} seconds",
+
+        f"FFmpeg: {ffmpeg_path}",
+
+        f"FFprobe: {ffprobe_path}",
+
+        "",
+
+        f"Final playlist: {FINAL_PLAYLIST}",
+
+        f"Titan report: {TITAN_REPORT}",
+
+    ]
+
+    SUMMARY_FILE.write_text(
+        "\n".join(lines) + "\n",
+        encoding="utf-8",
+    )
+
+    return lines
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+def main():
+
+    global POOL_MANAGER
+
+    started = time.time()
+
+    log.info("=" * 78)
+
+    log.info(
+        "M3U MULTI-SOURCE VALIDATOR %s",
+        VERSION,
+    )
+
+    log.info(
+        "Independent pools: %s",
+        POOL_CONFIG,
+    )
+
+    log.info(
+        "Total worker budget: %d",
+        TOTAL_WORKER_BUDGET,
+    )
+
+    log.info("=" * 78)
+
+    # --------------------------------------------------------
+    # RESOURCE MANAGER
+    # --------------------------------------------------------
+
+    POOL_MANAGER = DynamicPoolManager(
+        POOL_CONFIG
+    )
+
+    try:
+
+        # ----------------------------------------------------
+        # MEDIA BINARIES
+        # ----------------------------------------------------
+
+        ffmpeg_path, ffprobe_path = ensure_media_binaries()
+
+        # ----------------------------------------------------
+        # STAGE 1: DOWNLOAD
+        # ----------------------------------------------------
+
+        downloaded = download_all_sources()
+
+        # ----------------------------------------------------
+        # STAGE 2: PARSING
+        # ----------------------------------------------------
+
+        parsed = parse_all_sources(
+            downloaded
+        )
+
+        # ----------------------------------------------------
+        # COLLECT / REWRITE / DEDUPLICATE
+        # ----------------------------------------------------
+
+        channels, source_stats = collect_channels(
+            parsed
+        )
+
+        log.info(
+            "Unique channels after deduplication: %d",
+            len(channels),
+        )
+
+        if not channels:
+            raise RuntimeError("No channels collected from sources")
+
+        # ----------------------------------------------------
+        # STAGE 3: ANALYSIS
+        # ----------------------------------------------------
+
+        analyzed = analyze_all(
+            channels
+        )
+
+        # ----------------------------------------------------
+        # STAGE 4: HTTP HEAD
+        # ----------------------------------------------------
+
+        head_results = run_head_stage(
+            analyzed
+        )
+
+        # ----------------------------------------------------
+        # STAGE 5: HTTP GET
+        # ----------------------------------------------------
+
+        get_results = run_get_stage(
+            analyzed
+        )
+
+        # ----------------------------------------------------
+        # STAGE 6: FFPROBE
+        # ----------------------------------------------------
+
+        ffprobe_results = run_ffprobe_stage(
+            analyzed,
+            get_results,
+            ffprobe_path,
+        )
+
+        # ----------------------------------------------------
+        # STAGE 7: PLAYBACK TEST
+        # ----------------------------------------------------
+
+        if PLAYBACK_TEST_ENABLED:
+
+            playback_results = run_playback_stage(
+                analyzed,
+                get_results,
+                ffmpeg_path,
+            )
+
+        else:
+
+            playback_results = {
+                item["url"]: {
+                    "playback_status": "NOT_CHECKED",
+                    "playback_error": "DISABLED",
+                    "playback_target": item["url"],
+                }
+                for item in analyzed
+            }
+
+        # ----------------------------------------------------
+        # STAGE 8: STABILITY
+        # ----------------------------------------------------
+
+        stability_results = run_stability_stage(
+            analyzed,
+            get_results,
+            ffprobe_path,
+            ffmpeg_path,
+        )
+
+        # ----------------------------------------------------
+        # MERGE
+        # ----------------------------------------------------
+
+        results = merge_results(
+            analyzed,
+            head_results,
+            get_results,
+            ffprobe_results,
+            playback_results,
+            stability_results,
+        )
+
+        # ----------------------------------------------------
+        # RESTORE ORDER
+        # ----------------------------------------------------
+
+        order = {
+            channel["url"]: index
+            for index, channel in enumerate(channels)
+        }
+
+        results.sort(
+            key=lambda item: order.get(item["url"], 999999)
+        )
+
+        # ----------------------------------------------------
+        # SPLIT STATUS GROUPS
+        # ----------------------------------------------------
+
+        live = [
+            item for item in results
+            if item["status"] == "LIVE"
+        ]
+
+        degraded = [
+            item for item in results
+            if item["status"] == "DEGRADED"
+        ]
+
+        unstable = [
+            item for item in results
+            if item["status"] == "UNSTABLE"
+        ]
+
+        dead = [
+            item for item in results
+            if item["status"] == "DEAD"
+        ]
+
+        unknown = [
+            item for item in results
+            if item["status"] == "UNKNOWN"
+        ]
+
+        # ----------------------------------------------------
+        # FINAL PLAYLIST
+        # Only fully validated LIVE channels are included.
+        # ----------------------------------------------------
+
+        write_playlist(
+            FINAL_PLAYLIST,
+            live,
+        )
+
+        write_playlist(
+            LIVE_FILE,
+            live,
+        )
+
+        write_playlist(
+            DEGRADED_FILE,
+            degraded,
+        )
+
+        write_playlist(
+            UNSTABLE_FILE,
+            unstable,
+        )
+
+        write_playlist(
+            DEAD_FILE,
+            dead,
+        )
+
+        write_playlist(
+            UNKNOWN_FILE,
+            unknown,
+        )
+
+        # ----------------------------------------------------
+        # REPORTS
+        # ----------------------------------------------------
+
+        write_report(
+            results
+        )
+
+        write_sources_report(
+            source_stats
+        )
+
+        # ----------------------------------------------------
+        # RESOURCE SNAPSHOT
+        # ----------------------------------------------------
+
+        pool_snapshot = POOL_MANAGER.snapshot()
+
+        # ----------------------------------------------------
+        # SUMMARY
+        # ----------------------------------------------------
+
+        elapsed = time.time() - started
+
+        summary = write_summary(
+            results,
+            source_stats,
+            elapsed,
+            ffprobe_path,
+            ffmpeg_path,
+        )
+
+        write_titan_report(
+            results,
+            source_stats,
+            elapsed,
+            ffmpeg_path,
+            ffprobe_path,
+            pool_snapshot,
+        )
+
+        # ----------------------------------------------------
+        # FINAL LOG
+        # ----------------------------------------------------
+
+        log.info("=" * 78)
+
+        for line in summary:
+            log.info(line)
+
+        log.info("-" * 78)
+
+        log.info(
+            "FINAL PLAYLIST CHANNELS: %d",
+            len(live),
+        )
+
+        log.info(
+            "TITAN REPORT: %s",
+            TITAN_REPORT,
+        )
+
+        log.info("=" * 78)
+
+        log.info("ALL STAGES FINISHED")
+
+    finally:
+
+        POOL_MANAGER.shutdown(
+            wait=True
+        )
+
+
+# ============================================================
+# ENTRY POINT
+# ============================================================
+
+if __name__ == "__main__":
+
+    try:
+
+        main()
+
+    except KeyboardInterrupt:
+
+        log.warning("Interrupted by user")
+
+        sys.exit(130)
+
+    except Exception:
+
+        log.exception("FATAL ERROR")
+
+        sys.exit(1)
