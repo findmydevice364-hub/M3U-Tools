@@ -1,3 +1,4 @@
+
 name: M3U Domain Scan
 
 on:
@@ -12,6 +13,7 @@ on:
     paths:
       - "Domain_scan.py"
       - ".github/workflows/domain-scan.yml"
+      - "requirements.txt"
 
 permissions:
   contents: write
@@ -48,6 +50,12 @@ jobs:
           if [ -f requirements.txt ]; then
             python -m pip install --no-cache-dir -r requirements.txt
           fi
+
+          python -m pip install --no-cache-dir aiohttp
+
+      - name: Verify dependencies
+        run: |
+          python -c "import aiohttp; print('aiohttp:', aiohttp.__version__)"
 
       - name: Prepare results directory
         run: mkdir -p results
