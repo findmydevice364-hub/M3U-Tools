@@ -1,25 +1,22 @@
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 """
 M3U DOMAIN DISCOVERY WORKER + PLAYLIST ANALYZER
-Version 3.0-full (combined)
+Version 3.2 Diagnostic Edition (with VOD separation)
 
-Standalone asynchronous playlist diagnostics worker.
-
-Features:
-- 45 parallel tasks
-- Embedded domain database (full, no cuts)
-- Analysis of HLS Master, HLS Media, M3U, DASH
-- Nested URI recognition and quality variants
-- HTTP status, MIME and content checks
-- Deduplication by content hash
-- Intermediate saving
-- Reports: JSON, CSV, M3U
-- Protection against local/private network addresses
-
-Nested links are recorded as metadata only.
-No mass extraction of third-party streams into a common playlist.
+Все требования учтены:
+- Раздельная диагностика IPv4 / IPv6
+- Повтор при временных DNS-ошибках
+- Независимая проверка HTTP и HTTPS
+- SafePageParser (защита от склеивания)
+- Классификация VOD_OR_FILE для .mp4.m3u8 / .ts.m3u8 и т.п.
+- Диагностика HLS_MASTER, HLS_MEDIA, DASH, M3U
+- Дедупликация не скрывает разные URL с одинаковым содержимым
+- Атомарное сохранение через единый save_lock
+- Полная встроенная база доменов без сокращений
+- Отдельное хранилище vod_candidates
 """
 
 from __future__ import annotations
@@ -43,7 +40,7 @@ from typing import Optional, List, Dict, Any, Set, Tuple
 from urllib.parse import urljoin, urlparse, urldefrag
 from html.parser import HTMLParser
 
-VERSION = "3.0-full"
+VERSION = "3.2-diagnostic"
 
 BASE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = BASE_DIR / "results"
@@ -59,6 +56,9 @@ PAGE_CONCURRENCY = 20
 
 REQUEST_TIMEOUT = 15
 CONNECT_TIMEOUT = 8
+DNS_TIMEOUT = 5
+DNS_RETRIES = 2
+
 MAX_RESPONSE_SIZE = 2 * 1024 * 1024
 MAX_PAGES_PER_DOMAIN = 20
 MAX_TOTAL_PAGES = 50000
@@ -67,7 +67,7 @@ SAVE_INTERVAL = 15
 
 HTTP_SCHEMES = {"http", "https"}
 
-USER_AGENT = "M3U-Discovery-Worker/3.0-full"
+USER_AGENT = "M3U-Discovery-Worker/3.2-diagnostic"
 ACCEPT_HEADER = "text/html,application/json,application/javascript,*/*"
 ACCEPT_LANGUAGE = "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7"
 
@@ -920,23 +920,74 @@ def normalize_host(host: Optional[str]) -> str:
     return (host or "").strip().lower().rstrip(".")
 
 
+FILE_PLAYLIST_SUFFIXES = (
+    ".mp4.m3u8",
+    ".m4v.m3u8",
+    ".mkv.m3u8",
+    ".avi.m3u8",
+    ".mov.m3u8",
+    ".webm.m3u8",
+    ".ts.m3u8",
+    ".m2ts.m3u8",
+    ".mpg.m3u8",
+    ".mpeg.m3u8",
+    ".wmv.m3u8",
+    ".flv.m3u8",
+    ".3gp.m3u8",
+)
+
+FILE_SUFFIXES = (
+    ".mp4",
+    ".m4v",
+    ".mkv",
+    ".avi",
+    ".mov",
+    ".webm",
+    ".ts",
+    ".m2ts",
+    ".mpg",
+    ".mpeg",
+    ".wmv",
+    ".flv",
+    ".3gp",
+)
+
+
 def stream_type(url: str) -> Optional[str]:
     try:
         path = urlparse(url).path.lower()
     except Exception:
         return None
+
+    # Плейлисты, замаскированные под отдельные видеофайлы
+    if path.endswith(FILE_PLAYLIST_SUFFIXES):
+        return "VOD_OR_FILE"
+
+    # Прямые ссылки на видеофайлы
+    if path.endswith(FILE_SUFFIXES):
+        return "VOD_OR_FILE"
+
     if path.endswith(".m3u8"):
         return "HLS"
+
     if path.endswith(".mpd"):
         return "DASH"
+
     if path.endswith(".m3u"):
         return "M3U"
+
     return None
+
+
+def is_vod_or_file(url: str) -> bool:
+    return stream_type(url) == "VOD_OR_FILE"
 
 
 def normalize_url(url: str) -> str:
     try:
-        return urldefrag(url.strip())[0].rstrip(".,;\"')]}>")
+        cleaned = urldefrag(url.strip())[0]
+        cleaned = re.sub(r'\]https?:', ' https:', cleaned, flags=re.IGNORECASE)
+        return cleaned.rstrip(".,;\"')]}>")
     except Exception:
         return url.strip()
 
@@ -953,36 +1004,104 @@ def is_allowed_host(host: Optional[str]) -> bool:
     return False
 
 
-async def public_host(host: str) -> bool:
+def valid_url(url: str) -> bool:
     try:
-        records = await asyncio.get_running_loop().getaddrinfo(
-            host, None, type=socket.SOCK_STREAM
-        )
-        if not records:
+        parsed = urlparse(url)
+        if parsed.scheme.lower() not in HTTP_SCHEMES:
             return False
-        for record in records:
-            ip = ipaddress.ip_address(record[4][0])
-            if not ip.is_global:
-                return False
+        if not parsed.hostname:
+            return False
+        if parsed.username or parsed.password:
+            return False
+        if len(url) > 8192:
+            return False
+        if "{" in url or "}" in url:
+            return False
+        if re.search(r'\]https?:|https?:/[a-z0-9]', url, re.IGNORECASE):
+            return False
         return True
     except Exception:
         return False
 
 
-def valid_url(url: str) -> bool:
-    try:
-        parsed = urlparse(url)
-        return (
-            parsed.scheme.lower() in HTTP_SCHEMES
-            and bool(parsed.hostname)
-            and not parsed.username
-            and not parsed.password
-            and len(url) <= 8192
-            and "{" not in url
-            and "}" not in url
-        )
-    except Exception:
-        return False
+# ============================================================
+# DETAILED DNS (IPv4 + IPv6 независимо)
+# ============================================================
+
+async def resolve_public_host(host: str, retries: int = 2) -> dict:
+    result = {
+        "host": host,
+        "status": "UNKNOWN",
+        "ipv4": [],
+        "ipv6": [],
+        "errors": [],
+        "attempts": 0,
+    }
+
+    if not host:
+        result["status"] = "INVALID_HOST"
+        return result
+
+    loop = asyncio.get_running_loop()
+    families = [(socket.AF_INET, "ipv4"), (socket.AF_INET6, "ipv6")]
+
+    for family, field in families:
+        success = False
+        for attempt in range(retries + 1):
+            result["attempts"] += 1
+            try:
+                records = await asyncio.wait_for(
+                    loop.getaddrinfo(host, None, family=family, type=socket.SOCK_STREAM),
+                    timeout=DNS_TIMEOUT,
+                )
+                addresses = sorted({item[4][0].split("%")[0] for item in records})
+                for address in addresses:
+                    ip = ipaddress.ip_address(address)
+                    if not ip.is_global:
+                        result["errors"].append(f"{field}: NON_PUBLIC_IP:{address}")
+                        continue
+                    result[field].append(address)
+                success = True
+                break
+            except asyncio.TimeoutError:
+                error = "DNS_TIMEOUT"
+            except socket.gaierror as exc:
+                errno = getattr(exc, "errno", None)
+                if errno == socket.EAI_AGAIN:
+                    error = "DNS_TEMPORARY"
+                elif errno == socket.EAI_NONAME:
+                    error = "DNS_NXDOMAIN"
+                else:
+                    error = f"DNS_ERROR:{errno}"
+            except OSError as exc:
+                error = f"OS_ERROR:{type(exc).__name__}"
+
+            result["errors"].append(f"{field}: {error}: attempt={attempt + 1}")
+            if attempt < retries:
+                await asyncio.sleep(0.5 * (attempt + 1))
+
+        if not success:
+            continue
+
+    all_addresses = result["ipv4"] + result["ipv6"]
+
+    if result["errors"] and not all_addresses:
+        if any("DNS_TIMEOUT" in e or "DNS_TEMPORARY" in e for e in result["errors"]):
+            result["status"] = "TEMPORARY_DNS_FAILURE"
+        elif any("DNS_NXDOMAIN" in e for e in result["errors"]):
+            result["status"] = "NXDOMAIN"
+        elif any("NON_PUBLIC_IP" in e for e in result["errors"]):
+            result["status"] = "NON_PUBLIC"
+        else:
+            result["status"] = "DNS_FAILURE"
+    elif any("NON_PUBLIC_IP" in e for e in result["errors"]):
+        result["status"] = "NON_PUBLIC"
+    elif all_addresses:
+        result["status"] = "PUBLIC"
+    else:
+        result["status"] = "NO_ADDRESS"
+
+    return result
 
 
 # ============================================================
@@ -1012,14 +1131,16 @@ class Diagnostic:
     nested_count: int = 0
     duration_seconds: float = 0.0
     content_hash: str = ""
+    content_hash_duplicate: bool = False
     references: Optional[List[Dict]] = None
     error: Optional[str] = None
     checked_at: str = field(default_factory=now)
     has_extm3u: bool = False
+    is_vod_or_file: bool = False
 
 
 # ============================================================
-# PLAYLIST PARSER 3.0
+# PLAYLIST PARSER
 # ============================================================
 
 class PlaylistParser:
@@ -1027,25 +1148,21 @@ class PlaylistParser:
     DURATION_PATTERN = re.compile(r"^#EXTINF:([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
 
     URI_TAGS = {
-        "#EXT-X-MEDIA:",
-        "#EXT-X-I-FRAME-STREAM-INF:",
-        "#EXT-X-KEY:",
-        "#EXT-X-MAP:",
-        "#EXT-X-SESSION-KEY:",
-        "#EXT-X-SESSION-DATA:",
-        "#EXT-X-PART:",
-        "#EXT-X-PRELOAD-HINT:",
-        "#EXT-X-RENDITION-REPORT:",
+        "#EXT-X-MEDIA:", "#EXT-X-I-FRAME-STREAM-INF:", "#EXT-X-KEY:",
+        "#EXT-X-MAP:", "#EXT-X-SESSION-KEY:", "#EXT-X-SESSION-DATA:",
+        "#EXT-X-PART:", "#EXT-X-PRELOAD-HINT:", "#EXT-X-RENDITION-REPORT:",
     }
 
     @staticmethod
     def reference_type(url: str) -> str:
-        path = urlparse(url).path.lower()
-        if path.endswith(".m3u8"):
+        kind = stream_type(url)
+        if kind == "VOD_OR_FILE":
+            return "VOD_OR_FILE"
+        if kind == "HLS":
             return "HLS"
-        if path.endswith(".mpd"):
+        if kind == "DASH":
             return "DASH"
-        if path.endswith(".m3u"):
+        if kind == "M3U":
             return "M3U"
         return "OTHER"
 
@@ -1058,11 +1175,9 @@ class PlaylistParser:
             line = raw.strip()
             if not line:
                 continue
-
             if line.startswith("#EXT-X-STREAM-INF:"):
                 pending_variant = True
                 continue
-
             if line.startswith("#"):
                 tag = line.split(":", 1)[0] + ":"
                 if tag in self.URI_TAGS:
@@ -1073,10 +1188,8 @@ class PlaylistParser:
                         if valid_url(target) and target not in seen:
                             parsed = urlparse(target)
                             references.append(Reference(
-                                url=target,
-                                host=parsed.hostname or "",
-                                type=self.reference_type(target),
-                                source_tag=tag,
+                                url=target, host=parsed.hostname or "",
+                                type=self.reference_type(target), source_tag=tag,
                             ))
                             seen.add(target)
                 continue
@@ -1085,31 +1198,21 @@ class PlaylistParser:
             if valid_url(target) and target not in seen:
                 parsed = urlparse(target)
                 references.append(Reference(
-                    url=target,
-                    host=parsed.hostname or "",
+                    url=target, host=parsed.hostname or "",
                     type=self.reference_type(target),
                     source_tag="STREAM_VARIANT" if pending_variant else "PLAYLIST_ENTRY",
                 ))
                 seen.add(target)
             pending_variant = False
-
         return references
 
-    def analyze(
-        self,
-        url: str,
-        body: str,
-        status: int,
-        content_type: str,
-        final_url: str,
-    ) -> Diagnostic:
+    def analyze(self, url: str, body: str, status: int,
+                content_type: str, final_url: str) -> Diagnostic:
 
         result = Diagnostic(
-            url=url,
-            final_url=final_url,
-            http_status=status,
-            content_type=content_type,
-            checked_at=now(),
+            url=url, final_url=final_url, http_status=status,
+            content_type=content_type, checked_at=now(),
+            is_vod_or_file=is_vod_or_file(url),
         )
 
         encoded = body.encode("utf-8", errors="replace")
@@ -1141,18 +1244,12 @@ class PlaylistParser:
             return result
 
         result.has_extm3u = True
-
-        result.variants_count = sum(
-            line.upper().startswith("#EXT-X-STREAM-INF:") for line in lines
-        )
+        result.variants_count = sum(line.upper().startswith("#EXT-X-STREAM-INF:") for line in lines)
         result.iframe_variants_count = sum(
             line.upper().startswith("#EXT-X-I-FRAME-STREAM-INF:") for line in lines
         )
         result.variants_count += result.iframe_variants_count
-
-        result.segments_count = sum(
-            line.upper().startswith("#EXTINF:") for line in lines
-        )
+        result.segments_count = sum(line.upper().startswith("#EXTINF:") for line in lines)
 
         for line in lines:
             match = self.DURATION_PATTERN.match(line)
@@ -1170,52 +1267,60 @@ class PlaylistParser:
         has_master = result.variants_count > 0
         has_media_tags = any(
             line.upper().startswith((
-                "#EXT-X-TARGETDURATION:",
-                "#EXT-X-MEDIA-SEQUENCE:",
-                "#EXT-X-ENDLIST",
-                "#EXT-X-PART-INF:",
-            ))
-            for line in lines
+                "#EXT-X-TARGETDURATION:", "#EXT-X-MEDIA-SEQUENCE:",
+                "#EXT-X-ENDLIST", "#EXT-X-PART-INF:",
+            )) for line in lines
         )
 
-        if has_master:
+        if result.is_vod_or_file:
+            result.playlist_type = "VOD_OR_FILE"
+            result.validation_status = "VOD_MARKER_DETECTED"
+        elif has_master:
             result.playlist_type = "HLS_MASTER"
             result.validation_status = "MASTER_TAGS_FOUND"
         elif has_media_tags:
             result.playlist_type = "HLS_MEDIA"
-            result.validation_status = (
-                "MEDIA_TAGS_FOUND" if result.segments_count else "MEDIA_STRUCTURE_FOUND"
-            )
+            result.validation_status = "MEDIA_TAGS_FOUND" if result.segments_count else "MEDIA_STRUCTURE_FOUND"
         elif result.segments_count:
             result.playlist_type = "M3U"
             result.validation_status = "M3U_ENTRIES_FOUND"
         else:
-            result.playlist_type = "UNKNOWN"
+            result.playlist_type = "UNKNOWN_M3U8"
             result.validation_status = "NO_STREAM_TAGS"
 
         return result
 
 
 # ============================================================
-# HTML PARSER
+# SAFE PAGE PARSER
 # ============================================================
 
-class PageParser(HTMLParser):
+class SafePageParser(HTMLParser):
+    ATTRIBUTES = {
+        "href", "src", "data-src", "data-url", "content",
+        "data-file", "data-hls", "data-stream", "data-playlist",
+    }
+
     def __init__(self):
-        super().__init__()
-        self.links: List[str] = []
-        self.title: str = ""
+        super().__init__(convert_charrefs=True)
+        self.urls = set()
+        self.title = ""
         self.in_title = False
 
     def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
         if tag.lower() == "title":
             self.in_title = True
-        for key in ("src", "href", "data-src", "data-url", "data-file",
-                    "data-hls", "data-stream", "data-playlist"):
-            val = attrs.get(key)
-            if val:
-                self.links.append(val)
+        for name, value in attrs:
+            if not value:
+                continue
+            name = name.lower()
+            if name in self.ATTRIBUTES:
+                value = value.strip()
+                if value.startswith(("http://", "https://", "//", "/")):
+                    self.urls.add(value)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
         if tag.lower() == "title":
@@ -1224,6 +1329,8 @@ class PageParser(HTMLParser):
     def handle_data(self, data):
         if self.in_title:
             self.title += data.strip()
+        for match in re.findall(r'https?://[^\s<>"\']+', data, flags=re.IGNORECASE):
+            self.urls.add(match.rstrip(".,;)]}"))
 
 
 # ============================================================
@@ -1244,12 +1351,15 @@ STREAM_PATTERN = re.compile(
 class Worker:
     def __init__(self):
         self.results: List[Dict[str, Any]] = []
+        self.vod_candidates: List[Dict[str, Any]] = []
         self.diagnostic_urls: List[Dict[str, Any]] = []
         self.playlist_diagnostics: List[Dict[str, Any]] = []
         self.scan_errors: List[Dict[str, Any]] = []
         self.nested_all: List[Dict[str, Any]] = []
+        self.skip_details: List[Dict[str, Any]] = []
 
         self.seen_streams: Set[str] = set()
+        self.seen_vod: Set[str] = set()
         self.seen_pages: Set[str] = set()
         self.seen_hashes: Set[str] = set()
         self.master_urls: List[str] = []
@@ -1259,12 +1369,16 @@ class Worker:
         self.master_semaphore = asyncio.Semaphore(MASTER_CONCURRENCY)
         self.page_semaphore = asyncio.Semaphore(PAGE_CONCURRENCY)
 
-        self.stats = defaultdict(lambda: {
-            "pages": 0, "streams": 0, "errors": 0, "skipped": 0
-        })
+        self.stats = defaultdict(lambda: {"pages": 0, "streams": 0, "errors": 0, "skipped": 0})
+        self.dns_statistics = defaultdict(int)
+        self.protocol_statistics = defaultdict(int)
+        self.extraction_errors = []
 
         self.lock = asyncio.Lock()
         self.save_lock = asyncio.Lock()
+        self.dns_lock = asyncio.Lock()
+        self.pages_lock = asyncio.Lock()
+
         self.session: Optional[aiohttp.ClientSession] = None
         self.parser = PlaylistParser()
 
@@ -1275,29 +1389,87 @@ class Worker:
         self.errors = 0
         self.rejected = 0
 
-    def add_stream(self, domain: str, url: str, source: str,
-                   title: str = "", status: int = 0) -> None:
+    async def check_domain_dns(self, domain: str) -> bool:
+        result = await resolve_public_host(domain)
+        async with self.dns_lock:
+            self.dns_statistics[result["status"]] += 1
+            if result["status"] != "PUBLIC":
+                self.skip_details.append({
+                    "domain": domain,
+                    "reason": result["status"],
+                    "ipv4": result["ipv4"],
+                    "ipv6": result["ipv6"],
+                    "errors": result["errors"],
+                    "attempts": result["attempts"],
+                    "at": now(),
+                })
+        if result["status"] != "PUBLIC":
+            log.warning("[DNS %s] %s | IPv4=%s IPv6=%s",
+                        result["status"], domain, result["ipv4"], result["ipv6"])
+            return False
+        log.info("[DNS OK] %s | IPv4=%d IPv6=%d",
+                 domain, len(result["ipv4"]), len(result["ipv6"]))
+        return True
+
+    def add_stream(
+        self,
+        domain: str,
+        url: str,
+        source: str,
+        title: str = "",
+        status: int = 0,
+    ) -> None:
+
         url = normalize_url(url)
         kind = stream_type(url)
+
         if not kind:
             return
 
         parsed = urlparse(url)
+
         if parsed.scheme not in HTTP_SCHEMES:
             return
+
         if not is_allowed_host(parsed.hostname):
             return
+
         if not valid_url(url):
             self.diagnostic_urls.append({
-                "url": url, "domain": domain, "source": source,
-                "validity": "INVALID", "reason": "Failed valid_url",
+                "url": url,
+                "domain": domain,
+                "source": source,
+                "validity": "INVALID",
+                "reason": "Failed URL validation",
                 "discovered_at": now(),
             })
             return
 
         digest = sha256(url)
+
+        if kind == "VOD_OR_FILE":
+            if digest in self.seen_vod:
+                return
+
+            self.seen_vod.add(digest)
+
+            self.vod_candidates.append({
+                "domain": domain,
+                "url": url,
+                "type": "VOD_OR_FILE",
+                "title": (title or "")[:250],
+                "source": source,
+                "http_status": status,
+                "discovered_at": now(),
+                "validity": "CANDIDATE",
+            })
+
+            log.info("[VOD] %s", url)
+            return
+
         if digest in self.seen_streams:
             return
+
         self.seen_streams.add(digest)
 
         item = {
@@ -1310,10 +1482,12 @@ class Worker:
             "discovered_at": now(),
             "validity": "CANDIDATE",
         }
+
         self.results.append(item)
         self.stats[domain]["streams"] += 1
 
-        if kind == "HLS" and url not in self.master_seen:
+        # Диагностируем все форматы: HLS, DASH, M3U
+        if url not in self.master_seen:
             self.master_seen.add(url)
             self.master_urls.append(url)
 
@@ -1330,6 +1504,17 @@ class Worker:
                     status = response.status
                     final_url = str(response.url)
                     content_type = response.headers.get("Content-Type", "")
+
+                    try:
+                        final_host = urlparse(final_url).hostname
+                        if not is_allowed_host(final_host):
+                            return {
+                                "status": status, "body": "",
+                                "content_type": content_type, "final_url": final_url,
+                                "error": "Redirected to disallowed host"
+                            }
+                    except Exception:
+                        pass
 
                     chunks = []
                     size = 0
@@ -1360,18 +1545,23 @@ class Worker:
     def extract(self, content: str, base_url: str) -> Set[str]:
         found: Set[str] = set()
         for v in URL_PATTERN.findall(content):
-            found.add(normalize_url(v))
+            cleaned = normalize_url(v)
+            if valid_url(cleaned):
+                found.add(cleaned)
         for v in STREAM_PATTERN.findall(content):
             try:
-                found.add(normalize_url(urljoin(base_url, v)))
+                cleaned = normalize_url(urljoin(base_url, v))
+                if valid_url(cleaned):
+                    found.add(cleaned)
             except Exception:
                 continue
         return found
 
     async def inspect_page(self, domain: str, url: str) -> List[str]:
-        if url in self.seen_pages or len(self.seen_pages) >= MAX_TOTAL_PAGES:
-            return []
-        self.seen_pages.add(url)
+        async with self.pages_lock:
+            if url in self.seen_pages or len(self.seen_pages) >= MAX_TOTAL_PAGES:
+                return []
+            self.seen_pages.add(url)
 
         result = await self.fetch(url)
         body = result.get("body")
@@ -1382,27 +1572,20 @@ class Worker:
             self.stats[domain]["errors"] += 1
             return []
 
-        try:
-            final_host = urlparse(final_url).hostname
-            if not is_allowed_host(final_host):
-                self.stats[domain]["errors"] += 1
-                return []
-        except Exception:
-            self.stats[domain]["errors"] += 1
-            return []
-
         self.stats[domain]["pages"] += 1
 
-        parser = PageParser()
+        parser = SafePageParser()
         try:
             parser.feed(body)
-        except Exception:
-            pass
+        except Exception as exc:
+            self.extraction_errors.append({"url": url, "error": str(exc), "at": now()})
 
         found = self.extract(body, url)
-        for link in parser.links:
+        for raw_url in sorted(parser.urls):
             try:
-                found.add(normalize_url(urljoin(url, link)))
+                absolute = normalize_url(urljoin(url, raw_url))
+                if valid_url(absolute):
+                    found.add(absolute)
             except Exception:
                 continue
 
@@ -1415,21 +1598,25 @@ class Worker:
     async def inspect_domain(self, domain: str) -> None:
         log.info("[DOMAIN] %s", domain)
 
-        if not await public_host(domain):
-            log.warning("[SKIP] non-public or DNS fail: %s", domain)
+        if not await self.check_domain_dns(domain):
             self.stats[domain]["skipped"] += 1
             self.stats[domain]["errors"] += 1
             return
 
-        initial = [f"https://{domain}/", f"http://{domain}/"]
         discovered: List[str] = []
 
-        for start in initial:
-            found = await self.inspect_page(domain, start)
-            for cand in found:
-                p = urlparse(cand)
-                if p.hostname and p.hostname.lower() == domain and not stream_type(cand):
-                    discovered.append(cand)
+        for scheme in ("https", "http"):
+            page_url = f"{scheme}://{domain}/"
+            try:
+                found = await self.inspect_page(domain, page_url)
+                self.protocol_statistics[f"{scheme}_response"] += 1
+                for cand in found:
+                    p = urlparse(cand)
+                    if p.hostname and p.hostname.lower() == domain and not stream_type(cand):
+                        discovered.append(cand)
+            except Exception as exc:
+                self.protocol_statistics[f"{scheme}_error"] += 1
+                log.warning("[%s ERROR] %s: %s", scheme.upper(), domain, str(exc))
 
         for page in list(dict.fromkeys(discovered))[:MAX_PAGES_PER_DOMAIN]:
             await self.inspect_page(domain, page)
@@ -1465,52 +1652,21 @@ class Worker:
                 if error:
                     self.errors += 1
                     diagnostic = Diagnostic(
-                        url=url,
-                        final_url=final_url,
-                        http_status=status,
-                        content_type=content_type,
-                        validation_status="FETCH_ERROR",
-                        error=error,
-                        checked_at=now(),
+                        url=url, final_url=final_url, http_status=status,
+                        content_type=content_type, validation_status="FETCH_ERROR",
+                        error=error, checked_at=now(),
+                        is_vod_or_file=is_vod_or_file(url),
                     )
                 else:
-                    try:
-                        final_host = urlparse(final_url).hostname
-                        if not is_allowed_host(final_host):
-                            diagnostic = Diagnostic(
-                                url=url,
-                                final_url=final_url,
-                                http_status=status,
-                                content_type=content_type,
-                                playlist_type="UNAVAILABLE",
-                                validation_status="REDIRECT_BLOCKED",
-                                error="Redirected to disallowed host",
-                                checked_at=now(),
-                            )
-                        else:
-                            diagnostic = self.parser.analyze(
-                                url=url,
-                                body=body,
-                                status=status,
-                                content_type=content_type,
-                                final_url=final_url,
-                            )
-                    except Exception:
-                        diagnostic = Diagnostic(
-                            url=url,
-                            final_url=final_url,
-                            http_status=status,
-                            content_type=content_type,
-                            validation_status="PARSE_ERROR",
-                            error="Internal parse failure",
-                            checked_at=now(),
-                        )
+                    diagnostic = self.parser.analyze(
+                        url=url, body=body, status=status,
+                        content_type=content_type, final_url=final_url,
+                    )
 
                 async with self.lock:
                     if diagnostic.content_hash and diagnostic.content_hash in self.seen_hashes:
-                        self.processed += 1
-                        return
-                    if diagnostic.content_hash:
+                        diagnostic.content_hash_duplicate = True
+                    elif diagnostic.content_hash:
                         self.seen_hashes.add(diagnostic.content_hash)
 
                     self.playlist_diagnostics.append(asdict(diagnostic))
@@ -1518,22 +1674,17 @@ class Worker:
 
                     if diagnostic.references:
                         for ref in diagnostic.references:
-                            self.nested_all.append({
-                                "parent_url": url,
-                                **ref,
-                            })
+                            self.nested_all.append({"parent_url": url, **ref})
 
-                    if self.processed % SAVE_INTERVAL == 0:
+                if self.processed % SAVE_INTERVAL == 0:
+                    async with self.save_lock:
                         await self.save_results()
 
                 log.info(
                     "[DIAG] %-12s | %-18s | var=%-3d seg=%-4d nested=%-3d | %s",
-                    diagnostic.playlist_type,
-                    diagnostic.validation_status,
-                    diagnostic.variants_count,
-                    diagnostic.segments_count,
-                    diagnostic.nested_count,
-                    url,
+                    diagnostic.playlist_type, diagnostic.validation_status,
+                    diagnostic.variants_count, diagnostic.segments_count,
+                    diagnostic.nested_count, url,
                 )
 
             except Exception as exc:
@@ -1544,7 +1695,7 @@ class Worker:
                 })
 
     async def save_results(self) -> None:
-        # streams.m3u
+        # streams.m3u — только не-VOD кандидаты
         try:
             with (RESULTS_DIR / "streams.m3u").open("w", encoding="utf-8") as f:
                 f.write("#EXTM3U\n")
@@ -1574,6 +1725,15 @@ class Worker:
         except Exception as e:
             log.error("streams.json: %s", e)
 
+        # vod_candidates.json
+        try:
+            (RESULTS_DIR / "vod_candidates.json").write_text(
+                json.dumps(self.vod_candidates, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        except Exception as e:
+            log.error("vod_candidates.json: %s", e)
+
         # playlist_diagnostics.json
         try:
             (RESULTS_DIR / "playlist_diagnostics.json").write_text(
@@ -1589,6 +1749,20 @@ class Worker:
             )
         except Exception as e:
             log.error("nested_references.json: %s", e)
+
+        # scan_skipped.json
+        try:
+            skip_report = {
+                "total_skipped": len(self.skip_details),
+                "dns_statistics": dict(self.dns_statistics),
+                "protocol_statistics": dict(self.protocol_statistics),
+                "skipped_domains": self.skip_details,
+            }
+            (RESULTS_DIR / "scan_skipped.json").write_text(
+                json.dumps(skip_report, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except Exception as e:
+            log.error("scan_skipped.json: %s", e)
 
         # playlist_diagnostics.csv
         try:
@@ -1607,6 +1781,12 @@ class Worker:
         try:
             types = Counter(x.get("playlist_type") for x in self.playlist_diagnostics)
             statuses = Counter(x.get("validation_status") for x in self.playlist_diagnostics)
+
+            live_candidates = sum(1 for x in self.playlist_diagnostics
+                                  if x.get("playlist_type") in ("HLS_MASTER", "HLS_MEDIA", "M3U", "DASH")
+                                  and not x.get("is_vod_or_file"))
+            vod_count = sum(1 for x in self.playlist_diagnostics if x.get("is_vod_or_file"))
+
             report = {
                 "version": VERSION,
                 "started_at": self._start_time,
@@ -1615,9 +1795,17 @@ class Worker:
                 "wildcard_rules": len(WILDCARDS),
                 "domains_processed": self._domains_processed,
                 "candidate_streams_found": len(self.results),
+                "vod_candidates_found": len(self.vod_candidates),
+                "vod_candidates_by_type": dict(Counter(x.get("type") for x in self.vod_candidates)),
                 "playlist_diagnostics_count": len(self.playlist_diagnostics),
+                "live_candidates": live_candidates,
+                "vod_or_file_count": vod_count,
                 "nested_references_count": len(self.nested_all),
+                "skipped_domains_count": len(self.skip_details),
+                "dns_statistics": dict(self.dns_statistics),
+                "protocol_statistics": dict(self.protocol_statistics),
                 "errors_count": len(self.scan_errors),
+                "extraction_errors_count": len(self.extraction_errors),
                 "classification": dict(types),
                 "validation": dict(statuses),
                 "domain_statistics": dict(self.stats),
@@ -1631,7 +1819,8 @@ class Worker:
         # scan_errors.json
         try:
             (RESULTS_DIR / "scan_errors.json").write_text(
-                json.dumps(self.scan_errors, ensure_ascii=False, indent=2), encoding="utf-8"
+                json.dumps(self.scan_errors + self.extraction_errors, ensure_ascii=False, indent=2),
+                encoding="utf-8"
             )
         except Exception as e:
             log.error("scan_errors.json: %s", e)
@@ -1669,7 +1858,7 @@ class Worker:
                 mtasks = [asyncio.create_task(self.process_master(u)) for u in unique]
                 await asyncio.gather(*mtasks, return_exceptions=True)
             else:
-                log.info("No HLS candidates for diagnostics.")
+                log.info("No playlist candidates for diagnostics.")
 
         async with self.save_lock:
             await self.save_results()
@@ -1678,8 +1867,12 @@ class Worker:
         log.info("SCAN COMPLETED")
         log.info("Domains processed          : %d", self._domains_processed)
         log.info("Candidate streams found    : %d", len(self.results))
+        log.info("VOD candidates found       : %d", len(self.vod_candidates))
         log.info("Playlist diagnostics       : %d", len(self.playlist_diagnostics))
         log.info("Nested references          : %d", len(self.nested_all))
+        log.info("Skipped domains            : %d", len(self.skip_details))
+        log.info("DNS statistics             : %s", dict(self.dns_statistics))
+        log.info("Protocol statistics        : %s", dict(self.protocol_statistics))
         log.info("Errors recorded            : %d", len(self.scan_errors))
         log.info("Output directory           : %s", RESULTS_DIR.resolve())
         log.info("=" * 72)
@@ -1690,8 +1883,9 @@ async def main():
     try:
         await worker.run()
     except KeyboardInterrupt:
-        log.warning("Interrupted by user. Checkpoint data saved.")
-        await worker.save_results()
+        log.warning("Interrupted by user. Saving checkpoint...")
+        async with worker.save_lock:
+            await worker.save_results()
     except Exception:
         log.exception("Fatal error")
         sys.exit(1)
