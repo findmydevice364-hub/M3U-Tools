@@ -1,56 +1,236 @@
 [
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/online-tv/pyatyi-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "url": "https://glaz.tv/live/rtrpl.stream/playlist.m3u8?e=",
     "type": "HLS",
-    "title": "Пятый канал онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/pyatyi-kanal-online",
+    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/rtr-planeta",
     "http_status": 0,
-    "discovered_at": "2026-12-07T09:32:47.951666+00:00"
+    "discovered_at": "2026-12-07T09:38:33.385305+00:00"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/online-tv/pyatyi.stream/playlist.m3u8",
+    "url": "https://glaz.tv/online-tv/rtrpl.stream/playlist.m3u8",
     "type": "HLS",
-    "title": "Пятый канал онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/pyatyi-kanal-online",
+    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/rtr-planeta",
     "http_status": 0,
-    "discovered_at": "2026-12-07T09:32:47.952011+00:00"
+    "discovered_at": "2026-12-07T09:38:33.385572+00:00"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/live/pyatyi.stream/playlist.m3u8?e=",
+    "url": "https://glaz.tv/online-tv/rtrpl-hq.stream/playlist.m3u8?wmsAuthSign=",
     "type": "HLS",
-    "title": "Пятый канал онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/pyatyi-kanal-online",
+    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/rtr-planeta",
     "http_status": 0,
-    "discovered_at": "2026-12-07T09:32:47.952156+00:00"
+    "discovered_at": "2026-12-07T09:38:33.385619+00:00"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/online-tv/tvc-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "url": "https://glaz.tv/online-tv/ntv.stream/playlist.m3u8",
     "type": "HLS",
-    "title": "ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/tv-centr",
+    "title": "НТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/ntv-online",
     "http_status": 0,
-    "discovered_at": "2026-12-07T09:32:49.350103+00:00"
+    "discovered_at": "2026-12-07T09:38:57.252963+00:00"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/live/tvc.stream/playlist.m3u8?e=",
+    "url": "https://glaz.tv/live/ntv.stream/playlist.m3u8?e=",
     "type": "HLS",
-    "title": "ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/tv-centr",
+    "title": "НТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/ntv-online",
     "http_status": 0,
-    "discovered_at": "2026-12-07T09:32:49.350376+00:00"
+    "discovered_at": "2026-12-07T09:38:57.253392+00:00"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/online-tv/tvc.stream/playlist.m3u8",
+    "url": "https://glaz.tv/online-tv/ntv-hq.stream/playlist.m3u8?wmsAuthSign=",
     "type": "HLS",
-    "title": "ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/tv-centr",
+    "title": "НТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/ntv-online",
     "http_status": 0,
-    "discovered_at": "2026-12-07T09:32:49.350585+00:00"
+    "discovered_at": "2026-12-07T09:38:57.253441+00:00"
+  },
+  {
+    "domain": "online-red.me",
+    "url": "https://rtmp.api.rt.com/hls/rtdru.m3u8",
+    "type": "HLS",
+    "title": "Russia Today Documentary (RTД) — смотреть онлайн бесплатно",
+    "source": "https://online-red.me/tv/russia-today.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:40:05.024540+00:00"
+  },
+  {
+    "domain": "ru.spbtv.com",
+    "url": "https://ru.spbtv.com/tv/{stream_domain}/live/232.m3u8",
+    "type": "HLS",
+    "title": "«Карусель» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://ru.spbtv.com/tv/karusel.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:41:13.025130+00:00"
+  },
+  {
+    "domain": "ru.spbtv.com",
+    "url": "https://ru.spbtv.com/tv/{stream_domain}/live/210.m3u8",
+    "type": "HLS",
+    "title": "«Первый канал» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://ru.spbtv.com/tv/pervyi-kanal.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:41:17.987668+00:00"
+  },
+  {
+    "domain": "ru.spbtv.com",
+    "url": "https://ru.spbtv.com/tv/{stream_domain}/live/296.m3u8",
+    "type": "HLS",
+    "title": "«СТС» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://ru.spbtv.com/tv/sts.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:41:21.977584+00:00"
+  },
+  {
+    "domain": "ru.spbtv.com",
+    "url": "https://ru.spbtv.com/tv/{stream_domain}/live/17.m3u8",
+    "type": "HLS",
+    "title": "«Домашний» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://ru.spbtv.com/tv/domashnii.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:41:26.452425+00:00"
+  },
+  {
+    "domain": "ru.spbtv.com",
+    "url": "https://ru.spbtv.com/tv/{stream_domain}/live/12.m3u8",
+    "type": "HLS",
+    "title": "«ОТР» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://ru.spbtv.com/tv/otr.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:41:39.128228+00:00"
+  },
+  {
+    "domain": "ru.spbtv.com",
+    "url": "https://ru.spbtv.com/tv/{stream_domain}/live/28.m3u8",
+    "type": "HLS",
+    "title": "«Крым 24» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://ru.spbtv.com/tv/krym-24.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:41:53.505895+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/44.m3u8",
+    "type": "HLS",
+    "title": "«Дом Кино» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/dom-kino.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:25.112652+00:00"
+  },
+  {
+    "domain": "televizor.media",
+    "url": "https://televizor.media/tvmedia/{stream_domain}/live/6051.m3u8",
+    "type": "HLS",
+    "title": "«CCTV-4» watch online for free on the 📺Televizor Media",
+    "source": "https://televizor.media/tvmedia/cctv-4-china.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:29.891634+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/29.m3u8",
+    "type": "HLS",
+    "title": "«Луганск-24» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/lugansk-24.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:32.318107+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/618.m3u8",
+    "type": "HLS",
+    "title": "«МУЗ ТВ» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/muz-tv.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:34.815318+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/30.m3u8",
+    "type": "HLS",
+    "title": "«Россия 24» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/rossiya-24.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:45.425130+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/748.m3u8",
+    "type": "HLS",
+    "title": "«Звезда» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/zvezda.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:47.505076+00:00"
+  },
+  {
+    "domain": "televizor.media",
+    "url": "https://televizor.media/tvmedia/{stream_domain}/live/406.m3u8",
+    "type": "HLS",
+    "title": "«Miami TV Music» watch online for free on the 📺Televizor Media",
+    "source": "https://televizor.media/tvmedia/miami-tv-music.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:48.707641+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/25.m3u8",
+    "type": "HLS",
+    "title": "«За!ТВ» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/zatv.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:49.224708+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/14.m3u8",
+    "type": "HLS",
+    "title": "«РЕН ТВ» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/ren-tv.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:51.024061+00:00"
+  },
+  {
+    "domain": "televizormedia.online",
+    "url": "https://televizormedia.online/tvmedia/{stream_domain}/live/403.m3u8",
+    "type": "HLS",
+    "title": "«Miami TV Food» watch online for free on the 📺Televizor Media",
+    "source": "https://televizormedia.online/tvmedia/miami-tv-food.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:43:55.902284+00:00"
+  },
+  {
+    "domain": "televizormedia.online",
+    "url": "https://televizormedia.online/tvmedia/{stream_domain}/live/6052.m3u8",
+    "type": "HLS",
+    "title": "«CGTN Russian» watch online for free on the 📺Televizor Media",
+    "source": "https://televizormedia.online/tvmedia/cgtn-russia.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:44:01.714372+00:00"
+  },
+  {
+    "domain": "televizor24tochka.ru",
+    "url": "https://televizor24tochka.ru/tv/{stream_domain}/live/9.m3u8",
+    "type": "HLS",
+    "title": "«Россия К» смотреть онлайн прямой эфир на 📺Телевизор24.Ру",
+    "source": "https://televizor24tochka.ru/tv/rossiya-kultura.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:44:03.818211+00:00"
+  },
+  {
+    "domain": "televizormedia.online",
+    "url": "https://televizormedia.online/tvmedia/{stream_domain}/live/402.m3u8",
+    "type": "HLS",
+    "title": "«Miami TV Fashion» watch online for free on the 📺Televizor Media",
+    "source": "https://televizormedia.online/tvmedia/miamitvfashion.html",
+    "http_status": 0,
+    "discovered_at": "2026-12-07T09:44:04.497276+00:00"
   }
 ]

@@ -1,13 +1,53 @@
 #EXTM3U
-#EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/pyatyi-hq.stream/playlist.m3u8?wmsAuthSign=
-#EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/pyatyi.stream/playlist.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/live/pyatyi.stream/playlist.m3u8?e=
-#EXTINF:-1 group-title="DISCOVERED",ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/tvc-hq.stream/playlist.m3u8?wmsAuthSign=
-#EXTINF:-1 group-title="DISCOVERED",ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/live/tvc.stream/playlist.m3u8?e=
-#EXTINF:-1 group-title="DISCOVERED",ТВ Центр (ТВЦ) онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/tvc.stream/playlist.m3u8
+#EXTINF:-1 group-title="DISCOVERED",РТР Планета онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/live/rtrpl.stream/playlist.m3u8?e=
+#EXTINF:-1 group-title="DISCOVERED",РТР Планета онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/online-tv/rtrpl.stream/playlist.m3u8
+#EXTINF:-1 group-title="DISCOVERED",РТР Планета онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/online-tv/rtrpl-hq.stream/playlist.m3u8?wmsAuthSign=
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/online-tv/ntv.stream/playlist.m3u8
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/live/ntv.stream/playlist.m3u8?e=
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/online-tv/ntv-hq.stream/playlist.m3u8?wmsAuthSign=
+#EXTINF:-1 group-title="DISCOVERED",Russia Today Documentary (RTД) — смотреть онлайн бесплатно
+https://rtmp.api.rt.com/hls/rtdru.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Карусель» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://ru.spbtv.com/tv/{stream_domain}/live/232.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Первый канал» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://ru.spbtv.com/tv/{stream_domain}/live/210.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«СТС» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://ru.spbtv.com/tv/{stream_domain}/live/296.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Домашний» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://ru.spbtv.com/tv/{stream_domain}/live/17.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«ОТР» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://ru.spbtv.com/tv/{stream_domain}/live/12.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Крым 24» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://ru.spbtv.com/tv/{stream_domain}/live/28.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Дом Кино» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/44.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«CCTV-4» watch online for free on the 📺Televizor Media
+https://televizor.media/tvmedia/{stream_domain}/live/6051.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Луганск-24» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/29.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«МУЗ ТВ» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/618.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Россия 24» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/30.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Звезда» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/748.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Miami TV Music» watch online for free on the 📺Televizor Media
+https://televizor.media/tvmedia/{stream_domain}/live/406.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«За!ТВ» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/25.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«РЕН ТВ» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/14.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Miami TV Food» watch online for free on the 📺Televizor Media
+https://televizormedia.online/tvmedia/{stream_domain}/live/403.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«CGTN Russian» watch online for free on the 📺Televizor Media
+https://televizormedia.online/tvmedia/{stream_domain}/live/6052.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Россия К» смотреть онлайн прямой эфир на 📺Телевизор24.Ру
+https://televizor24tochka.ru/tv/{stream_domain}/live/9.m3u8
+#EXTINF:-1 group-title="DISCOVERED",«Miami TV Fashion» watch online for free on the 📺Televizor Media
+https://televizormedia.online/tvmedia/{stream_domain}/live/402.m3u8
