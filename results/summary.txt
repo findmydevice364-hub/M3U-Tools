@@ -5,13 +5,13 @@ Sources parsed: 14
 Sources failed: 0
 Unique channels: 13106
 
-LIVE: 3789
-DEGRADED: 41
-UNSTABLE: 8931
+LIVE: 2261
+DEGRADED: 39
+UNSTABLE: 10515
 DEAD: 1
-UNKNOWN: 344
+UNKNOWN: 290
 
-Elapsed: 2030.50 seconds
+Elapsed: 1928.78 seconds
 FFmpeg: /usr/bin/ffmpeg
 FFprobe: /usr/bin/ffprobe
 
