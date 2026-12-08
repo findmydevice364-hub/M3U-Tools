@@ -14,12 +14,12 @@ STABILITY CHECK
 DETAILED TITAN REPORT
 
 Pools:
-    DOWNLOAD       30
-    PARSING        30
-    ANALYSIS       30
-    HTTP_GET       40
-    HTTP_HEAD      40
-    FFPROBE        50
+    DOWNLOAD       45
+    PARSING        45
+    ANALYSIS       45
+    HTTP_GET       55
+    HTTP_HEAD      55
+    FFPROBE        75
 
 The six pools have independent queues and independent statistics.
 The total concurrent task limit is the sum of their configured capacities.
@@ -79,12 +79,12 @@ TITAN_REPORT = OUTPUT_DIR / "TITAN_REPORT.txt"
 # ------------------------------------------------------------
 
 POOL_CONFIG = {
-    "DOWNLOAD": 30,
-    "PARSING": 30,
-    "ANALYSIS": 30,
-    "HTTP_GET": 40,
-    "HTTP_HEAD": 40,
-    "FFPROBE": 50,
+    "DOWNLOAD": 45,
+    "PARSING": 45,
+    "ANALYSIS": 45,
+    "HTTP_GET": 55,
+    "HTTP_HEAD": 55,
+    "FFPROBE": 75,
 }
 
 TOTAL_WORKER_BUDGET = sum(POOL_CONFIG.values())
