@@ -1,0 +1,424 @@
+Spoiler 
+#EXTM3U
+#EXTINF:0 group-title="https://vk.com/free_iptv_ru",https://vk.com/free_iptv_ru
+http://free-iptv.ru/...ror/logo_pl.png
+#EXTINF:-1 group-title="Детские" tvg-logo="https://iptvx.one/ic...nel.png",DisneyChannel
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Детские" tvg-logo="https://iptvx.one/ic...nel.png",DisneyChannel (+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-bul-ht....m3u8?version=2
+#EXTINF:-1 group-title="Детские" tvg-logo="https://iptvx.one/ic...nel.png",DisneyChannel (+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Детские" tvg-logo="https://iptvx.one/ic...l.png",Карусель
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Детские" tvg-logo="https://iptvx.one/ic...l.png",Карусель(+3)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Детские" tvg-logo="https://iptvx.one/ic...l.png",Карусель(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",DJing Hedonist HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+https://www.djing.co....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",DJing Wild EDM HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Animation
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Classic
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing DJS HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+https://www.djing.co....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Electro Rock HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing French touch HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Ibiza
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Karaoke HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Summer Vibes HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing TV
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",Djing Underground
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://www.djing.com....m3u8?version=2
+#EXTINF:-1 group-title="Музыка",TMTV
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-kzn-ht...t.m3u8?version2
+#EXTINF:-1 group-title="Музыка",Майдан (Казань)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-kzn-ht...t.m3u8?version2
+#EXTINF:-1 group-title="Музыка" tvg-logo="https://avatars.mds....f4758/orig",МузТВ
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Музыка" tvg-logo="https://avatars.mds....f4758/orig",МузТВ (+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Музыка" tvg-logo="https://avatars.mds....f4758/orig",МузТВ (+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Музыка" tvg-logo="https://avatars.mds....f4758/orig",МузТВ (+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Новостные" tvg-logo="https://iptvx.one/ic...a24.png",Россия24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Познавательные",INSIGHT UHD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive...LS/variant.m3u8
+#EXTINF:-1 group-title="Познавательные",Love Nature 4K
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Познавательные",Univer TV
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://a775797910-rt....m3u8?version=2
+#EXTINF:-1 group-title="Познавательные",Рифей-ТВ
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-perm-....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="http://epg.it999.ru/img/323.png",2x2
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="http://epg.it999.ru/img/323.png",2x2(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="http://epg.it999.ru/img/323.png",2x2(+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="http://epg.it999.ru/img/323.png",2x2(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные",Russian Extreme Ultra
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive...LS/variant.m3u8
+#EXTINF:-1 group-title="Развлекательные",Пятница!
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные",Пятница! (+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные",Пятница! (+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные",Пятница! (+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/sts.png",СТС
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/sts.png",СТС(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/sts.png",СТС(+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-irk-ht....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/sts.png",СТС(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/ic...s-love.png",СТСLove (+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/ic...s-love.png",СТСLove (+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/super.png",Супер
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/super.png",Супер(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/super.png",Супер(+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/super.png",Супер(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt.png",ТНТ
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt.png",ТНТ(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt.png",ТНТ(+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt.png",ТНТ(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt4.png",ТНТ4
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt4.png",ТНТ4(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt4.png",ТНТ4(+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/tnt4.png",ТНТ4(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/che.png",Че
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/che.png",Че(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-chel-....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/che.png",Че(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/yu.png",Ю
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/yu.png",Ю(+2)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/yu.png",Ю(+4)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Развлекательные" tvg-logo="https://iptvx.one/icn/yu.png",Ю(+7)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://zabava-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",11 канал (Пенза)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-penza-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://tvoetv.onlin...cons/12.jpg",12канал (Омск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-omsk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",31 канал (Челябинск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-chel-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",49 канал (Новосибирск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-nsk-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",8 канал (Владивосток)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s91030.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Arirang
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s97982.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",JTV
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-perm-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",KURGAN.RU (Курган)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-krg-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",UGRA Travel (Сургут)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-sur-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",АТВ (Ставрополь)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-stavr-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",АТВ-медиа (Улан-удэ)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-uude-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Аист (Иркутск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-irk-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Альтес (Чита)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-chita-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Ариг Ус 24 (Улан-Удэ)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-uude-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Арктика 24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-nbk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="http://epg.it999.ru/...2157.png",Архыз24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-cherks....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="http://epg.it999.ru/....png",Астрахань24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-astrh-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Афонтово (Красноярск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-krsk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",БСТ (Уфа)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-chel-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Барс (Иваново)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-ivan-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Белгород 24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-belg-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="http://epg.it999.ru/...0.png",Брянскаягуберния
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-bryansk....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ВОТ тв (Липецк)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-lipetsk....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Ветта-24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-perm-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Волга (Н. Новгород)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-nn-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Волгоград 1
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-vgrad-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Восток 24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s91030.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ГТ-Ярославль
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-yarl-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Городской (Брянск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-bryansk....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Губерния (Самара)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-samara....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Губерния 33 HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-vlad-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Губерния ТВ (Воронеж)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-vrzh-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Губерния ТВ (Хабаровск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s97982.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Девятка ТВ (Киров)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-kirov-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Дзержинск ТВ (Дзержинск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-nn-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://iptvx.one/icn/don-24.png",Дон24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-rd-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Екатеринбург ТВ
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-ekt-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Енисей (Красноярск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-krsk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Заб.TV (Чита)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-chita-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Зима (Чебоксары)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-chr-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Инфо 24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-krg-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",КТВ-Город (Воронеж)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-vrzh-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Каскад (Калининград)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-nw-klgr-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Катунь 24 (Барнаул)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-bul-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Крит-ТВ
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-perm-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Кубань 24 (Краснодар)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-krdar-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Липецкое время (Липецк)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-lipetsk....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",М1 (Самара)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-samara....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",МИГ ТВ
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-nbk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Мир Белогорья (Белгород)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-belg-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="http://epg.it999.ru/...334.png",Москва24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-mos-htlive....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Мы и город (Красноуральск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-ekt-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ННТВ (Нижний Новгород)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-nn-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Наши города (Когалым)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-sur-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Ника ТВ (Калуга)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-kaluga-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Новый век
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-tamb-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Ноябрьск 24
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-nbk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ОТВ (Владивосток)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s91030.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ОТВ (Екатеринбург)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-ekt-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://tvoetv.onlin...abinsk.jpg",ОТВ(Челябинск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-chel-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ОТВ-Сахалин (Южно-Сахалинск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s14553.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",ОТС (Новосибирск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-nsk-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Объектив 59 (Пермь)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-perm-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://tvoetv.onlin.../os.png",ОсетияИрыстон HD
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-vkaz-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Первый Тульский
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-tula-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Первый Ярославский
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-yarl-ht....m3u8?version=2
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://tvoetv.onlin...rov.png",Первыйгородской (Киров)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-kirov-....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Первый городской (Омск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-omsk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Первый областной (Орел)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ct-orl-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Продвижение (Омск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-omsk-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Продвижение СЭТ (Хабаровск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://s97982.cdn.ng....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",РИМ (Каменск-Уральский)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-ekt-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",РТС (Хакасия)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-abakan....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Репортер 73 (Ульяновск)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-vlg-ul-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",Ростов-папа (Ростов)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sth-rd-htl....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",С1 (Сургут)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-ural-sur-h....m3u8?version=2
+#EXTINF:-1 group-title="Региональные",СТВ-Байкал (Улан-Удэ)
+#EXTVLCOPT:http-user-agent=SmartSDK
+http://rt-sib-uude-h....
