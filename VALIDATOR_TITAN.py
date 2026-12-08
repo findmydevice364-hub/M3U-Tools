@@ -172,9 +172,12 @@ FFPROBE_READ_SECONDS = 5
 # ============================================================
 
 
+
 SOURCES = [
 
+    # ========================================================
     # EXISTING SOURCES — ORIGINAL 9
+    # ========================================================
 
     "https://gist.githubusercontent.com/ageresz/a1b1790b4febbf219df31ba32094e3bf/raw/76a3d1b67274410099fd7b665ba82380c22b4aec/4_List.m3u",
 
@@ -195,7 +198,9 @@ SOURCES = [
     "https://gist.githubusercontent.com/vladbondarenko97/b5d664837bd8ae6c74bc1196895ab1e2/raw/67e3bcfbae04849d2cbee41d2196a5ce5a0a0215/all.m3u",
 
 
+    # ========================================================
     # TITAN RUSSIA EXPANSION — NEW SOURCES
+    # ========================================================
 
     "https://gist.githubusercontent.com/halfnother/13180f5acbaa212b220f87cccfc79ceb/raw/d643c01aeb7dfd7cfc0c41338f26530c28db8649/ABCKT_Base.m3u",
 
@@ -207,7 +212,37 @@ SOURCES = [
 
     "https://gist.githubusercontent.com/Kurochka270/f3964ebe7318f887fd7265077dad8c13/raw/fe9028e0050ec55dacf41e365965939b806827d1/gistfile1.m3u",
 
+
+    # ========================================================
+    # TITAN INTERNATIONAL EXPANSION
+    # NEW SOURCES — RUSSIA / MONGOLIA / KAZAKHSTAN
+    # ========================================================
+
+    # RUSSIA
+    "https://iptv-org.github.io/iptv/countries/ru.m3u",
+
+    "https://ngrch.github.io/iptv/ru.m3u",
+
+
+    # MONGOLIA
+    "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/mn_skygo.m3u",
+
+
+    # KAZAKHSTAN
+    "https://aidoseg.github.io/qazaqiptv/playlist.m3u8",
+
+    "https://iptv-org.github.io/iptv/countries/kz.m3u",
+
+
+    # ========================================================
+    # ATLET99 — THE SUMMER-WINTER ATHLETE
+    # АТЛЕТ99 — АТЛЕТ, ЗИМОВАВШИЙ ЛЕТОМ 🤣
+    # ========================================================
+
+    "https://atlet99.github.io/iptv_channels/lgiptv.m3u8",
+
 ]
+
 
 
 
