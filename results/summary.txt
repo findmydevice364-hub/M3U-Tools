@@ -1,17 +1,17 @@
 M3U VALIDATOR 4.0 TITAN
 =================================================================
-Sources configured: 14
-Sources parsed: 14
+Sources configured: 20
+Sources parsed: 20
 Sources failed: 0
-Unique channels: 13106
+Unique channels: 15414
 
-LIVE: 2261
-DEGRADED: 39
-UNSTABLE: 10515
-DEAD: 1
-UNKNOWN: 290
+LIVE: 3439
+DEGRADED: 49
+UNSTABLE: 11599
+DEAD: 0
+UNKNOWN: 327
 
-Elapsed: 1928.78 seconds
+Elapsed: 2298.76 seconds
 FFmpeg: /usr/bin/ffmpeg
 FFprobe: /usr/bin/ffprobe
 
