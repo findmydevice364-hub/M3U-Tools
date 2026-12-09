@@ -1,32 +1,16 @@
 {
-  "total_skipped": 78,
+  "total_skipped": 76,
   "dns_statistics": {
-    "PUBLIC": 640,
+    "PUBLIC": 642,
     "NXDOMAIN": 61,
-    "TEMPORARY_DNS_FAILURE": 13,
-    "DNS_FAILURE": 4
+    "TEMPORARY_DNS_FAILURE": 12,
+    "DNS_FAILURE": 3
   },
   "protocol_statistics": {
-    "https_response": 640,
-    "http_response": 640
+    "https_response": 642,
+    "http_response": 642
   },
   "skipped_domains": [
-    {
-      "domain": "2tv.monster",
-      "reason": "NXDOMAIN",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_NXDOMAIN: attempt=1",
-        "ipv4: DNS_NXDOMAIN: attempt=2",
-        "ipv4: DNS_NXDOMAIN: attempt=3",
-        "ipv6: DNS_NXDOMAIN: attempt=1",
-        "ipv6: DNS_NXDOMAIN: attempt=2",
-        "ipv6: DNS_NXDOMAIN: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:24:18.162639+00:00"
-    },
     {
       "domain": "2tv.one",
       "reason": "NXDOMAIN",
@@ -41,7 +25,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:18.179382+00:00"
+      "at": "2026-12-09T10:45:25.573892+00:00"
+    },
+    {
+      "domain": "2tv.monster",
+      "reason": "NXDOMAIN",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_NXDOMAIN: attempt=1",
+        "ipv4: DNS_NXDOMAIN: attempt=2",
+        "ipv4: DNS_NXDOMAIN: attempt=3",
+        "ipv6: DNS_NXDOMAIN: attempt=1",
+        "ipv6: DNS_NXDOMAIN: attempt=2",
+        "ipv6: DNS_NXDOMAIN: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:45:25.621320+00:00"
     },
     {
       "domain": "apptv.space",
@@ -57,7 +57,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:18.389378+00:00"
+      "at": "2026-12-09T10:45:26.074472+00:00"
     },
     {
       "domain": "203040.ru",
@@ -73,7 +73,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:18.724675+00:00"
+      "at": "2026-12-09T10:45:26.236260+00:00"
     },
     {
       "domain": "arena.gipnomag.ru",
@@ -89,7 +89,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:19.777460+00:00"
+      "at": "2026-12-09T10:45:27.644434+00:00"
     },
     {
       "domain": "blinktv.cc",
@@ -105,7 +105,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:22.946884+00:00"
+      "at": "2026-12-09T10:45:30.057087+00:00"
     },
     {
       "domain": "empire-auto.ru",
@@ -121,7 +121,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:39.173757+00:00"
+      "at": "2026-12-09T10:45:43.045147+00:00"
     },
     {
       "domain": "federalnoe.tv",
@@ -137,7 +137,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:43.962222+00:00"
+      "at": "2026-12-09T10:45:46.159108+00:00"
     },
     {
       "domain": "ficus.tv",
@@ -153,7 +153,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:44.864041+00:00"
+      "at": "2026-12-09T10:45:46.726108+00:00"
     },
     {
       "domain": "gentv.cc",
@@ -169,7 +169,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:46.501607+00:00"
+      "at": "2026-12-09T10:45:49.297911+00:00"
     },
     {
       "domain": "glaztv.online",
@@ -185,7 +185,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:47.528544+00:00"
+      "at": "2026-12-09T10:45:50.266626+00:00"
     },
     {
       "domain": "global-media.info",
@@ -201,23 +201,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:24:48.659650+00:00"
-    },
-    {
-      "domain": "beeline.tv",
-      "reason": "TEMPORARY_DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_TIMEOUT: attempt=1",
-        "ipv4: DNS_TIMEOUT: attempt=2",
-        "ipv4: DNS_TIMEOUT: attempt=3",
-        "ipv6: DNS_TIMEOUT: attempt=1",
-        "ipv6: DNS_TIMEOUT: attempt=2",
-        "ipv6: DNS_TIMEOUT: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:24:50.292301+00:00"
+      "at": "2026-12-09T10:45:50.407548+00:00"
     },
     {
       "domain": "inner-live.com",
@@ -233,23 +217,7 @@
         "ipv6: DNS_TEMPORARY: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:03.987824+00:00"
-    },
-    {
-      "domain": "iptv-online.cc",
-      "reason": "DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_ERROR:-5: attempt=1",
-        "ipv4: DNS_ERROR:-5: attempt=2",
-        "ipv4: DNS_ERROR:-5: attempt=3",
-        "ipv6: DNS_ERROR:-5: attempt=1",
-        "ipv6: DNS_ERROR:-5: attempt=2",
-        "ipv6: DNS_ERROR:-5: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:25:04.304667+00:00"
+      "at": "2026-12-09T10:46:01.528893+00:00"
     },
     {
       "domain": "iptvlist.ru",
@@ -265,7 +233,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:07.548486+00:00"
+      "at": "2026-12-09T10:46:03.350986+00:00"
     },
     {
       "domain": "itvlime.com",
@@ -281,7 +249,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:08.952604+00:00"
+      "at": "2026-12-09T10:46:06.310239+00:00"
     },
     {
       "domain": "journal-neo.org",
@@ -297,7 +265,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:12.057525+00:00"
+      "at": "2026-12-09T10:46:09.726266+00:00"
     },
     {
       "domain": "kartinausa.tv",
@@ -313,7 +281,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:14.262486+00:00"
+      "at": "2026-12-09T10:46:11.461012+00:00"
     },
     {
       "domain": "kinorai.org",
@@ -329,7 +297,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:16.289671+00:00"
+      "at": "2026-12-09T10:46:12.713687+00:00"
     },
     {
       "domain": "klimedia.space",
@@ -345,7 +313,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:17.103050+00:00"
+      "at": "2026-12-09T10:46:12.947413+00:00"
     },
     {
       "domain": "limehed.ru",
@@ -361,7 +329,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:18.971409+00:00"
+      "at": "2026-12-09T10:46:15.577197+00:00"
     },
     {
       "domain": "m.stargrad.tv",
@@ -377,7 +345,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:20.526224+00:00"
+      "at": "2026-12-09T10:46:16.391360+00:00"
     },
     {
       "domain": "m.tvzezda.ru",
@@ -393,23 +361,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:21.404228+00:00"
-    },
-    {
-      "domain": "mediapatriot.ru",
-      "reason": "NXDOMAIN",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_NXDOMAIN: attempt=1",
-        "ipv4: DNS_NXDOMAIN: attempt=2",
-        "ipv4: DNS_NXDOMAIN: attempt=3",
-        "ipv6: DNS_NXDOMAIN: attempt=1",
-        "ipv6: DNS_NXDOMAIN: attempt=2",
-        "ipv6: DNS_NXDOMAIN: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:25:22.289525+00:00"
+      "at": "2026-12-09T10:46:17.440332+00:00"
     },
     {
       "domain": "media.a-russia.ru",
@@ -425,7 +377,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:22.314071+00:00"
+      "at": "2026-12-09T10:46:18.368194+00:00"
+    },
+    {
+      "domain": "mediapatriot.ru",
+      "reason": "NXDOMAIN",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_NXDOMAIN: attempt=1",
+        "ipv4: DNS_NXDOMAIN: attempt=2",
+        "ipv4: DNS_NXDOMAIN: attempt=3",
+        "ipv6: DNS_NXDOMAIN: attempt=1",
+        "ipv6: DNS_NXDOMAIN: attempt=2",
+        "ipv6: DNS_NXDOMAIN: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:46:18.913365+00:00"
     },
     {
       "domain": "mirtesen.tsargdrad.tv",
@@ -441,7 +409,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:24.061670+00:00"
+      "at": "2026-12-09T10:46:19.303695+00:00"
     },
     {
       "domain": "mobileapiru.com",
@@ -457,7 +425,7 @@
         "ipv6: DNS_ERROR:-5: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:25.727599+00:00"
+      "at": "2026-12-09T10:46:20.923421+00:00"
     },
     {
       "domain": "myantifriz.com",
@@ -473,7 +441,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:29.124076+00:00"
+      "at": "2026-12-09T10:46:23.447446+00:00"
     },
     {
       "domain": "news-front.info",
@@ -489,7 +457,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:33.323688+00:00"
+      "at": "2026-12-09T10:46:26.230733+00:00"
     },
     {
       "domain": "orientalreview.org",
@@ -505,7 +473,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:47.290880+00:00"
+      "at": "2026-12-09T10:46:37.638820+00:00"
     },
     {
       "domain": "ott-iptv-connect.com",
@@ -521,7 +489,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:49.137924+00:00"
+      "at": "2026-12-09T10:46:38.059924+00:00"
     },
     {
       "domain": "oxe.by",
@@ -537,23 +505,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:25:52.382237+00:00"
-    },
-    {
-      "domain": "nation-news.ru",
-      "reason": "TEMPORARY_DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_TIMEOUT: attempt=1",
-        "ipv4: DNS_TIMEOUT: attempt=2",
-        "ipv4: DNS_TIMEOUT: attempt=3",
-        "ipv6: DNS_TIMEOUT: attempt=1",
-        "ipv6: DNS_TIMEOUT: attempt=2",
-        "ipv6: DNS_TIMEOUT: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:26:00.026832+00:00"
+      "at": "2026-12-09T10:46:39.044982+00:00"
     },
     {
       "domain": "rossiya1.com",
@@ -569,7 +521,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:08.245330+00:00"
+      "at": "2026-12-09T10:46:51.831122+00:00"
     },
     {
       "domain": "rostishkatv.one",
@@ -585,7 +537,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:08.894979+00:00"
+      "at": "2026-12-09T10:46:52.102754+00:00"
+    },
+    {
+      "domain": "nation-news.ru",
+      "reason": "TEMPORARY_DNS_FAILURE",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_TIMEOUT: attempt=1",
+        "ipv4: DNS_TIMEOUT: attempt=2",
+        "ipv4: DNS_TIMEOUT: attempt=3",
+        "ipv6: DNS_TIMEOUT: attempt=1",
+        "ipv6: DNS_TIMEOUT: attempt=2",
+        "ipv6: DNS_TIMEOUT: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:46:53.642313+00:00"
     },
     {
       "domain": "rt.programmier-opa.de",
@@ -601,7 +569,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:12.416949+00:00"
+      "at": "2026-12-09T10:46:55.099683+00:00"
     },
     {
       "domain": "rtde.domains",
@@ -617,7 +585,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:13.434872+00:00"
+      "at": "2026-12-09T10:46:57.047480+00:00"
     },
     {
       "domain": "rtde.top",
@@ -633,7 +601,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:18.786375+00:00"
+      "at": "2026-12-09T10:47:02.651644+00:00"
     },
     {
       "domain": "ru-iptv.net",
@@ -649,7 +617,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:23.719053+00:00"
+      "at": "2026-12-09T10:47:07.207055+00:00"
     },
     {
       "domain": "ru.rtbh.com",
@@ -665,23 +633,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:25.263369+00:00"
-    },
-    {
-      "domain": "ruptly.tv",
-      "reason": "DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_ERROR:-5: attempt=1",
-        "ipv4: DNS_ERROR:-5: attempt=2",
-        "ipv4: DNS_ERROR:-5: attempt=3",
-        "ipv6: DNS_ERROR:-5: attempt=1",
-        "ipv6: DNS_ERROR:-5: attempt=2",
-        "ipv6: DNS_ERROR:-5: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:26:28.283618+00:00"
+      "at": "2026-12-09T10:47:08.008520+00:00"
     },
     {
       "domain": "rus24.tv",
@@ -697,7 +649,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:28.495026+00:00"
+      "at": "2026-12-09T10:47:10.446456+00:00"
+    },
+    {
+      "domain": "ruptly.tv",
+      "reason": "DNS_FAILURE",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_ERROR:-5: attempt=1",
+        "ipv4: DNS_ERROR:-5: attempt=2",
+        "ipv4: DNS_ERROR:-5: attempt=3",
+        "ipv6: DNS_ERROR:-5: attempt=1",
+        "ipv6: DNS_ERROR:-5: attempt=2",
+        "ipv6: DNS_ERROR:-5: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:47:10.505574+00:00"
     },
     {
       "domain": "russiractuelle.fr",
@@ -713,7 +681,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:33.103030+00:00"
+      "at": "2026-12-09T10:47:14.482224+00:00"
     },
     {
       "domain": "riafan.ru",
@@ -729,7 +697,7 @@
         "ipv6: DNS_TIMEOUT: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:35.894431+00:00"
+      "at": "2026-12-09T10:47:20.179483+00:00"
     },
     {
       "domain": "rutv.monster",
@@ -745,7 +713,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:38.528390+00:00"
+      "at": "2026-12-09T10:47:20.352666+00:00"
     },
     {
       "domain": "ruvr.ru",
@@ -761,7 +729,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:38.715253+00:00"
+      "at": "2026-12-09T10:47:21.319508+00:00"
     },
     {
       "domain": "rytube.by",
@@ -777,7 +745,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:38.876842+00:00"
+      "at": "2026-12-09T10:47:21.438503+00:00"
     },
     {
       "domain": "seelisten.ru",
@@ -793,7 +761,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:40.710268+00:00"
+      "at": "2026-12-09T10:47:22.825831+00:00"
     },
     {
       "domain": "sezon.tv",
@@ -809,7 +777,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:41.847074+00:00"
+      "at": "2026-12-09T10:47:22.836163+00:00"
     },
     {
       "domain": "shara.online",
@@ -825,7 +793,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:42.404515+00:00"
+      "at": "2026-12-09T10:47:23.886987+00:00"
     },
     {
       "domain": "sharavoz.ru",
@@ -841,7 +809,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:43.432054+00:00"
+      "at": "2026-12-09T10:47:25.316657+00:00"
     },
     {
       "domain": "showmustpodcast.life",
@@ -857,7 +825,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:44.559853+00:00"
+      "at": "2026-12-09T10:47:26.108726+00:00"
     },
     {
       "domain": "smotri-vip.net",
@@ -873,7 +841,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:45.899272+00:00"
+      "at": "2026-12-09T10:47:27.126095+00:00"
     },
     {
       "domain": "snanews.de",
@@ -889,7 +857,7 @@
         "ipv6: DNS_TEMPORARY: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:52.277845+00:00"
+      "at": "2026-12-09T10:47:32.925196+00:00"
     },
     {
       "domain": "rueconomics.ru",
@@ -905,23 +873,7 @@
         "ipv6: DNS_TIMEOUT: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:26:56.752034+00:00"
-    },
-    {
-      "domain": "rus-iptv.online",
-      "reason": "TEMPORARY_DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_TIMEOUT: attempt=1",
-        "ipv4: DNS_TIMEOUT: attempt=2",
-        "ipv4: DNS_TIMEOUT: attempt=3",
-        "ipv6: DNS_TIMEOUT: attempt=1",
-        "ipv6: DNS_TIMEOUT: attempt=2",
-        "ipv6: DNS_TIMEOUT: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:26:57.510169+00:00"
+      "at": "2026-12-09T10:47:38.685001+00:00"
     },
     {
       "domain": "sputnik.az",
@@ -937,10 +889,10 @@
         "ipv6: DNS_TEMPORARY: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:00.064218+00:00"
+      "at": "2026-12-09T10:47:39.806125+00:00"
     },
     {
-      "domain": "rustv.life",
+      "domain": "rus-iptv.online",
       "reason": "TEMPORARY_DNS_FAILURE",
       "ipv4": [],
       "ipv6": [],
@@ -953,7 +905,7 @@
         "ipv6: DNS_TIMEOUT: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:01.853312+00:00"
+      "at": "2026-12-09T10:47:39.892446+00:00"
     },
     {
       "domain": "sputniknews.gr",
@@ -969,7 +921,23 @@
         "ipv6: DNS_ERROR:-5: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:05.122064+00:00"
+      "at": "2026-12-09T10:47:42.507113+00:00"
+    },
+    {
+      "domain": "rustv.life",
+      "reason": "TEMPORARY_DNS_FAILURE",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_TIMEOUT: attempt=1",
+        "ipv4: DNS_TIMEOUT: attempt=2",
+        "ipv4: DNS_TIMEOUT: attempt=3",
+        "ipv6: DNS_TIMEOUT: attempt=1",
+        "ipv6: DNS_TIMEOUT: attempt=2",
+        "ipv6: DNS_TIMEOUT: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:47:43.220230+00:00"
     },
     {
       "domain": "social.rueconomics.ru",
@@ -985,7 +953,7 @@
         "ipv6: DNS_TIMEOUT: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:20.976626+00:00"
+      "at": "2026-12-09T10:47:56.369674+00:00"
     },
     {
       "domain": "sputniknews.lt",
@@ -996,12 +964,12 @@
         "ipv4: DNS_NXDOMAIN: attempt=1",
         "ipv4: DNS_NXDOMAIN: attempt=2",
         "ipv4: DNS_NXDOMAIN: attempt=3",
-        "ipv6: DNS_TIMEOUT: attempt=1",
+        "ipv6: DNS_TEMPORARY: attempt=1",
         "ipv6: DNS_TEMPORARY: attempt=2",
         "ipv6: DNS_TEMPORARY: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:33.286835+00:00"
+      "at": "2026-12-09T10:48:03.862447+00:00"
     },
     {
       "domain": "strategic-culture.org",
@@ -1017,23 +985,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:40.080184+00:00"
-    },
-    {
-      "domain": "static.riafan.ru",
-      "reason": "TEMPORARY_DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_TIMEOUT: attempt=1",
-        "ipv4: DNS_TIMEOUT: attempt=2",
-        "ipv4: DNS_TIMEOUT: attempt=3",
-        "ipv6: DNS_TIMEOUT: attempt=1",
-        "ipv6: DNS_TIMEOUT: attempt=2",
-        "ipv6: DNS_TIMEOUT: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:27:40.164632+00:00"
+      "at": "2026-12-09T10:48:12.465312+00:00"
     },
     {
       "domain": "supersmartv.com",
@@ -1049,7 +1001,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:43.696060+00:00"
+      "at": "2026-12-09T10:48:15.045328+00:00"
+    },
+    {
+      "domain": "static.riafan.ru",
+      "reason": "TEMPORARY_DNS_FAILURE",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_TIMEOUT: attempt=1",
+        "ipv4: DNS_TIMEOUT: attempt=2",
+        "ipv4: DNS_TIMEOUT: attempt=3",
+        "ipv6: DNS_TIMEOUT: attempt=1",
+        "ipv6: DNS_TIMEOUT: attempt=2",
+        "ipv6: DNS_TIMEOUT: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:48:15.519581+00:00"
     },
     {
       "domain": "tele-planeta.com",
@@ -1065,7 +1033,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:46.795437+00:00"
+      "at": "2026-12-09T10:48:16.871107+00:00"
     },
     {
       "domain": "telegoo.cc",
@@ -1081,7 +1049,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:47.739887+00:00"
+      "at": "2026-12-09T10:48:18.051546+00:00"
     },
     {
       "domain": "telek.one",
@@ -1097,7 +1065,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:47.961904+00:00"
+      "at": "2026-12-09T10:48:18.636579+00:00"
     },
     {
       "domain": "telekarta-tv-online.ru",
@@ -1113,23 +1081,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:49.049535+00:00"
-    },
-    {
-      "domain": "tv159.top",
-      "reason": "NXDOMAIN",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_NXDOMAIN: attempt=1",
-        "ipv4: DNS_NXDOMAIN: attempt=2",
-        "ipv4: DNS_NXDOMAIN: attempt=3",
-        "ipv6: DNS_NXDOMAIN: attempt=1",
-        "ipv6: DNS_NXDOMAIN: attempt=2",
-        "ipv6: DNS_NXDOMAIN: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:27:59.272468+00:00"
+      "at": "2026-12-09T10:48:19.538943+00:00"
     },
     {
       "domain": "tv124.top",
@@ -1145,7 +1097,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:27:59.413464+00:00"
+      "at": "2026-12-09T10:48:29.057073+00:00"
+    },
+    {
+      "domain": "tv159.top",
+      "reason": "NXDOMAIN",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_NXDOMAIN: attempt=1",
+        "ipv4: DNS_NXDOMAIN: attempt=2",
+        "ipv4: DNS_NXDOMAIN: attempt=3",
+        "ipv6: DNS_NXDOMAIN: attempt=1",
+        "ipv6: DNS_NXDOMAIN: attempt=2",
+        "ipv6: DNS_NXDOMAIN: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:48:29.340450+00:00"
     },
     {
       "domain": "tv38.top",
@@ -1161,7 +1129,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:28:00.983698+00:00"
+      "at": "2026-12-09T10:48:30.953383+00:00"
     },
     {
       "domain": "tverkran.net",
@@ -1177,7 +1145,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:28:02.671426+00:00"
+      "at": "2026-12-09T10:48:32.690669+00:00"
     },
     {
       "domain": "tviptv.ru",
@@ -1193,7 +1161,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:28:04.463309+00:00"
+      "at": "2026-12-09T10:48:34.013355+00:00"
     },
     {
       "domain": "ural.web",
@@ -1209,23 +1177,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:28:15.075967+00:00"
-    },
-    {
-      "domain": "tv2free.ru",
-      "reason": "TEMPORARY_DNS_FAILURE",
-      "ipv4": [],
-      "ipv6": [],
-      "errors": [
-        "ipv4: DNS_TIMEOUT: attempt=1",
-        "ipv4: DNS_TIMEOUT: attempt=2",
-        "ipv4: DNS_TIMEOUT: attempt=3",
-        "ipv6: DNS_TIMEOUT: attempt=1",
-        "ipv6: DNS_TIMEOUT: attempt=2",
-        "ipv6: DNS_TIMEOUT: attempt=3"
-      ],
-      "attempts": 6,
-      "at": "2026-12-08T23:28:30.264345+00:00"
+      "at": "2026-12-09T10:48:42.556168+00:00"
     },
     {
       "domain": "voiceofeurope.com",
@@ -1241,7 +1193,7 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:28:30.557948+00:00"
+      "at": "2026-12-09T10:48:57.776306+00:00"
     },
     {
       "domain": "wap.azrotv.com",
@@ -1257,7 +1209,23 @@
         "ipv6: DNS_NXDOMAIN: attempt=3"
       ],
       "attempts": 6,
-      "at": "2026-12-08T23:28:34.707867+00:00"
+      "at": "2026-12-09T10:49:00.707072+00:00"
+    },
+    {
+      "domain": "tv2free.ru",
+      "reason": "TEMPORARY_DNS_FAILURE",
+      "ipv4": [],
+      "ipv6": [],
+      "errors": [
+        "ipv4: DNS_TIMEOUT: attempt=1",
+        "ipv4: DNS_TIMEOUT: attempt=2",
+        "ipv4: DNS_TIMEOUT: attempt=3",
+        "ipv6: DNS_TIMEOUT: attempt=1",
+        "ipv6: DNS_TIMEOUT: attempt=2",
+        "ipv6: DNS_TIMEOUT: attempt=3"
+      ],
+      "attempts": 6,
+      "at": "2026-12-09T10:49:00.721666+00:00"
     }
   ]
 }
