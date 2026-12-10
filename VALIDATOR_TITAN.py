@@ -3,30 +3,42 @@
 
 """
 M3U MULTI-SOURCE VALIDATOR TITAN
-Version 4.0 FULL
+Version 4.4.2 FULL
 
-9 REMOTE SOURCES
-6 INDEPENDENT LOGICAL WORKER POOLS
+REMOTE SOURCES (original + expansions + additional)
+7 INDEPENDENT LOGICAL WORKER POOLS
 DYNAMIC CAPACITY BORROWING
 PLAYBACK TEST
 FORCED HOST REWRITE
 STABILITY CHECK
 DETAILED TITAN REPORT
 
-Pools:
-    DOWNLOAD       45
-    PARSING        45
-    ANALYSIS       45
-    HTTP_GET       55
-    HTTP_HEAD      55
-    FFPROBE        75
+Built-in extensions (formerly separate additive module):
+  * raw M3U indexing before legacy deduplication (duplicates retained)
+  * static-image detection by URL extension, MIME, magic bytes and FFprobe
+  * LIVE veto when a static image is detected
+  * conservative cross-source channel matching and recovery
+  * recovery only after full LIVE + moving-video confirmation
+  * additive CSV/M3U/audit reports
+  * IMAGE_RECOVERY pool + capacity planning (base 365, max 465)
 
-The six pools have independent queues and independent statistics.
+Pools:
+    DOWNLOAD         45
+    PARSING          45
+    ANALYSIS         45
+    HTTP_GET         55
+    HTTP_HEAD        55
+    FFPROBE          75
+    IMAGE_RECOVERY   45
+
+The pools have independent queues and independent statistics.
 The total concurrent task limit is the sum of their configured capacities.
 Unused capacity is dynamically borrowed by overloaded queues.
 
 Python >= 3.10
 """
+
+from __future__ import annotations
 
 import csv
 import os
@@ -41,12 +53,16 @@ import subprocess
 import importlib
 import threading
 import ipaddress
+import html
 
 from pathlib import Path
 from collections import deque
 from concurrent.futures import Future
 from urllib.parse import urlsplit, urlunsplit, urljoin
 from concurrent.futures import as_completed
+from dataclasses import dataclass, field
+from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
+from datetime import datetime, timezone
 
 import requests
 
@@ -55,7 +71,7 @@ import requests
 # CONFIGURATION
 # ============================================================
 
-VERSION = "4.0 TITAN"
+VERSION = "4.4 TITAN"
 
 OUTPUT_DIR = Path("results")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -74,7 +90,7 @@ SUMMARY_FILE = OUTPUT_DIR / "summary.txt"
 TITAN_REPORT = OUTPUT_DIR / "TITAN_REPORT.txt"
 
 # ------------------------------------------------------------
-# SIX INDEPENDENT POOLS
+# SEVEN INDEPENDENT POOLS
 # These are each pool's base capacity.
 # ------------------------------------------------------------
 
@@ -85,15 +101,30 @@ POOL_CONFIG = {
     "HTTP_GET": 55,
     "HTTP_HEAD": 55,
     "FFPROBE": 75,
+    "IMAGE_RECOVERY": 45,
 }
 
 TOTAL_WORKER_BUDGET = sum(POOL_CONFIG.values())
+
+# Capacity planning constants (IMAGE_RECOVERY included)
+EXPECTED_V4_POOL_CONFIG = {
+    "DOWNLOAD": 45,
+    "PARSING": 45,
+    "ANALYSIS": 45,
+    "HTTP_GET": 55,
+    "HTTP_HEAD": 55,
+    "FFPROBE": 75,
+}
+TITAN_ADDITIONAL_POOL_CONFIG = {"IMAGE_RECOVERY": 45}
+TITAN_ADDITIONAL_RESERVE_WORKERS = 100
+TITAN_EXPECTED_BASE_WORKERS = 365
+TITAN_EXPECTED_MAX_WORKERS = 465
 
 # ------------------------------------------------------------
 # DYNAMIC RESOURCE MANAGEMENT
 # ------------------------------------------------------------
 
-# The manager does not combine the six queues.
+# The manager does not combine the queues.
 # It only reallocates unused execution capacity.
 
 DYNAMIC_BORROWING = True
@@ -168,7 +199,7 @@ FFPROBE_READ_SECONDS = 5
 
 
 # ============================================================
-# NINE SOURCES
+# REMOTE SOURCES (original + expansions + additional)
 # ============================================================
 
 
@@ -241,6 +272,15 @@ SOURCES = [
 
     "https://atlet99.github.io/iptv_channels/lgiptv.m3u8",
 
+
+    # ========================================================
+    # TITAN ADDITIONAL SOURCES
+    # ========================================================
+
+    "https://raw.githubusercontent.com/TeaFaris/ru-iptv/main/playlist.m3u.m3u8",
+    "https://raw.githubusercontent.com/dearbulut/iptv/main/playlists/best.m3u",
+    "https://raw.githubusercontent.com/findmydevice364-hub/zala/refs/heads/main/donors_uz.m3u",
+
 ]
 
 
@@ -284,7 +324,933 @@ def get_session():
 
 
 # ============================================================
-# DYNAMIC SIX-POOL RESOURCE MANAGER
+# EXTENDED FUNCTIONS (V4.4) — raw index, image detect, recovery, reports
+# ============================================================
+
+# ---------------------------------------------------------------------------
+# Additive sources and capacity plan
+# ---------------------------------------------------------------------------
+
+
+def extend_pool_config(original: Mapping[str, int]) -> dict[str, int]:
+    """Copy the existing pool map and add IMAGE_RECOVERY without changing old pools."""
+    for name, count in EXPECTED_V4_POOL_CONFIG.items():
+        if original.get(name) != count:
+            raise ValueError(
+                f"Legacy pool mismatch for {name}: expected {count}, "
+                f"received {original.get(name)!r}"
+            )
+    result = dict(original)
+    if "IMAGE_RECOVERY" in result:
+        if result["IMAGE_RECOVERY"] != 45:
+            raise ValueError("IMAGE_RECOVERY already exists with a different size")
+    else:
+        result.update(TITAN_ADDITIONAL_POOL_CONFIG)
+    return result
+
+
+def capacity_snapshot(pool_config: Mapping[str, int],
+                      reserve_limit: int = TITAN_ADDITIONAL_RESERVE_WORKERS) -> dict[str, int]:
+    """Describe base and maximum capacity; does not spawn worker threads."""
+    if reserve_limit < 0:
+        raise ValueError("reserve_limit cannot be negative")
+    base = sum(int(v) for v in pool_config.values())
+    return {
+        "legacy_workers": sum(EXPECTED_V4_POOL_CONFIG.values()),
+        "additional_workers": sum(
+            int(v) for k, v in pool_config.items()
+            if k not in EXPECTED_V4_POOL_CONFIG
+        ),
+        "base_workers": base,
+        "reserve_limit": reserve_limit,
+        "maximum_workers": base + reserve_limit,
+    }
+
+
+def reserve_spawn_target(pending_tasks: int, idle_workers: int,
+                         reserve_active: int,
+                         reserve_limit: int = TITAN_ADDITIONAL_RESERVE_WORKERS,
+                         batch_size: int = 5) -> int:
+    """Return how many reserve workers the existing manager should start now."""
+    if min(pending_tasks, idle_workers, reserve_active, reserve_limit) < 0:
+        raise ValueError("worker/task counts cannot be negative")
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1")
+    demand = max(0, pending_tasks - idle_workers)
+    desired_total = min(
+        reserve_limit,
+        ((demand + batch_size - 1) // batch_size) * batch_size
+    )
+    return max(0, desired_total - reserve_active)
+
+
+# ---------------------------------------------------------------------------
+# Raw M3U record model and parser
+# ---------------------------------------------------------------------------
+
+_ATTR_RE = re.compile(r"""([A-Za-z0-9_-]+)\s*=\s*(?:"((?:\\.|[^"])*)"|'([^']*)'|([^\s,]+))""")
+_URL_RE = re.compile(r"^https?://", re.IGNORECASE)
+
+
+@dataclass
+class TitanRawM3URecord:
+    source_index: int
+    source_name: str
+    record_index: int
+    raw_extinf: str
+    metadata_lines: list[str]
+    stream_url: str
+    attributes: dict[str, str] = field(default_factory=dict)
+    channel_name: str = ""
+    group_title: str = ""
+    raw_prefix_lines: list[str] = field(default_factory=list)
+
+    @property
+    def tvg_id(self) -> str:
+        return self.attributes.get("tvg-id", "").strip()
+
+    @property
+    def tvg_name(self) -> str:
+        return self.attributes.get("tvg-name", "").strip()
+
+    @property
+    def country(self) -> str:
+        return (self.attributes.get("tvg-country")
+                or self.attributes.get("country") or "").strip()
+
+    @property
+    def language(self) -> str:
+        return (self.attributes.get("tvg-language")
+                or self.attributes.get("language") or "").strip()
+
+    @property
+    def region(self) -> str:
+        return (self.attributes.get("tvg-region")
+                or self.attributes.get("region") or "").strip()
+
+    @property
+    def timezone(self) -> str:
+        return (
+            self.attributes.get("tvg-timezone")
+            or self.attributes.get("timezone")
+            or self.attributes.get("tz")
+            or ""
+        ).strip()
+
+    def effective_stream_url(self) -> str:
+        """Stream URL after the same host rewrite used by the main pipeline."""
+        rewritten, _changed = rewrite_url(self.stream_url)
+        return rewritten
+
+    def render(self, stream_url: Optional[str] = None, include_prefix: bool = False) -> str:
+        """
+        Render record; only stream URL can be changed.
+        Global directives such as #EXTM3U are omitted from prefix by default
+        so callers that already write #EXTM3U do not produce duplicates.
+        """
+        url = self.stream_url if stream_url is None else stream_url
+        lines: list[str] = []
+        if include_prefix:
+            for raw in self.raw_prefix_lines:
+                stripped = raw.strip().upper()
+                if stripped.startswith("#EXTM3U") or stripped.startswith("#EXT-X-"):
+                    continue
+                lines.append(raw)
+        lines.append(self.raw_extinf)
+        lines.extend(self.metadata_lines)
+        lines.append(url)
+        return "\n".join(lines)
+
+
+def _parse_extinf(line: str) -> tuple[dict[str, str], str, str]:
+    attrs: dict[str, str] = {}
+    for match in _ATTR_RE.finditer(line):
+        key = match.group(1).lower()
+        value = next((v for v in match.groups()[1:] if v is not None), "")
+        attrs[key] = html.unescape(value.replace(r'\"', '"').replace(r"\\", "\\"))
+    tail = line.split(",", 1)[1].strip() if "," in line else ""
+    return attrs, tail, attrs.get("group-title", "")
+
+
+def _normalise_source_item(item: Any, index: int) -> tuple[str, str]:
+    if isinstance(item, tuple) and len(item) >= 2:
+        return str(item[0]), str(item[1] or "")
+    if isinstance(item, Mapping):
+        name = item.get("source_name") or item.get("name") or item.get("url") or f"source_{index}"
+        content = item.get("content")
+        if content is None:
+            content = item.get("text", "")
+        return str(name), str(content or "")
+    name = getattr(item, "source_name", None) or getattr(item, "name", None) or getattr(item, "url", None)
+    content = getattr(item, "content", None)
+    if content is None:
+        content = getattr(item, "text", "")
+    return str(name or f"source_{index}"), str(content or "")
+
+
+def parse_raw_m3u_sources(sources: Iterable[Any]) -> list[TitanRawM3URecord]:
+    """Index all source occurrences without deduplication.
+
+    Accepts (source_name, text), mappings with source_name/content, or objects
+    exposing name/url and content/text. Only a separate non-comment HTTP(S)
+    line following EXTINF is considered the stream URL. tvg-logo is metadata.
+    """
+    records: list[TitanRawM3URecord] = []
+    for source_index, item in enumerate(sources):
+        source_name, content = _normalise_source_item(item, source_index)
+        lines = content.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        pending_extinf: Optional[str] = None
+        pending_meta: list[str] = []
+        prefix: list[str] = []
+        record_index = 0
+
+        for raw_line in lines:
+            line = raw_line.strip()
+            if not line:
+                if pending_extinf is not None:
+                    pending_meta.append(raw_line)
+                elif not records or records[-1].source_index != source_index:
+                    prefix.append(raw_line)
+                continue
+
+            if line.upper().startswith("#EXTINF:"):
+                if pending_extinf is not None:
+                    prefix.extend([pending_extinf, *pending_meta])
+                pending_extinf = raw_line
+                pending_meta = []
+                continue
+
+            if pending_extinf is not None:
+                if line.startswith("#"):
+                    pending_meta.append(raw_line)
+                    continue
+                if _URL_RE.match(line):
+                    attrs, channel_name, group = _parse_extinf(pending_extinf.strip())
+                    records.append(TitanRawM3URecord(
+                        source_index=source_index,
+                        source_name=source_name,
+                        record_index=record_index,
+                        raw_extinf=pending_extinf,
+                        metadata_lines=list(pending_meta),
+                        stream_url=line,
+                        attributes=attrs,
+                        channel_name=channel_name,
+                        group_title=group,
+                        raw_prefix_lines=list(prefix),
+                    ))
+                    record_index += 1
+                    prefix = []
+                    pending_extinf = None
+                    pending_meta = []
+                    continue
+                pending_meta.append(raw_line)
+                continue
+
+            if line.startswith("#"):
+                prefix.append(raw_line)
+
+    return records
+
+
+# ---------------------------------------------------------------------------
+# Static-image detection
+# ---------------------------------------------------------------------------
+
+IMAGE_EXTENSIONS = {
+    ".jpg", ".jpeg", ".jpe", ".png", ".gif", ".webp", ".bmp",
+    ".tif", ".tiff", ".ico", ".avif", ".heic", ".heif", ".svg", ".apng",
+}
+IMAGE_MIME_TYPES = {
+    "image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp",
+    "image/tiff", "image/x-icon", "image/vnd.microsoft.icon",
+    "image/avif", "image/heic", "image/heif", "image/svg+xml", "image/apng",
+}
+
+
+def _magic_image_type(data: bytes) -> Optional[str]:
+    if not data:
+        return None
+    if data.startswith(b"\xff\xd8\xff"):
+        return "JPEG"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "PNG"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "GIF"
+    if data.startswith(b"BM"):
+        return "BMP"
+    if data.startswith((b"II*\x00", b"MM\x00*")):
+        return "TIFF"
+    if data.startswith(b"\x00\x00\x01\x00"):
+        return "ICO"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "WEBP"
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand in (b"avif", b"avis"):
+            return "AVIF"
+        if brand in (b"heic", b"heix", b"hevc", b"mif1", b"msf1"):
+            return "HEIF"
+    sample = data[:512].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+    if sample.startswith(b"<svg") or (sample.startswith(b"<?xml") and b"<svg" in sample):
+        return "SVG"
+    return None
+
+
+def detect_static_image(url: str = "", content_type: str = "",
+                        body: bytes = b"", ffprobe_format: str = "",
+                        ffprobe_video_streams: Optional[int] = None) -> dict[str, Any]:
+    """Return image evidence. Any positive signal must veto LIVE classification."""
+    path = urlsplit(url).path.lower() if url else ""
+    extension = Path(path).suffix.lower()
+    mime = content_type.split(";", 1)[0].strip().lower()
+    magic = _magic_image_type(body or b"")
+    fmt = (ffprobe_format or "").lower()
+    image_formats = (
+        "image2", "mjpeg", "jpeg_pipe", "png_pipe", "gif", "webp_pipe",
+        "bmp_pipe", "tiff_pipe", "svg_pipe", "ico",
+    )
+    signals = {
+        "url_extension": extension in IMAGE_EXTENSIONS,
+        "mime_type": mime in IMAGE_MIME_TYPES or mime.startswith("image/"),
+        "magic_signature": magic is not None,
+        "ffprobe_image_format": any(token in fmt for token in image_formats),
+    }
+    detected = any(signals.values())
+    return {
+        "is_image": detected,
+        "image_type": magic or (mime[6:].upper() if mime.startswith("image/") else "")
+                      or extension.lstrip(".").upper(),
+        "url_extension": extension,
+        "content_type": mime,
+        "magic_type": magic or "",
+        "ffprobe_format": ffprobe_format or "",
+        "ffprobe_video_streams": ffprobe_video_streams,
+        "signals": signals,
+        "reason": ", ".join(k for k, v in signals.items() if v) if detected else "no image indicators",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Conservative cross-source matching and recovery
+# ---------------------------------------------------------------------------
+
+def _norm(value: str) -> str:
+    return re.sub(r"\s+", " ", (value or "").strip().casefold())
+
+
+def score_candidate(original: TitanRawM3URecord,
+                    candidate: TitanRawM3URecord) -> tuple[int, list[str]]:
+    """
+    Exact tvg-id dominates. Name-only matches are intentionally insufficient.
+    Same effective URL (after host rewrite) is treated as identical, not a donor.
+    Timezone is included as a soft matching signal.
+    """
+    if original is candidate:
+        return 0, []
+    # Compare both raw and rewritten forms so Cinerama-style rewrites do not
+    # produce false "same stream" or false "different stream" decisions.
+    orig_urls = {
+        original.stream_url,
+        original.effective_stream_url(),
+    }
+    cand_urls = {
+        candidate.stream_url,
+        candidate.effective_stream_url(),
+    }
+    if orig_urls & cand_urls:
+        return 0, []
+
+    if original.tvg_id and candidate.tvg_id:
+        if _norm(original.tvg_id) == _norm(candidate.tvg_id):
+            return 1000, ["exact tvg-id"]
+        return 0, []  # conflicting explicit IDs are a hard exclusion
+
+    fields = (
+        ("tvg_name", original.tvg_name, candidate.tvg_name, 35),
+        ("channel_name", original.channel_name, candidate.channel_name, 30),
+        ("country", original.country, candidate.country, 15),
+        ("region", original.region, candidate.region, 12),
+        ("language", original.language, candidate.language, 10),
+        ("timezone", original.timezone, candidate.timezone, 10),
+        ("group_title", original.group_title, candidate.group_title, 8),
+    )
+    score = 0
+    reasons: list[str] = []
+    for label, left, right, points in fields:
+        if _norm(left) and _norm(right) and _norm(left) == _norm(right):
+            score += points
+            reasons.append(f"matching {label}")
+    if len(reasons) < 2:
+        return 0, []
+    return score, reasons
+
+
+@dataclass
+class TitanRecoveryResult:
+    recovered: list[dict[str, Any]] = field(default_factory=list)
+    unresolved: list[dict[str, Any]] = field(default_factory=list)
+    image_detections: list[dict[str, Any]] = field(default_factory=list)
+    audit_events: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _validator_accepts(result: Any) -> tuple[bool, str]:
+    if not isinstance(result, Mapping):
+        return False, "validator returned no structured evidence"
+    status = str(result.get("status", "")).upper()
+    if status != "LIVE":
+        return False, f"validator status is {status or 'missing'}, not LIVE"
+    if result.get("is_image") is True:
+        return False, "validator marked candidate as image"
+    if result.get("video_confirmed") is not True:
+        return False, "moving video was not explicitly confirmed"
+    return True, str(result.get("evidence") or "full TITAN validation: LIVE + video_confirmed")
+
+
+def _audit_event(action: str, original: TitanRawM3URecord,
+                 replacement_url: str, rationale: str,
+                 image_evidence: Mapping[str, Any], validation: str,
+                 candidate_source: str = "", score: int = 0) -> dict[str, Any]:
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "action": action,
+        "source": original.source_name,
+        "record_index": original.record_index,
+        "channel_name": original.channel_name,
+        "tvg_id": original.tvg_id,
+        "original_url": original.stream_url,
+        "replacement_url": replacement_url,
+        "candidate_source": candidate_source,
+        "match_score": score,
+        "rationale": rationale,
+        "image_evidence": json.dumps(dict(image_evidence), ensure_ascii=False, default=str),
+        "validation_evidence": validation,
+        "rollback": f"restore original URL: {original.stream_url}",
+    }
+
+
+def _lookup_evidence(
+    evidence_map: Mapping[str, Mapping[str, Any]],
+    record: TitanRawM3URecord,
+) -> dict[str, Any]:
+    """Resolve image evidence by raw or rewritten URL."""
+    for key in (record.stream_url, record.effective_stream_url()):
+        if key in evidence_map:
+            return dict(evidence_map[key])
+    return dict(detect_static_image(url=record.stream_url))
+
+
+def prevalidate_candidates_parallel(
+    candidates: Sequence[TitanRawM3URecord],
+    validate_one: Callable[[TitanRawM3URecord], Mapping[str, Any]],
+) -> dict[str, tuple[bool, str]]:
+    """
+    Submit every unique candidate URL to IMAGE_RECOVERY (or the supplied
+    validator) in parallel and return a cache of (accepted, note).
+    """
+    unique: dict[str, TitanRawM3URecord] = {}
+    for candidate in candidates:
+        unique.setdefault(candidate.stream_url, candidate)
+        unique.setdefault(candidate.effective_stream_url(), candidate)
+
+    if not unique:
+        return {}
+
+    # Prefer the pool path when available; fall back to sequential.
+    cache: dict[str, tuple[bool, str]] = {}
+    if POOL_MANAGER is not None and "IMAGE_RECOVERY" in getattr(POOL_MANAGER, "pool_config", {}):
+        futures = {}
+        for url, cand in unique.items():
+            futures[url] = POOL_MANAGER.submit("IMAGE_RECOVERY", validate_one, cand)
+        for url, future in futures.items():
+            try:
+                cache[url] = _validator_accepts(future.result())
+            except Exception as exc:
+                cache[url] = (False, f"validator exception: {exc}")
+    else:
+        for url, cand in unique.items():
+            try:
+                cache[url] = _validator_accepts(validate_one(cand))
+            except Exception as exc:
+                cache[url] = (False, f"validator exception: {exc}")
+    return cache
+
+
+def recover_image_records(
+    records: Sequence[TitanRawM3URecord],
+    validate_candidate: Callable[[TitanRawM3URecord], Mapping[str, Any]],
+    image_evidence: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    min_score: int = 45,
+    unique_margin: int = 10,
+    parallel_prevalidate: bool = True,
+) -> TitanRecoveryResult:
+    """Recover only when a unique donor passes full LIVE + moving-video validation.
+
+    image_evidence maps stream URL (raw or rewritten) to detect_static_image evidence.
+    When parallel_prevalidate is True, all candidate URLs are validated concurrently
+    through the IMAGE_RECOVERY pool before sequential match resolution.
+    """
+    result = TitanRecoveryResult()
+    evidence_map = image_evidence or {}
+
+    # Phase 1: identify image records and collect candidate donors.
+    image_records: list[tuple[TitanRawM3URecord, dict[str, Any], list]] = []
+    all_candidate_objs: list[TitanRawM3URecord] = []
+
+    for original in records:
+        evidence = _lookup_evidence(evidence_map, original)
+        if not evidence.get("is_image"):
+            continue
+
+        result.image_detections.append({
+            "source_name": original.source_name,
+            "record_index": original.record_index,
+            "channel_name": original.channel_name,
+            "tvg_id": original.tvg_id,
+            "stream_url": original.stream_url,
+            "effective_url": original.effective_stream_url(),
+            "image_type": evidence.get("image_type", ""),
+            "reason": evidence.get("reason", ""),
+            "signals": json.dumps(evidence.get("signals", {}), ensure_ascii=False),
+        })
+
+        ranked = []
+        for candidate in records:
+            score, reasons = score_candidate(original, candidate)
+            if score >= min_score:
+                ranked.append((score, candidate, reasons))
+                all_candidate_objs.append(candidate)
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        image_records.append((original, evidence, ranked))
+
+    # Phase 2: parallel validation of every unique donor candidate.
+    if parallel_prevalidate:
+        validated_cache = prevalidate_candidates_parallel(
+            all_candidate_objs,
+            validate_candidate,
+        )
+    else:
+        validated_cache = {}
+
+    # Phase 3: resolve each image record against the validation cache.
+    for original, evidence, ranked in image_records:
+        if not ranked:
+            reason = "no sufficiently matching donor record"
+            result.unresolved.append({"record": original, "reason": reason, "candidate_url": ""})
+            result.audit_events.append(_audit_event("UNRESOLVED", original, "", reason, evidence, ""))
+            continue
+
+        best_score = ranked[0][0]
+        top = [item for item in ranked if best_score - item[0] < unique_margin]
+        unique_top: dict[str, tuple[int, TitanRawM3URecord, list[str]]] = {}
+        for item in top:
+            unique_top.setdefault(item[1].stream_url, item)
+
+        accepted = []
+        rejected = []
+        for candidate_url, (_, candidate, reasons) in unique_top.items():
+            cache_keys = [candidate_url, candidate.effective_stream_url()]
+            ok_note = None
+            for key in cache_keys:
+                if key in validated_cache:
+                    ok_note = validated_cache[key]
+                    break
+            if ok_note is None:
+                try:
+                    ok_note = _validator_accepts(validate_candidate(candidate))
+                    validated_cache[candidate_url] = ok_note
+                except Exception as exc:
+                    ok_note = (False, f"validator exception: {exc}")
+                    validated_cache[candidate_url] = ok_note
+            ok, note = ok_note
+            if ok:
+                accepted.append((candidate, reasons, note))
+            else:
+                rejected.append(f"{candidate_url}: {note}")
+
+        if len(accepted) != 1:
+            reason = (
+                "ambiguous: multiple fully validated donor streams"
+                if len(accepted) > 1
+                else "no donor passed full LIVE video validation"
+            )
+            if rejected:
+                reason += "; " + " | ".join(rejected)
+            result.unresolved.append({"record": original, "reason": reason, "candidate_url": ""})
+            result.audit_events.append(_audit_event("UNRESOLVED", original, "", reason, evidence, ""))
+            continue
+
+        candidate, reasons, validation_note = accepted[0]
+        # Prefer the rewritten (effective) donor URL so FINAL_PLAYLIST matches
+        # the same host form used by the main validation pipeline.
+        replacement = candidate.effective_stream_url()
+        result.recovered.append({
+            "record": original,
+            "original_url": original.stream_url,
+            "original_effective_url": original.effective_stream_url(),
+            "replacement_url": replacement,
+            "candidate_source": candidate.source_name,
+            "candidate_record_index": candidate.record_index,
+            "score": best_score,
+            "match_reasons": reasons,
+            "validation": validation_note,
+        })
+        result.audit_events.append(_audit_event(
+            "RECOVERED", original, candidate.stream_url, "; ".join(reasons),
+            evidence, validation_note, candidate_source=candidate.source_name,
+            score=best_score,
+        ))
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Additive reports; old TITAN outputs are not touched
+# ---------------------------------------------------------------------------
+
+def write_additional_reports(output_dir: str | Path,
+                             records: Sequence[TitanRawM3URecord],
+                             recovery: TitanRecoveryResult) -> dict[str, str]:
+    """Write all five additive outputs and return their exact paths."""
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    image_csv = out / "IMAGE_DETECTION_REPORT.csv"
+    recovery_csv = out / "STREAM_RECOVERY_REPORT.csv"
+    recovered_m3u = out / "RECOVERED_STREAMS.m3u"
+    unresolved_m3u = out / "UNRESOLVED_IMAGE_ENTRIES.m3u"
+    audit_log = out / "RECOVERY_AUDIT.log"
+
+    def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+        fields: list[str] = []
+        for row in rows:
+            for key in row:
+                if key not in fields:
+                    fields.append(key)
+        with path.open("w", newline="", encoding="utf-8-sig") as handle:
+            if not fields:
+                return
+            writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+
+    write_csv(image_csv, recovery.image_detections)
+
+    recovery_rows = []
+    for item in recovery.recovered:
+        record = item["record"]
+        recovery_rows.append({
+            "source_name": record.source_name,
+            "record_index": record.record_index,
+            "channel_name": record.channel_name,
+            "tvg_id": record.tvg_id,
+            "original_url": item["original_url"],
+            "replacement_url": item["replacement_url"],
+            "candidate_source": item["candidate_source"],
+            "score": item["score"],
+            "match_reasons": "; ".join(item["match_reasons"]),
+            "validation": item["validation"],
+        })
+    for item in recovery.unresolved:
+        record = item["record"]
+        recovery_rows.append({
+            "source_name": record.source_name,
+            "record_index": record.record_index,
+            "channel_name": record.channel_name,
+            "tvg_id": record.tvg_id,
+            "original_url": record.stream_url,
+            "replacement_url": "",
+            "candidate_source": "",
+            "score": "",
+            "match_reasons": item["reason"],
+            "validation": "UNRESOLVED",
+        })
+    write_csv(recovery_csv, recovery_rows)
+
+    replacement_by_record = {
+        id(item["record"]): item["replacement_url"] for item in recovery.recovered
+    }
+    recovered_lines = ["#EXTM3U"]
+    for record in records:
+        if id(record) in replacement_by_record:
+            recovered_lines.append(record.render(replacement_by_record[id(record)]))
+    recovered_m3u.write_text("\n".join(recovered_lines) + "\n", encoding="utf-8")
+
+    unresolved_lines = ["#EXTM3U"]
+    for item in recovery.unresolved:
+        unresolved_lines.append(item["record"].render())
+    unresolved_m3u.write_text("\n".join(unresolved_lines) + "\n", encoding="utf-8")
+
+    with audit_log.open("w", encoding="utf-8") as handle:
+        for event in recovery.audit_events:
+            handle.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
+
+    return {
+        "image_detection_report": str(image_csv),
+        "stream_recovery_report": str(recovery_csv),
+        "recovered_streams": str(recovered_m3u),
+        "unresolved_image_entries": str(unresolved_m3u),
+        "recovery_audit": str(audit_log),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Offline self-test
+# ---------------------------------------------------------------------------
+
+def self_test() -> dict[str, Any]:
+    """Run deterministic, network-free checks; raises AssertionError on failure."""
+    sample = """#EXTM3U
+#EXTINF:-1 tvg-id="demo.one" tvg-name="Demo One" tvg-logo="https://cdn.test/logo.png" group-title="News" tvg-timezone="Europe/Moscow",Demo One
+#EXTVLCOPT:http-user-agent=Test
+https://cdn.test/channel.jpg
+#EXTINF:-1 tvg-id="demo.one" tvg-name="Demo One" group-title="News" tvg-timezone="Europe/Moscow",Demo One
+https://stream.test/demo.m3u8
+#EXTINF:-1 tvg-id="demo.one" tvg-name="Demo One" group-title="News",Demo One
+https://stream.test/demo.m3u8
+"""
+    records = parse_raw_m3u_sources([("source-A", sample)])
+    assert len(records) == 3, f"duplicate occurrences lost: {len(records)}"
+    assert records[0].stream_url == "https://cdn.test/channel.jpg"
+    assert records[0].attributes["tvg-logo"] == "https://cdn.test/logo.png"
+    assert records[0].timezone == "Europe/Moscow"
+    assert records[1].stream_url == records[2].stream_url
+
+    # Main-pipeline parser must NOT treat tvg-logo as the stream URL.
+    legacy_channels = parse_m3u(sample)
+    legacy_urls = [ch["url"] for ch in legacy_channels]
+    assert "https://cdn.test/logo.png" not in legacy_urls, (
+        f"legacy parse_m3u accepted logo as stream: {legacy_urls}"
+    )
+    assert "https://cdn.test/channel.jpg" in legacy_urls
+    assert "https://stream.test/demo.m3u8" in legacy_urls
+
+    # Render must not re-emit #EXTM3U when prefix is suppressed.
+    rendered = records[0].render("https://stream.test/demo.m3u8")
+    assert rendered.count("#EXTM3U") == 0
+
+    jpeg = b"\xff\xd8\xff\xe0" + b"\x00" * 20
+    image = detect_static_image(
+        url="https://host.test/live",
+        content_type="application/octet-stream",
+        body=jpeg,
+        ffprobe_format="image2",
+        ffprobe_video_streams=1,
+    )
+    assert image["is_image"] is True and image["magic_type"] == "JPEG"
+
+    recovered = recover_image_records(
+        records,
+        validate_candidate=lambda candidate: {
+            "status": "LIVE",
+            "video_confirmed": True,
+            "is_image": False,
+            "evidence": "self-test moving video confirmed",
+        },
+        image_evidence={records[0].stream_url: image},
+        parallel_prevalidate=False,
+    )
+    assert len(recovered.recovered) == 1, recovered.unresolved
+    assert recovered.recovered[0]["replacement_url"] == "https://stream.test/demo.m3u8"
+    assert records[0].stream_url == "https://cdn.test/channel.jpg"
+
+    # Exact tvg-id match dominates.
+    score, reasons = score_candidate(records[0], records[1])
+    assert score == 1000 and reasons == ["exact tvg-id"]
+
+    # Soft matching path including timezone when tvg-id is absent.
+    soft_a = TitanRawM3URecord(
+        source_index=0, source_name="A", record_index=0,
+        raw_extinf='#EXTINF:-1 tvg-name="Soft" tvg-timezone="Europe/Moscow" group-title="News",Soft',
+        metadata_lines=[], stream_url="https://a.test/img.jpg",
+        attributes={"tvg-name": "Soft", "tvg-timezone": "Europe/Moscow", "group-title": "News"},
+        channel_name="Soft", group_title="News",
+    )
+    soft_b = TitanRawM3URecord(
+        source_index=1, source_name="B", record_index=0,
+        raw_extinf='#EXTINF:-1 tvg-name="Soft" tvg-timezone="Europe/Moscow" group-title="News",Soft',
+        metadata_lines=[], stream_url="https://b.test/live.m3u8",
+        attributes={"tvg-name": "Soft", "tvg-timezone": "Europe/Moscow", "group-title": "News"},
+        channel_name="Soft", group_title="News",
+    )
+    soft_score, soft_reasons = score_candidate(soft_a, soft_b)
+    assert soft_score >= 45
+    assert any("timezone" in r for r in soft_reasons)
+
+    cfg = extend_pool_config(EXPECTED_V4_POOL_CONFIG)
+    snapshot = capacity_snapshot(cfg)
+    assert snapshot["base_workers"] == TITAN_EXPECTED_BASE_WORKERS
+    assert snapshot["maximum_workers"] == TITAN_EXPECTED_MAX_WORKERS
+    assert reserve_spawn_target(20, 5, 0) > 0
+
+    # regression_suite is defined later in the module; resolve at call time.
+    extra = regression_suite()
+
+    out = {
+        "raw_records_including_duplicates": len(records),
+        "image_signature_detection": "PASS",
+        "strict_live_video_recovery": "PASS",
+        "original_record_unchanged": "PASS",
+        "legacy_parser_rejects_logo": "PASS",
+        "timezone_matching": "PASS",
+        "render_no_duplicate_extm3u": "PASS",
+        "base_workers": snapshot["base_workers"],
+        "maximum_workers": snapshot["maximum_workers"],
+    }
+    out.update(extra)
+    return out
+
+
+
+# ============================================================
+# URL NORMALIZATION HELPERS (Cinerama rewrite + evidence lookup)
+# ============================================================
+
+def normalize_lookup_keys(url: str) -> list[str]:
+    """
+    Return ordered unique keys for indexing validation / image evidence.
+    Includes the original URL and the host-rewritten form so lookups remain
+    consistent across the RAW index and the main pipeline.
+    """
+    keys: list[str] = []
+    if not url:
+        return keys
+    keys.append(url)
+    try:
+        rewritten, changed = rewrite_url(url)
+        if changed and rewritten and rewritten not in keys:
+            keys.append(rewritten)
+    except Exception:
+        pass
+    # Also index by lowercased variants for case-insensitive hosts.
+    for key in list(keys):
+        lower = key.lower()
+        if lower not in keys:
+            keys.append(lower)
+    return keys
+
+
+def index_results_by_url(results: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+    """Build a multi-key index of validated channel rows."""
+    index: dict[str, Mapping[str, Any]] = {}
+    for item in results:
+        for field_name in ("url", "original_url", "get_final_url"):
+            value = item.get(field_name)
+            if not value:
+                continue
+            for key in normalize_lookup_keys(str(value)):
+                index.setdefault(key, item)
+    return index
+
+
+def index_evidence_by_url(evidence_map: Mapping[str, Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
+    """Expand an evidence map so both raw and rewritten URLs resolve."""
+    expanded: dict[str, Mapping[str, Any]] = {}
+    for url, evidence in evidence_map.items():
+        for key in normalize_lookup_keys(url):
+            expanded.setdefault(key, evidence)
+    return expanded
+
+
+def transfer_donor_evidence(target: dict[str, Any], donor: Mapping[str, Any]) -> None:
+    """
+    Copy technical validation fields from the donor row into the recovered row
+    so report.csv and TITAN_REPORT describe the stream that is actually live.
+    """
+    fields = (
+        "get_status", "get_code", "get_final_url", "get_type", "get_content_type",
+        "get_sample_bytes",
+        "hls_variant", "first_segment", "hls_map", "hls_key",
+        "ffprobe_status", "ffprobe_streams", "ffprobe_video_streams",
+        "ffprobe_audio_streams", "ffprobe_format", "ffprobe_codecs",
+        "ffprobe_resolution", "ffprobe_error",
+        "playback_status", "playback_error", "playback_target",
+        "stability_status", "stability_http_code", "stability_error",
+        "kind", "analysis", "analysis_error",
+        "head_status", "head_code", "head_final_url", "head_error",
+    )
+    for field_name in fields:
+        if field_name in donor:
+            target[field_name] = donor[field_name]
+
+
+def regression_suite() -> dict[str, str]:
+    """
+    Additional offline regressions covering logo-as-stream, rewrite mismatch,
+    and render hygiene. Raises AssertionError on failure.
+    """
+    results: dict[str, str] = {}
+
+    # --- Logo must never become a channel URL in the main parser ---
+    logo_playlist = """#EXTM3U
+#EXTINF:-1 tvg-id="x" tvg-logo="https://cdn.example/logo.png",Channel X
+https://stream.example/live.m3u8
+#EXTINF:-1 tvg-logo="https://cdn.example/banner.jpg" tvg-name="Y",Channel Y
+https://stream.example/y.ts
+"""
+    parsed = parse_m3u(logo_playlist)
+    urls = [c["url"] for c in parsed]
+    assert all(not u.endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")) for u in urls), urls
+    assert len(parsed) == 2
+    results["logo_not_stream"] = "PASS"
+
+    # --- Inline attribute URL rejection helper ---
+    attr_line = '#EXTINF:-1 tvg-logo="https://cdn.example/logo.png",Name'
+    assert _inline_stream_url_from_extinf(attr_line) is None
+    results["inline_attr_rejected"] = "PASS"
+
+    # --- Rewrite-aware lookup keys ---
+    # HOST_REWRITES maps stream8.cinerama.uz -> stream1.cinerama.uz
+    sample_url = "https://stream8.cinerama.uz/path/stream.m3u8"
+    keys = normalize_lookup_keys(sample_url)
+    assert sample_url in keys
+    assert any("stream1.cinerama.uz" in k for k in keys), keys
+    results["rewrite_lookup_keys"] = "PASS"
+
+    # --- Evidence map expansion ---
+    evidence = detect_static_image(url=sample_url, body=b"\xff\xd8\xff\xe0" + b"\x00" * 8)
+    expanded = index_evidence_by_url({sample_url: evidence})
+    assert any("stream1.cinerama.uz" in k for k in expanded), list(expanded)
+    results["evidence_index_rewrite"] = "PASS"
+
+    # --- Donor evidence transfer ---
+    target: dict[str, Any] = {"url": "https://old/image.jpg", "status": "UNKNOWN"}
+    donor = {
+        "url": "https://donor/live.m3u8",
+        "ffprobe_status": "FFPROBE_OK",
+        "ffprobe_format": "hls",
+        "ffprobe_codecs": "h264,aac",
+        "ffprobe_resolution": "1920x1080",
+        "playback_status": "PLAYBACK_OK",
+        "playback_target": "https://donor/live.m3u8",
+        "stability_status": "STABLE",
+        "get_status": "GET_OK",
+        "get_final_url": "https://donor/live.m3u8",
+    }
+    transfer_donor_evidence(target, donor)
+    assert target["ffprobe_status"] == "FFPROBE_OK"
+    assert target["playback_status"] == "PLAYBACK_OK"
+    assert target["stability_status"] == "STABLE"
+    assert target["get_final_url"] == "https://donor/live.m3u8"
+    results["donor_evidence_transfer"] = "PASS"
+
+    # --- Render without duplicate EXTM3U ---
+    rec = TitanRawM3URecord(
+        source_index=0, source_name="t", record_index=0,
+        raw_extinf="#EXTINF:-1,Test",
+        metadata_lines=[],
+        stream_url="https://x/a",
+        raw_prefix_lines=["#EXTM3U", "#EXT-X-VERSION:3"],
+    )
+    body = rec.render("https://x/b")
+    assert "#EXTM3U" not in body
+    assert "#EXT-X-VERSION" not in body
+    results["render_clean"] = "PASS"
+
+    return results
+
+
+# ============================================================
+# DYNAMIC SEVEN-POOL RESOURCE MANAGER
 # ============================================================
 
 class PoolTask:
@@ -300,23 +1266,31 @@ class PoolTask:
 
 class DynamicPoolManager:
     """
-    Six independent queues.
-    One bounded physical worker budget.
+    Independent queues (seven pools in V4.4).
+    One bounded physical worker budget plus optional reserve workers.
     Dynamic borrowing of unused pool capacity.
 
     Base capacities are preserved when all pools are busy.
     Unused capacity can be borrowed by queues with excess demand.
+    Reserve workers can be spawned on demand up to reserve_limit
+    using reserve_spawn_target().
 
     No task is moved after execution has started.
     """
 
-    def __init__(self, pool_config):
+    def __init__(self, pool_config, reserve_limit=TITAN_ADDITIONAL_RESERVE_WORKERS):
 
         self.pool_config = dict(pool_config)
 
-        self.total_workers = sum(
+        self.base_workers = sum(
             self.pool_config.values()
         )
+
+        self.total_workers = self.base_workers
+
+        self.reserve_limit = max(0, int(reserve_limit))
+        self.reserve_active = 0
+        self._worker_serial = 0
 
         self.condition = threading.Condition()
 
@@ -349,23 +1323,64 @@ class DynamicPoolManager:
 
         self.threads = []
 
-        for index in range(self.total_workers):
-
-            worker = threading.Thread(
-                target=self._worker_loop,
-                name=f"TITAN-WORKER-{index + 1}",
-                daemon=True,
-            )
-
-            worker.start()
-
-            self.threads.append(worker)
+        for index in range(self.base_workers):
+            self._start_worker()
 
         log.info(
-            "TITAN RESOURCE MANAGER: %d workers, %d independent pools",
-            self.total_workers,
+            "TITAN RESOURCE MANAGER: %d base workers, reserve_limit=%d, %d independent pools",
+            self.base_workers,
+            self.reserve_limit,
             len(self.pool_config),
         )
+
+    def _start_worker(self):
+        self._worker_serial += 1
+        worker = threading.Thread(
+            target=self._worker_loop,
+            name=f"TITAN-WORKER-{self._worker_serial}",
+            daemon=True,
+        )
+        worker.start()
+        self.threads.append(worker)
+
+    def pending_and_idle(self):
+        """Return (pending_tasks, idle_workers) under lock."""
+        with self.condition:
+            pending = sum(len(q) for q in self.queues.values())
+            active_total = sum(self.active.values())
+            idle = max(0, self.total_workers - active_total)
+            return pending, idle
+
+    def maybe_spawn_reserve(self):
+        """
+        Use reserve_spawn_target() to start additional reserve workers
+        when demand exceeds idle capacity. Returns how many were started.
+        """
+        with self.condition:
+            if not self.running or self.reserve_limit <= 0:
+                return 0
+            pending = sum(len(q) for q in self.queues.values())
+            active_total = sum(self.active.values())
+            idle = max(0, self.total_workers - active_total)
+            to_start = reserve_spawn_target(
+                pending,
+                idle,
+                self.reserve_active,
+                self.reserve_limit,
+            )
+            for _ in range(to_start):
+                self._start_worker()
+                self.reserve_active += 1
+                self.total_workers += 1
+            if to_start:
+                log.info(
+                    "RESERVE SPAWN: +%d workers (reserve_active=%d/%d, total=%d)",
+                    to_start,
+                    self.reserve_active,
+                    self.reserve_limit,
+                    self.total_workers,
+                )
+            return to_start
 
     def submit(self, pool_name, function, *args, **kwargs):
 
@@ -390,6 +1405,9 @@ class DynamicPoolManager:
             self.queues[pool_name].append(task)
 
             self.condition.notify_all()
+
+        # Demand may justify reserve workers beyond base budget.
+        self.maybe_spawn_reserve()
 
         return future
 
@@ -600,6 +1618,13 @@ class DynamicPoolManager:
                     "failed": self.failed[name],
 
                 }
+
+            result["_reserve"] = {
+                "base_workers": self.base_workers,
+                "reserve_active": self.reserve_active,
+                "reserve_limit": self.reserve_limit,
+                "total_workers": self.total_workers,
+            }
 
             return result
 
@@ -839,7 +1864,66 @@ def public_destination_check(url):
 # M3U PARSER
 # ============================================================
 
+def _extinf_attribute_urls(line: str) -> set[str]:
+    """
+    Collect every URL that appears inside EXTINF attribute values
+    (tvg-logo, tvg-url, catchup-source, etc.). These must never be
+    treated as the channel stream URL.
+    """
+    found: set[str] = set()
+    for match in re.finditer(
+        r'''(?i)(?:tvg-logo|tvg-url|logo|catchup-source|url-tvg)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))''',
+        line,
+    ):
+        value = next((g for g in match.groups() if g), "")
+        cleaned = clean_url(value) if value else None
+        if cleaned:
+            found.add(cleaned)
+        # also keep raw value for comparison
+        if value and value.startswith(("http://", "https://")):
+            found.add(value.strip())
+    return found
+
+
+def _inline_stream_url_from_extinf(line: str) -> Optional[str]:
+    """
+    Accept an inline stream URL only from the display-name side of EXTINF
+    (after the first comma), never from attribute values such as tvg-logo.
+
+    Standard M3U places the stream on the following line; inline URLs are
+    rare and must be validated carefully.
+    """
+    if "," not in line:
+        return None
+    _prefix, _, label = line.partition(",")
+    # Search only in the label / display-name portion.
+    candidate = get_url_from_text(label)
+    if not candidate:
+        return None
+    attr_urls = _extinf_attribute_urls(line)
+    if candidate in attr_urls:
+        return None
+    # Reject obvious image / logo paths even if somehow outside attributes.
+    path = urlsplit(candidate).path.lower()
+    image_exts = (
+        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp",
+        ".svg", ".ico", ".tif", ".tiff", ".avif", ".heic",
+    )
+    if any(path.endswith(ext) for ext in image_exts):
+        return None
+    return candidate
+
+
 def parse_m3u(content):
+    """
+    Legacy main-pipeline parser (V4.0 compatible behaviour with V4.4 fixes).
+
+    Stream URL rules:
+      1. Preferred: non-comment HTTP(S) line following #EXTINF.
+      2. Inline URL in EXTINF is accepted only from the display-name side
+         (after the comma) and never from tvg-logo / attribute values.
+      3. Attribute URLs (tvg-logo, etc.) are metadata only.
+    """
 
     lines = content.lstrip("\ufeff").splitlines()
 
@@ -860,7 +1944,7 @@ def parse_m3u(content):
             current_extinf = line
             current_metadata = []
 
-            inline_url = get_url_from_text(line)
+            inline_url = _inline_stream_url_from_extinf(line)
 
             if inline_url:
 
@@ -1794,6 +2878,7 @@ def get_check(channel):
                     "hls_key": "",
                     "get_content_type": response["content_type"],
                     "get_sample_bytes": len(body),
+                    "get_body_sample": bytes(body[:512]),
 
                 }
 
@@ -1946,6 +3031,7 @@ def get_check(channel):
                 "hls_key": info["key_uri"] or "",
                 "get_content_type": response["content_type"],
                 "get_sample_bytes": len(body),
+                "get_body_sample": bytes(body[:512]),
 
             }
 
@@ -2709,6 +3795,12 @@ REPORT_FIELDS = [
     "status",
     "result",
 
+    "is_image",
+    "recovery_applied",
+    "recovery_from",
+    "recovery_score",
+    "recovery_original_url",
+
 ]
 
 
@@ -2766,6 +3858,8 @@ def write_titan_report(
     ffmpeg_path,
     ffprobe_path,
     pool_snapshot,
+    recovery_result=None,
+    additional_paths=None,
 ):
 
     counts = {}
@@ -2782,6 +3876,12 @@ def write_titan_report(
             1 for item in results
             if item.get("status") == status
         )
+
+    recovered_count = sum(1 for item in results if item.get("recovery_applied"))
+    image_veto_count = sum(
+        1 for item in results
+        if str(item.get("result", "")).startswith("IMAGE_VETO")
+    )
 
     lines = [
 
@@ -2880,6 +3980,9 @@ def write_titan_report(
 
     for name, stats in pool_snapshot.items():
 
+        if name.startswith("_"):
+            continue
+
         lines.append(
 
             f"{name}: "
@@ -2893,6 +3996,42 @@ def write_titan_report(
             f"failed={stats['failed']}"
 
         )
+
+    reserve_info = pool_snapshot.get("_reserve") or {}
+    if reserve_info:
+        lines.append(
+            f"RESERVE: base_workers={reserve_info.get('base_workers')} "
+            f"reserve_active={reserve_info.get('reserve_active')} "
+            f"reserve_limit={reserve_info.get('reserve_limit')} "
+            f"total_workers={reserve_info.get('total_workers')}"
+        )
+
+    lines.extend([
+
+        "",
+
+        "IMAGE DETECTION / STREAM RECOVERY",
+
+        "-" * 78,
+
+        f"IMAGE_VETO applied (LIVE demoted): {image_veto_count}",
+
+        f"Recovery applied into FINAL_PLAYLIST: {recovered_count}",
+
+    ])
+
+    if recovery_result is not None:
+        lines.extend([
+            f"Image detections (raw index): {len(recovery_result.image_detections)}",
+            f"Recovered donors: {len(recovery_result.recovered)}",
+            f"Unresolved image entries: {len(recovery_result.unresolved)}",
+            f"Audit events: {len(recovery_result.audit_events)}",
+        ])
+
+    if additional_paths:
+        lines.append("Extended report paths:")
+        for key, path in additional_paths.items():
+            lines.append(f"  {key}: {path}")
 
     lines.extend([
 
@@ -3125,6 +4264,23 @@ def main():
         downloaded = download_all_sources()
 
         # ----------------------------------------------------
+        # RAW M3U INDEX (before legacy deduplication)
+        # Keeps every occurrence including duplicates and source origin.
+        # ----------------------------------------------------
+
+        raw_source_items = []
+        for item in downloaded:
+            raw_source_items.append({
+                "source_name": item.get("source", f"source_{item.get('index')}"),
+                "content": item.get("content", ""),
+            })
+        raw_records = parse_raw_m3u_sources(raw_source_items)
+        log.info(
+            "Raw M3U records indexed (duplicates retained): %d",
+            len(raw_records),
+        )
+
+        # ----------------------------------------------------
         # STAGE 2: PARSING
         # ----------------------------------------------------
 
@@ -3243,6 +4399,194 @@ def main():
         )
 
         # ----------------------------------------------------
+        # STATIC-IMAGE DETECTION + LIVE VETO
+        # Uses URL extension, MIME, magic bytes (from GET sample)
+        # and FFprobe format. Any positive signal vetoes LIVE.
+        # ----------------------------------------------------
+
+        image_evidence_map = {}
+        for item in results:
+            url = item.get("url", "")
+            content_type = item.get("get_content_type", "") or ""
+            body_sample = item.get("get_body_sample") or b""
+            if not isinstance(body_sample, (bytes, bytearray)):
+                body_sample = b""
+            ffprobe_fmt = item.get("ffprobe_format", "") or ""
+            video_streams = item.get("ffprobe_video_streams")
+            evidence = detect_static_image(
+                url=url,
+                content_type=content_type,
+                body=bytes(body_sample),
+                ffprobe_format=ffprobe_fmt,
+                ffprobe_video_streams=video_streams,
+            )
+            image_evidence_map[url] = evidence
+            if evidence.get("is_image"):
+                item["is_image"] = True
+                if item.get("status") == "LIVE":
+                    item["status"] = "UNKNOWN"
+                    item["result"] = (
+                        "IMAGE_VETO: " + str(evidence.get("reason", "static image detected"))
+                    )
+                    log.info(
+                        "[IMAGE VETO] %s marked non-LIVE (%s)",
+                        item.get("name", url),
+                        evidence.get("reason"),
+                    )
+
+        # ----------------------------------------------------
+        # IMAGE RECORD RECOVERY via IMAGE_RECOVERY pool
+        # Recovery only when a unique donor passes full LIVE
+        # + moving-video confirmation via existing results.
+        # Candidate validation is submitted to the IMAGE_RECOVERY pool.
+        # ----------------------------------------------------
+
+        # Index validated results by both original_url and effective url so
+        # Cinerama-style host rewrites still resolve correctly.
+        validated_by_url: dict[str, dict] = {}
+        for item in results:
+            for key in (
+                item.get("url"),
+                item.get("original_url"),
+                item.get("get_final_url"),
+            ):
+                if key:
+                    validated_by_url[key] = item
+
+        def _validate_candidate_sync(candidate: TitanRawM3URecord):
+            existing = (
+                validated_by_url.get(candidate.stream_url)
+                or validated_by_url.get(candidate.effective_stream_url())
+            )
+            if existing is None:
+                return {
+                    "status": "UNKNOWN",
+                    "video_confirmed": False,
+                    "is_image": True,
+                    "evidence": "candidate URL not present in validated unique set",
+                }
+            is_live = existing.get("status") == "LIVE"
+            is_image = bool(existing.get("is_image"))
+            video_ok = (
+                existing.get("ffprobe_status") == "FFPROBE_OK"
+                and existing.get("playback_status") == "PLAYBACK_OK"
+                and (existing.get("ffprobe_video_streams") or 0) > 0
+            )
+            return {
+                "status": "LIVE" if is_live else existing.get("status", "UNKNOWN"),
+                "video_confirmed": bool(is_live and video_ok and not is_image),
+                "is_image": is_image,
+                "evidence": (
+                    f"existing TITAN status={existing.get('status')}; "
+                    f"ffprobe={existing.get('ffprobe_status')}; "
+                    f"playback={existing.get('playback_status')}; "
+                    f"video_streams={existing.get('ffprobe_video_streams')}"
+                ),
+                # Attach donor technical fields for later report transfer.
+                "donor_snapshot": {
+                    "get_status": existing.get("get_status"),
+                    "get_code": existing.get("get_code"),
+                    "get_final_url": existing.get("get_final_url"),
+                    "get_type": existing.get("get_type"),
+                    "get_content_type": existing.get("get_content_type"),
+                    "ffprobe_status": existing.get("ffprobe_status"),
+                    "ffprobe_streams": existing.get("ffprobe_streams"),
+                    "ffprobe_video_streams": existing.get("ffprobe_video_streams"),
+                    "ffprobe_audio_streams": existing.get("ffprobe_audio_streams"),
+                    "ffprobe_format": existing.get("ffprobe_format"),
+                    "ffprobe_codecs": existing.get("ffprobe_codecs"),
+                    "ffprobe_resolution": existing.get("ffprobe_resolution"),
+                    "playback_status": existing.get("playback_status"),
+                    "playback_error": existing.get("playback_error"),
+                    "playback_target": existing.get("playback_target"),
+                    "stability_status": existing.get("stability_status"),
+                    "stability_http_code": existing.get("stability_http_code"),
+                    "stability_error": existing.get("stability_error"),
+                },
+            }
+
+        def validate_candidate(candidate: TitanRawM3URecord):
+            """
+            Callback for recover_image_records / prevalidate_candidates_parallel.
+            Uses existing TITAN classification keyed by raw and rewritten URL.
+            """
+            return _validate_candidate_sync(candidate)
+
+        recovery_result = recover_image_records(
+            raw_records,
+            validate_candidate=validate_candidate,
+            image_evidence=image_evidence_map,
+            parallel_prevalidate=True,
+        )
+        log.info(
+            "Recovery: recovered=%d unresolved=%d image_detections=%d",
+            len(recovery_result.recovered),
+            len(recovery_result.unresolved),
+            len(recovery_result.image_detections),
+        )
+
+        # ----------------------------------------------------
+        # APPLY RECOVERED URLS INTO MAIN RESULTS / FINAL PLAYLIST
+        # Replaces image URLs with confirmed LIVE donor streams and
+        # copies the donor's technical validation evidence into the row.
+        # ----------------------------------------------------
+
+        recovery_by_original: dict[str, dict] = {}
+        for item in recovery_result.recovered:
+            recovery_by_original[item["original_url"]] = item
+            if item.get("original_effective_url"):
+                recovery_by_original[item["original_effective_url"]] = item
+
+        DONOR_EVIDENCE_FIELDS = (
+            "get_status", "get_code", "get_final_url", "get_type", "get_content_type",
+            "ffprobe_status", "ffprobe_streams", "ffprobe_video_streams",
+            "ffprobe_audio_streams", "ffprobe_format", "ffprobe_codecs",
+            "ffprobe_resolution", "playback_status", "playback_error",
+            "playback_target", "stability_status", "stability_http_code",
+            "stability_error",
+        )
+
+        applied_recovery = 0
+        for item in results:
+            orig = item.get("original_url") or item.get("url")
+            rec = (
+                recovery_by_original.get(orig)
+                or recovery_by_original.get(item.get("url"))
+            )
+            if not rec:
+                continue
+            replacement = rec["replacement_url"]
+            donor = (
+                validated_by_url.get(replacement)
+                or validated_by_url.get(rec.get("replacement_url"))
+            )
+            item["url"] = replacement
+            item["recovery_applied"] = True
+            item["recovery_from"] = rec.get("candidate_source", "")
+            item["recovery_score"] = rec.get("score", 0)
+            item["recovery_original_url"] = rec.get("original_url", orig)
+            item["status"] = "LIVE"
+            item["result"] = (
+                "RECOVERED: image replaced by validated LIVE donor; "
+                + str(rec.get("validation", ""))
+            )
+            item["is_image"] = False
+            # Transfer donor technical evidence so report.csv matches the
+            # stream that actually ends up in FINAL_PLAYLIST.
+            if donor:
+                for field_name in DONOR_EVIDENCE_FIELDS:
+                    if field_name in donor:
+                        item[field_name] = donor[field_name]
+            applied_recovery += 1
+            log.info(
+                "[RECOVERY APPLIED] %s -> %s (score=%s)",
+                orig,
+                replacement,
+                rec.get("score"),
+            )
+        log.info("Recovery applied into main results: %d", applied_recovery)
+
+        # ----------------------------------------------------
         # SPLIT STATUS GROUPS
         # ----------------------------------------------------
 
@@ -3319,6 +4663,30 @@ def main():
         )
 
         # ----------------------------------------------------
+        # EXTENDED REPORTS (image detection / recovery / audit)
+        # ----------------------------------------------------
+
+        additional_paths = write_additional_reports(
+            OUTPUT_DIR,
+            raw_records,
+            recovery_result,
+        )
+        log.info("Extended reports written:")
+        for key, path in additional_paths.items():
+            log.info("  %s -> %s", key, path)
+
+        snap = capacity_snapshot(POOL_CONFIG)
+        log.info(
+            "Capacity: base_workers=%d maximum_workers=%d "
+            "(legacy=%d additional=%d reserve_limit=%d)",
+            snap["base_workers"],
+            snap["maximum_workers"],
+            snap["legacy_workers"],
+            snap["additional_workers"],
+            snap["reserve_limit"],
+        )
+
+        # ----------------------------------------------------
         # RESOURCE SNAPSHOT
         # ----------------------------------------------------
 
@@ -3345,6 +4713,8 @@ def main():
             ffmpeg_path,
             ffprobe_path,
             pool_snapshot,
+            recovery_result=recovery_result,
+            additional_paths=additional_paths,
         )
 
         # ----------------------------------------------------
