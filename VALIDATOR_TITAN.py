@@ -71,7 +71,7 @@ import requests
 # CONFIGURATION
 # ============================================================
 
-VERSION = "4.4 TITAN"
+VERSION = "4.4.2 TITAN"
 
 OUTPUT_DIR = Path("results")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -910,7 +910,7 @@ def recover_image_records(
 def write_additional_reports(output_dir: str | Path,
                              records: Sequence[TitanRawM3URecord],
                              recovery: TitanRecoveryResult) -> dict[str, str]:
-    """Write all five additive outputs and return their exact paths."""
+    """Write additive CSV/M3U/audit outputs (JSONL + human-readable TXT)."""
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -919,6 +919,8 @@ def write_additional_reports(output_dir: str | Path,
     recovered_m3u = out / "RECOVERED_STREAMS.m3u"
     unresolved_m3u = out / "UNRESOLVED_IMAGE_ENTRIES.m3u"
     audit_log = out / "RECOVERY_AUDIT.log"
+    audit_txt = out / "RECOVERY_AUDIT.txt"
+    pool_txt = out / "POOL_CAPACITY.txt"
 
     def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
         fields: list[str] = []
@@ -980,16 +982,79 @@ def write_additional_reports(output_dir: str | Path,
         unresolved_lines.append(item["record"].render())
     unresolved_m3u.write_text("\n".join(unresolved_lines) + "\n", encoding="utf-8")
 
+    # JSONL machine audit
     with audit_log.open("w", encoding="utf-8") as handle:
         for event in recovery.audit_events:
             handle.write(json.dumps(event, ensure_ascii=False, default=str) + "\n")
+
+    # Human-readable TXT audit (not only JSON)
+    txt_lines = [
+        f"TITAN RECOVERY AUDIT — {VERSION}",
+        f"Generated: {datetime.now(timezone.utc).isoformat()}",
+        "=" * 78,
+        f"Image detections: {len(recovery.image_detections)}",
+        f"Recovered:         {len(recovery.recovered)}",
+        f"Unresolved:        {len(recovery.unresolved)}",
+        f"Audit events:      {len(recovery.audit_events)}",
+        "",
+    ]
+    for event in recovery.audit_events:
+        txt_lines.extend([
+            "-" * 78,
+            f"[{event.get('timestamp_utc', '')}] {event.get('action', '')}",
+            f"  Source:            {event.get('source', '')}",
+            f"  Record index:      {event.get('record_index', '')}",
+            f"  Channel:           {event.get('channel_name', '')}",
+            f"  tvg-id:            {event.get('tvg_id', '')}",
+            f"  Original URL:      {event.get('original_url', '')}",
+            f"  Replacement URL:   {event.get('replacement_url', '')}",
+            f"  Candidate source:  {event.get('candidate_source', '')}",
+            f"  Match score:       {event.get('match_score', '')}",
+            f"  Rationale:         {event.get('rationale', '')}",
+            f"  Validation:        {event.get('validation_evidence', '')}",
+            f"  Image evidence:    {event.get('image_evidence', '')}",
+            f"  Rollback:          {event.get('rollback', '')}",
+            "",
+        ])
+    if not recovery.audit_events:
+        txt_lines.append("(no recovery audit events)")
+    audit_txt.write_text("\n".join(txt_lines) + "\n", encoding="utf-8")
+
+    # Capacity snapshot as readable TXT
+    snap = capacity_snapshot(POOL_CONFIG)
+    pool_lines = [
+        f"TITAN POOL CAPACITY — {VERSION}",
+        f"Generated: {datetime.now(timezone.utc).isoformat()}",
+        "=" * 78,
+        f"Legacy workers:     {snap['legacy_workers']}",
+        f"Additional workers: {snap['additional_workers']}",
+        f"Base workers:       {snap['base_workers']}",
+        f"Reserve limit:      {snap['reserve_limit']}",
+        f"Maximum workers:    {snap['maximum_workers']}",
+        "",
+        "Pool base capacities:",
+    ]
+    for name, count in POOL_CONFIG.items():
+        pool_lines.append(f"  {name:16s} {count}")
+    pool_lines.extend([
+        "",
+        "Architecture notes:",
+        "  * Freed workers from finished stages return to the shared budget.",
+        "  * DYNAMIC_BORROWING assigns spare capacity to overloaded queues.",
+        "  * Reserve workers spawn only when base capacity is fully saturated",
+        "    and pending demand still exceeds idle capacity.",
+        "  * No single pool may starve others: base shares are reserved first.",
+    ])
+    pool_txt.write_text("\n".join(pool_lines) + "\n", encoding="utf-8")
 
     return {
         "image_detection_report": str(image_csv),
         "stream_recovery_report": str(recovery_csv),
         "recovered_streams": str(recovered_m3u),
         "unresolved_image_entries": str(unresolved_m3u),
-        "recovery_audit": str(audit_log),
+        "recovery_audit_jsonl": str(audit_log),
+        "recovery_audit_txt": str(audit_txt),
+        "pool_capacity_txt": str(pool_txt),
     }
 
 
@@ -1266,14 +1331,16 @@ class PoolTask:
 
 class DynamicPoolManager:
     """
-    Independent queues (seven pools in V4.4).
-    One bounded physical worker budget plus optional reserve workers.
-    Dynamic borrowing of unused pool capacity.
+    Independent queues (seven pools in V4.4.2) with shared physical budget.
 
-    Base capacities are preserved when all pools are busy.
-    Unused capacity can be borrowed by queues with excess demand.
-    Reserve workers can be spawned on demand up to reserve_limit
-    using reserve_spawn_target().
+    Capacity preservation principle:
+      * When a stage finishes, its workers are NOT destroyed and do NOT
+        stay idle forever. They return to the shared budget.
+      * DYNAMIC_BORROWING reassigns spare slots to overloaded queues
+        proportional to queue pressure — not equal shares.
+      * Base shares are reserved first so one busy pool cannot starve others.
+      * Reserve workers (up to reserve_limit) start ONLY after every base
+        worker is busy and pending demand still exceeds idle capacity.
 
     No task is moved after execution has started.
     """
@@ -1353,15 +1420,33 @@ class DynamicPoolManager:
 
     def maybe_spawn_reserve(self):
         """
-        Use reserve_spawn_target() to start additional reserve workers
-        when demand exceeds idle capacity. Returns how many were started.
+        Spawn reserve workers only when base capacity is fully saturated.
+
+        Principle:
+          1. Workers freed by finished stages stay in the shared budget and
+             are reassigned by DYNAMIC_BORROWING to overloaded queues.
+          2. Reserve is a second tier: it starts only when every base worker
+             is busy AND pending tasks still exceed idle capacity.
+          3. A single hung network call is not solved by more threads; other
+             tasks in the same pool continue to be served.
         """
         with self.condition:
             if not self.running or self.reserve_limit <= 0:
                 return 0
+
             pending = sum(len(q) for q in self.queues.values())
             active_total = sum(self.active.values())
             idle = max(0, self.total_workers - active_total)
+
+            # Do not touch reserve while any base capacity is still free.
+            # Freed stage workers must be redistributed first.
+            base_busy = active_total >= self.base_workers
+            if not base_busy:
+                return 0
+
+            if pending <= idle:
+                return 0
+
             to_start = reserve_spawn_target(
                 pending,
                 idle,
@@ -1374,11 +1459,14 @@ class DynamicPoolManager:
                 self.total_workers += 1
             if to_start:
                 log.info(
-                    "RESERVE SPAWN: +%d workers (reserve_active=%d/%d, total=%d)",
+                    "RESERVE SPAWN: +%d (reserve=%d/%d total=%d pending=%d idle=%d) "
+                    "— base saturated, redistribution insufficient",
                     to_start,
                     self.reserve_active,
                     self.reserve_limit,
                     self.total_workers,
+                    pending,
+                    idle,
                 )
             return to_start
 
