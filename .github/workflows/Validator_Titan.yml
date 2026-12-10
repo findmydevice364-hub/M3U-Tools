@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - "VALIDATOR_TITAN.py"
+      - "TITAN_for_TITAN.py"
       - ".github/workflows/VALIDATOR_TITAN.yml"
 
 permissions:
@@ -29,18 +30,31 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_NO_CACHE_DIR: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      TITAN_RUN_DIR: results/runs/${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
+      # -------------------------------------------------------
+      # CHECKOUT
+      # -------------------------------------------------------
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
+      # -------------------------------------------------------
+      # PYTHON
+      # -------------------------------------------------------
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # -------------------------------------------------------
+      # SYSTEM DEPENDENCIES
+      # -------------------------------------------------------
 
       - name: Install system dependencies
         run: |
@@ -49,6 +63,10 @@ jobs:
           ffmpeg -version
           ffprobe -version
 
+      # -------------------------------------------------------
+      # PYTHON DEPENDENCIES
+      # -------------------------------------------------------
+
       - name: Install Python dependencies without cache
         run: |
           python -m pip install \
@@ -56,45 +74,330 @@ jobs:
             --disable-pip-version-check \
             requests
 
-      - name: Prepare clean results directory
-        run: |
-          rm -rf results
-          mkdir -p results
+      # -------------------------------------------------------
+      # PREPARE RESULTS
+      # Previous runs are preserved.
+      # -------------------------------------------------------
 
-      - name: Run VALIDATOR TITAN
-        id: titan
+      - name: Prepare TITAN run directory
+        shell: bash
         run: |
-          python -u VALIDATOR_TITAN.py
+          set -e
+
+          mkdir -p "$TITAN_RUN_DIR/telemetry"
+
+          echo "TITAN RUN DIRECTORY: $TITAN_RUN_DIR"
+          echo "RUN ID: $GITHUB_RUN_ID"
+          echo "RUN ATTEMPT: $GITHUB_RUN_ATTEMPT"
+          echo "UTC START: $(date -u +'%Y-%m-%dT%H:%M:%S.%3NZ')"
+
+      # -------------------------------------------------------
+      # MONITOR + MAIN VALIDATOR
+      # Both processes run in the SAME step.
+      # -------------------------------------------------------
+
+      - name: Run TITAN telemetry and main validator
+        id: titan
+        shell: bash
+        run: |
+          set +e
+
+          PID_FILE="$RUNNER_TEMP/titan_main.pid"
+          EXIT_CODE_FILE="$RUNNER_TEMP/titan_main.exit"
+          MONITOR_PID_FILE="$RUNNER_TEMP/titan_monitor.pid"
+
+          MAIN_LOG="$TITAN_RUN_DIR/TITAN_MAIN.log"
+          TELEMETRY_DIR="$TITAN_RUN_DIR/telemetry"
+
+          rm -f "$PID_FILE" "$EXIT_CODE_FILE" "$MONITOR_PID_FILE"
+
+          mkdir -p "$TELEMETRY_DIR"
+
+          MONITOR_STARTED=0
+          MONITOR_PID=""
+
+          # ---------------------------------------------------
+          # 1. START MONITOR FIRST
+          # ---------------------------------------------------
+
+          echo "Starting TITAN_for_TITAN..."
+
+          if [ -f TITAN_for_TITAN.py ]; then
+
+            python -u TITAN_for_TITAN.py \
+              --pid-file "$PID_FILE" \
+              --log "$MAIN_LOG" \
+              --exit-code-file "$EXIT_CODE_FILE" \
+              --output-dir "$TELEMETRY_DIR" \
+              --interval 1 \
+              --report-interval 5 \
+              --exit-grace 3 \
+              > "$TELEMETRY_DIR/monitor_console.log" 2>&1 &
+
+            MONITOR_PID=$!
+
+            echo "$MONITOR_PID" > "$MONITOR_PID_FILE"
+
+            # Wait for monitor initialization.
+            READY=0
+
+            for i in $(seq 1 100); do
+
+              if grep -q 'MONITOR_READY' \
+                "$TELEMETRY_DIR/TITAN_TELEMETRY.log" 2>/dev/null; then
+                READY=1
+                break
+              fi
+
+              if ! kill -0 "$MONITOR_PID" 2>/dev/null; then
+                break
+              fi
+
+              sleep 0.1
+            done
+
+            if [ "$READY" -eq 1 ]; then
+              MONITOR_STARTED=1
+              echo "TITAN MONITOR: READY"
+            else
+              echo "WARNING: monitor initialization failed."
+              echo "Main validator will run independently."
+
+              kill -TERM "$MONITOR_PID" 2>/dev/null
+              wait "$MONITOR_PID" 2>/dev/null
+
+              MONITOR_PID=""
+            fi
+
+          else
+            echo "WARNING: TITAN_for_TITAN.py not found."
+          fi
+
+          # ---------------------------------------------------
+          # 2. START MAIN VALIDATOR
+          # ---------------------------------------------------
+
+          echo "Starting MAIN TITAN..."
+
+          python -u VALIDATOR_TITAN.py \
+            > "$MAIN_LOG" 2>&1 &
+
+          TITAN_PID=$!
+
+          echo "$TITAN_PID" > "$PID_FILE"
+
+          echo "MAIN TITAN PID: $TITAN_PID"
+
+          # ---------------------------------------------------
+          # 3. WAIT FOR MAIN VALIDATOR
+          # ---------------------------------------------------
+
+          wait "$TITAN_PID"
+          TITAN_EXIT_CODE=$?
+
+          echo "MAIN TITAN EXIT CODE: $TITAN_EXIT_CODE"
+
+          # ---------------------------------------------------
+          # 4. SAVE EXIT CODE FOR MONITOR
+          # ---------------------------------------------------
+
+          printf '%s\n' "$TITAN_EXIT_CODE" \
+            > "$EXIT_CODE_FILE.tmp"
+
+          mv "$EXIT_CODE_FILE.tmp" "$EXIT_CODE_FILE"
+
+          # ---------------------------------------------------
+          # 5. CLASSIFY RUN RESULT
+          # ---------------------------------------------------
+
+          SIGNAL_NUMBER="UNKNOWN"
+
+          if [ "$TITAN_EXIT_CODE" -eq 0 ]; then
+            RUN_STATUS="COMPLETED"
+
+          elif [ "$TITAN_EXIT_CODE" -ge 128 ]; then
+            RUN_STATUS="ABORTED_OR_SIGNAL_TERMINATED"
+            SIGNAL_NUMBER=$((TITAN_EXIT_CODE - 128))
+
+          else
+            RUN_STATUS="FAILED"
+          fi
+
+          {
+            echo "=========================================="
+            echo "TITAN RUN STATUS"
+            echo "=========================================="
+            echo "STATUS: $RUN_STATUS"
+            echo "MAIN EXIT CODE: $TITAN_EXIT_CODE"
+            echo "SIGNAL NUMBER: $SIGNAL_NUMBER"
+            echo "MAIN PID: $TITAN_PID"
+            echo "MONITOR STARTED: $MONITOR_STARTED"
+            echo "RUN ID: $GITHUB_RUN_ID"
+            echo "RUN ATTEMPT: $GITHUB_RUN_ATTEMPT"
+            echo "RECORDED UTC: $(date -u +'%Y-%m-%dT%H:%M:%S.%3NZ')"
+          } > "$TELEMETRY_DIR/TITAN_RUN_STATUS.txt"
+
+          # ---------------------------------------------------
+          # 6. PRESERVE MAIN LOG
+          # ---------------------------------------------------
+
+          if [ -f "$MAIN_LOG" ]; then
+
+            {
+              echo "MAIN LOG: $MAIN_LOG"
+              echo "SIZE BYTES: $(stat -c '%s' "$MAIN_LOG")"
+              echo "LINES: $(wc -l < "$MAIN_LOG")"
+              echo "SHA256: $(sha256sum "$MAIN_LOG" | awk '{print $1}')"
+              echo "RECORDED UTC: $(date -u +'%Y-%m-%dT%H:%M:%S.%3NZ')"
+            } > "$TITAN_RUN_DIR/TITAN_MAIN_LOG_INFO.txt"
+
+          fi
+
+          # ---------------------------------------------------
+          # 7. WAIT FOR TELEMETRY FINALIZATION
+          # ---------------------------------------------------
+
+          if [ "$MONITOR_STARTED" -eq 1 ] && [ -n "$MONITOR_PID" ]; then
+
+            echo "Waiting for telemetry finalization..."
+
+            MONITOR_EXITED=0
+
+            # Give monitor time to read exit code,
+            # collect final snapshot and write its report.
+            for i in $(seq 1 150); do
+
+              MONITOR_STATE=$(ps -o stat= -p "$MONITOR_PID" 2>/dev/null | tr -d ' ')
+
+              if [ -z "$MONITOR_STATE" ] || [[ "$MONITOR_STATE" == Z* ]]; then
+                MONITOR_EXITED=1
+                break
+              fi
+
+              sleep 0.2
+            done
+
+            # If monitor is still alive, request graceful finalization.
+            if [ "$MONITOR_EXITED" -eq 0 ]; then
+
+              echo "WARNING: monitor did not exit naturally."
+              echo "Requesting graceful monitor shutdown."
+
+              kill -TERM "$MONITOR_PID" 2>/dev/null
+
+              for i in $(seq 1 50); do
+
+                MONITOR_STATE=$(ps -o stat= -p "$MONITOR_PID" 2>/dev/null | tr -d ' ')
+
+                if [ -z "$MONITOR_STATE" ] || [[ "$MONITOR_STATE" == Z* ]]; then
+                  MONITOR_EXITED=1
+                  break
+                fi
+
+                sleep 0.2
+              done
+
+            fi
+
+            # Last resort: terminate ONLY the monitor.
+            if [ "$MONITOR_EXITED" -eq 0 ]; then
+              echo "WARNING: monitor failed to stop."
+              kill -KILL "$MONITOR_PID" 2>/dev/null
+            fi
+
+            wait "$MONITOR_PID" 2>/dev/null
+            MONITOR_EXIT_CODE=$?
+
+            echo "MONITOR EXIT CODE: $MONITOR_EXIT_CODE"
+
+            echo "$MONITOR_EXIT_CODE" \
+              > "$TELEMETRY_DIR/MONITOR_EXIT_CODE.txt"
+
+          fi
+
+          # ---------------------------------------------------
+          # 8. VERIFY FINAL FILES
+          # ---------------------------------------------------
+
+          echo "----- TITAN RUN FILES -----"
+          find "$TITAN_RUN_DIR" -type f -printf '%p %s bytes\n' | sort
+
+          echo "----- MAIN TITAN LOG: LAST 80 LINES -----"
+          tail -n 80 "$MAIN_LOG" 2>/dev/null
+
+          echo "----- TITAN RUN RESULT -----"
+          echo "$RUN_STATUS"
+          echo "Main exit code: $TITAN_EXIT_CODE"
+
+          # Preserve the actual main validator exit code.
+          exit "$TITAN_EXIT_CODE"
+
+      # -------------------------------------------------------
+      # UPLOAD ALL RESULTS
+      # -------------------------------------------------------
 
       - name: Upload TITAN results as artifacts
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: VALIDATOR-TITAN-RESULTS
+          name: VALIDATOR-TITAN-RESULTS-${{ github.run_id }}-${{ github.run_attempt }}
           path: results/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
 
+      # -------------------------------------------------------
+      # PUBLISH RESULTS TO REPOSITORY
+      # -------------------------------------------------------
+
       - name: Publish results to repository
         if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        shell: bash
         run: |
-          if [ ! -d results ] || [ -z "$(find results -type f -print -quit)" ]; then
+          set -e
+
+          if [ ! -d results ] || \
+             [ -z "$(find results -type f -print -quit)" ]; then
             echo "No result files to publish."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -f results/
 
           if git diff --cached --quiet; then
-            echo "No changes in results."
+            echo "No new result files to publish."
             exit 0
           fi
 
-          git commit -m "Update VALIDATOR TITAN results"
+          git commit -m \
+            "TITAN run $GITHUB_RUN_ID: publish logs and telemetry"
 
           git pull --rebase origin main
+
           git push origin HEAD:main
+
+          echo "TITAN logs and telemetry published."
+
+      # -------------------------------------------------------
+      # FINAL WORKFLOW SUMMARY
+      # -------------------------------------------------------
+
+      - name: TITAN workflow summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## VALIDATOR TITAN"
+            echo ""
+            echo "- Run ID: $GITHUB_RUN_ID"
+            echo "- Attempt: $GITHUB_RUN_ATTEMPT"
+            echo "- Results: $TITAN_RUN_DIR"
+            echo ""
+            echo "Full main log and telemetry are stored in the run directory."
+          } >> "$GITHUB_STEP_SUMMARY"
