@@ -4,41 +4,45 @@
 
 """
 TITAN_for_TITAN.py
-Version: 1.0.0
+Version 1.1 FULL
 
-Independent telemetry and reporting monitor for M3U TITAN.
+Independent telemetry monitor for M3U MULTI-SOURCE VALIDATOR TITAN.
 
-Features:
-    - External monitoring of the main TITAN process.
-    - PID / PID-file attachment.
-    - CPU and RAM monitoring (psutil when available).
-    - Child process monitoring (FFprobe / FFmpeg).
-    - Read-only monitoring of the main TITAN log.
-    - WORK timeline and stage transitions.
-    - Reserve activation event detection.
-    - Independent JSONL telemetry log.
-    - Human-readable TXT report.
-    - SIGTERM / SIGINT final snapshot.
-    - Periodic durable snapshots.
+DEPENDENCIES:
+    Python Standard Library ONLY.
+    No pip install.
+    No psutil.
+    No third-party modules.
 
-The main TITAN source code is NOT modified.
+Designed for:
+    GitHub Actions / Ubuntu Linux.
 
-Optional dependency:
-    pip install psutil
+Outputs:
+    TITAN_TELEMETRY.log
+    TITAN_REPORT.txt
+    TITAN_LAST_STATE.json
 
-Example:
-    python TITAN_for_TITAN.py --pid-file titan.pid \
-        --log titan.log --output-dir titan_monitor
+Monitoring:
+    - Main TITAN PID
+    - Child process tree
+    - CPU usage from /proc
+    - RAM RSS
+    - Thread counts
+    - FFprobe / FFmpeg process counts
+    - Main TITAN log (read-only)
+    - WORK stage transitions
+    - Reserve activation events
+    - Task counters when recognizable
+    - SIGTERM / SIGINT
+    - Periodic durable snapshots
 
-Or:
-    python TITAN_for_TITAN.py --pid 1234 \
-        --log titan.log --output-dir titan_monitor
+The monitor never controls the main TITAN process.
 """
 
 from __future__ import annotations
 
 import argparse
-import datetime as dt
+import datetime
 import json
 import os
 import re
@@ -47,61 +51,334 @@ import sys
 import time
 import traceback
 from pathlib import Path
-from typing import Optional
 
-VERSION = "1.0.0"
 
-try:
-    import psutil
-except ImportError:
-    psutil = None
+VERSION = "1.1.0"
 
 
 # ============================================================
-# TIME AND FORMATTING
+# TIME
 # ============================================================
 
 def utc_now():
-    return dt.datetime.now(dt.timezone.utc)
+    return datetime.datetime.now(
+        datetime.timezone.utc
+    )
 
 
-def timestamp():
+def utc_stamp():
     return utc_now().isoformat(timespec="milliseconds")
 
 
-def local_timestamp():
-    return dt.datetime.now().astimezone().isoformat(
+def local_stamp():
+    return datetime.datetime.now().astimezone().isoformat(
         timespec="milliseconds"
     )
 
 
-def duration_text(seconds):
+def format_duration(seconds):
     if seconds is None:
         return "UNKNOWN"
 
-    seconds = max(0.0, seconds)
-    milliseconds = int(round(seconds * 1000))
+    ms = max(0, int(seconds * 1000))
 
-    hours, remainder = divmod(milliseconds, 3_600_000)
-    minutes, remainder = divmod(remainder, 60_000)
-    secs, millis = divmod(remainder, 1000)
+    hours, ms = divmod(ms, 3_600_000)
+    minutes, ms = divmod(ms, 60_000)
+    seconds, ms = divmod(ms, 1000)
 
     return (
         f"{hours:02d}:{minutes:02d}:"
-        f"{secs:02d}.{millis:03d}"
+        f"{seconds:02d}.{ms:03d}"
     )
 
 
-def safe_write(path: Path, content: str):
-    """Atomic replacement for report files."""
-    temporary = path.with_suffix(path.suffix + ".tmp")
+def safe_write(path, content):
+    path = Path(path)
+    temp = path.with_name(path.name + ".tmp")
 
-    with open(temporary, "w", encoding="utf-8") as file:
-        file.write(content)
-        file.flush()
-        os.fsync(file.fileno())
+    with open(temp, "w", encoding="utf-8") as f:
+        f.write(content)
+        f.flush()
+        os.fsync(f.fileno())
 
-    os.replace(temporary, path)
+    os.replace(temp, path)
+
+
+def safe_read_text(path):
+    try:
+        return Path(path).read_text(
+            encoding="utf-8",
+            errors="replace"
+        ).strip()
+    except (OSError, ValueError):
+        return None
+
+
+# ============================================================
+# LINUX /PROC READER
+# ============================================================
+
+class ProcReader:
+
+    def __init__(self):
+        self.clock_ticks = os.sysconf("SC_CLK_TCK")
+        self.page_size = os.sysconf("SC_PAGE_SIZE")
+
+    @staticmethod
+    def proc_directories():
+
+        proc = Path("/proc")
+
+        try:
+            for entry in proc.iterdir():
+                if entry.name.isdigit():
+                    yield entry
+        except OSError:
+            return
+
+    @staticmethod
+    def read_stat(pid):
+
+        path = Path("/proc") / str(pid) / "stat"
+
+        try:
+            raw = path.read_text(encoding="utf-8")
+        except OSError:
+            return None
+
+        # The comm field can contain spaces and parentheses.
+        left = raw.find("(")
+        right = raw.rfind(")")
+
+        if left < 0 or right <= left:
+            return None
+
+        try:
+            comm = raw[left + 1:right]
+            fields = raw[right + 2:].split()
+
+            return {
+                "pid": int(raw[:left].strip()),
+                "name": comm,
+                "state": fields[0],
+                "ppid": int(fields[1]),
+                "utime": int(fields[11]),
+                "stime": int(fields[12]),
+                "threads": int(fields[17]),
+                "start_ticks": int(fields[19])
+            }
+
+        except (IndexError, ValueError):
+            return None
+
+    def read_status(self, pid):
+
+        path = Path("/proc") / str(pid) / "status"
+
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError:
+            return {}
+
+        result = {}
+
+        for line in content.splitlines():
+
+            if line.startswith("VmRSS:"):
+                try:
+                    result["rss_bytes"] = (
+                        int(line.split()[1]) * 1024
+                    )
+                except (ValueError, IndexError):
+                    pass
+
+            elif line.startswith("Threads:"):
+                try:
+                    result["threads"] = int(line.split()[1])
+                except (ValueError, IndexError):
+                    pass
+
+        return result
+
+    def read_system_cpu(self):
+
+        try:
+            line = Path("/proc/stat").read_text(
+                encoding="utf-8"
+            ).splitlines()[0]
+
+            fields = line.split()
+
+            values = [int(x) for x in fields[1:]]
+
+            total = sum(values)
+
+            idle = values[3]
+
+            if len(values) > 4:
+                idle += values[4]
+
+            return {
+                "total": total,
+                "idle": idle
+            }
+
+        except (OSError, ValueError, IndexError):
+            return None
+
+    def process_tree(self, root_pid):
+
+        records = {}
+
+        for entry in self.proc_directories():
+
+            try:
+                pid = int(entry.name)
+            except ValueError:
+                continue
+
+            record = self.read_stat(pid)
+
+            if record:
+                records[pid] = record
+
+        if root_pid not in records:
+            return []
+
+        children = {}
+
+        for pid, record in records.items():
+
+            parent = record["ppid"]
+
+            children.setdefault(parent, []).append(pid)
+
+        result = []
+        pending = [root_pid]
+        visited = set()
+
+        while pending:
+
+            pid = pending.pop(0)
+
+            if pid in visited:
+                continue
+
+            visited.add(pid)
+
+            record = records.get(pid)
+
+            if not record:
+                continue
+
+            result.append(record)
+
+            pending.extend(children.get(pid, []))
+
+        return result
+
+    def snapshot(self, root_pid, previous_cpu=None,
+                 previous_system=None):
+
+        tree = self.process_tree(root_pid)
+
+        if not tree:
+
+            return {
+                "status": "NOT_VISIBLE",
+                "pid": root_pid,
+                "process_count": 0,
+                "child_count": 0,
+                "thread_count": 0,
+                "cpu_percent_host": None,
+                "rss_bytes": None,
+                "ffprobe_count": 0,
+                "ffmpeg_count": 0,
+                "processes": []
+            }
+
+        root = next(
+            (p for p in tree if p["pid"] == root_pid),
+            None
+        )
+
+        if root is None:
+            return {"status": "ROOT_NOT_VISIBLE"}
+
+        cpu_ticks = sum(
+            p["utime"] + p["stime"] for p in tree
+        )
+
+        system = self.read_system_cpu()
+
+        cpu_percent = None
+
+        if previous_cpu is not None and previous_system:
+            if system:
+
+                delta_process = cpu_ticks - previous_cpu
+                delta_system = (
+                    system["total"] - previous_system["total"]
+                )
+
+                if delta_system > 0 and delta_process >= 0:
+
+                    cpu_percent = round(
+                        delta_process / delta_system * 100,
+                        3
+                    )
+
+        rss = 0
+        threads = 0
+        ffprobe = 0
+        ffmpeg = 0
+
+        processes = []
+
+        for item in tree:
+
+            status = self.read_status(item["pid"])
+
+            rss += status.get("rss_bytes", 0)
+
+            threads += status.get(
+                "threads",
+                item.get("threads", 0)
+            )
+
+            name = item["name"].lower()
+
+            if "ffprobe" in name:
+                ffprobe += 1
+
+            if "ffmpeg" in name:
+                ffmpeg += 1
+
+            processes.append({
+                "pid": item["pid"],
+                "ppid": item["ppid"],
+                "name": item["name"],
+                "state": item["state"],
+                "threads": status.get(
+                    "threads",
+                    item.get("threads")
+                )
+            })
+
+        return {
+            "status": "RUNNING",
+            "pid": root_pid,
+            "process_count": len(tree),
+            "child_count": max(0, len(tree) - 1),
+            "thread_count": threads,
+            "cpu_percent_host": cpu_percent,
+            "rss_bytes": rss,
+            "ffprobe_count": ffprobe,
+            "ffmpeg_count": ffmpeg,
+            "cpu_ticks": cpu_ticks,
+            "system_cpu": system,
+            "processes": processes
+        }
 
 
 # ============================================================
@@ -110,12 +387,12 @@ def safe_write(path: Path, content: str):
 
 class TitanMonitor:
 
-    STAGE_PATTERN = re.compile(
-        r"\bSTAGE\s+(\d+)\s*:\s*([A-Z0-9 _-]+)",
+    STAGE_RE = re.compile(
+        r"\bSTAGE\s+(\d+)\s*:\s*(.+?)\s*$",
         re.IGNORECASE
     )
 
-    RESERVE_PATTERN = re.compile(
+    RESERVE_RE = re.compile(
         r"RESERVE\s+SPAWN\s*:\s*\+(\d+).*?"
         r"reserve\s*=\s*(\d+)\s*/\s*(\d+).*?"
         r"total\s*=\s*(\d+).*?"
@@ -123,105 +400,128 @@ class TitanMonitor:
         re.IGNORECASE
     )
 
-    COMPLETED_PATTERN = re.compile(
-        r"(?:completed|tasks completed|выполнено задач)"
-        r"\s*[:=]\s*([\d, ]+)",
+    TASK_RE = re.compile(
+        r"(?:completed tasks|tasks completed|"
+        r"выполнено задач)\s*[:=]\s*([\d, ]+)",
         re.IGNORECASE
+    )
+
+    LOG_TIME_RE = re.compile(
+        r"^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}"
+        r"(?:[.,]\d{1,6})?)"
     )
 
     def __init__(self, args):
 
         self.args = args
 
-        self.output_dir = Path(args.output_dir)
-        self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.output = Path(args.output_dir)
+        self.output.mkdir(parents=True, exist_ok=True)
 
         self.telemetry_path = (
-            self.output_dir / "TITAN_TELEMETRY.log"
+            self.output / "TITAN_TELEMETRY.log"
         )
 
         self.report_path = (
-            self.output_dir / "TITAN_REPORT.txt"
+            self.output / "TITAN_REPORT.txt"
         )
 
-        self.snapshot_path = (
-            self.output_dir / "TITAN_LAST_STATE.json"
+        self.state_path = (
+            self.output / "TITAN_LAST_STATE.json"
+        )
+
+        self.pid_file = (
+            Path(args.pid_file)
+            if args.pid_file else None
+        )
+
+        self.log_path = (
+            Path(args.log)
+            if args.log else None
+        )
+
+        self.exit_code_file = (
+            Path(args.exit_code_file)
+            if args.exit_code_file else None
         )
 
         self.main_pid = args.pid
-        self.pid_file = (
-            Path(args.pid_file) if args.pid_file else None
-        )
 
-        self.main_log = (
-            Path(args.log) if args.log else None
-        )
+        self.proc = ProcReader()
 
+        self.start_time = utc_stamp()
+        self.start_monotonic = time.monotonic()
+
+        self.last_cpu_ticks = None
+        self.last_system_cpu = None
+
+        self.log_file = None
         self.log_position = 0
+        self.log_inode = None
 
-        self.started_at = utc_now()
-        self.started_monotonic = time.monotonic()
-
-        self.last_snapshot = 0.0
-        self.last_report = 0.0
-
-        self.stop_requested = False
-        self.stop_signal = None
-        self.stop_reason = None
-
-        self.main_process_alive = None
-        self.last_process_snapshot = {}
-
-        self.work_items = []
+        self.works = []
         self.current_work = None
+
         self.events = []
 
-        self.last_known_completed = "UNKNOWN"
-        self.last_log_activity = None
+        self.stop_requested = False
+        self.received_signal = None
 
-        self.telemetry_file = open(
+        self.main_seen = False
+        self.main_missing_since = None
+        self.main_process_status = "UNKNOWN"
+
+        self.last_snapshot = {}
+        self.last_completed_tasks = "UNKNOWN"
+
+        self.last_telemetry_time = 0
+        self.last_report_time = 0
+
+        self.event_file = open(
             self.telemetry_path,
             "a",
             encoding="utf-8",
             buffering=1
         )
 
-        self.log_handle = None
-
-        self.write_event(
+        self.event(
             "MONITOR_START",
             {
                 "version": VERSION,
                 "monitor_pid": os.getpid(),
                 "main_pid": self.main_pid,
-                "psutil_available": psutil is not None
+                "python": sys.version.split()[0],
+                "proc_available": Path("/proc").exists()
             }
         )
 
     # --------------------------------------------------------
-    # EVENT LOG
+    # EVENT WRITER
     # --------------------------------------------------------
 
-    def write_event(self, event, data=None):
+    def event(self, name, data=None):
 
         record = {
-            "timestamp_utc": timestamp(),
-            "timestamp_local": local_timestamp(),
-            "event": event,
+            "utc": utc_stamp(),
+            "local": local_stamp(),
+            "event": name,
             "main_pid": self.main_pid,
             "data": data or {}
         }
 
-        self.telemetry_file.write(
-            json.dumps(
-                record,
-                ensure_ascii=False,
-                default=str
-            ) + "\n"
+        line = json.dumps(
+            record,
+            ensure_ascii=False,
+            default=str
         )
 
-        self.telemetry_file.flush()
-        os.fsync(self.telemetry_file.fileno())
+        self.event_file.write(line + "\n")
+        self.event_file.flush()
+
+        try:
+            os.fsync(self.event_file.fileno())
+        except OSError:
+            pass
 
         self.events.append(record)
 
@@ -237,214 +537,192 @@ class TitanMonitor:
         if not self.pid_file:
             return False
 
-        if not self.pid_file.exists():
+        value = safe_read_text(self.pid_file)
+
+        if not value:
             return False
 
         try:
-            value = self.pid_file.read_text(
-                encoding="utf-8"
-            ).strip()
+            pid = int(value)
 
-            self.main_pid = int(value)
+            if pid <= 0:
+                return False
 
-            self.write_event(
+            self.main_pid = pid
+
+            self.event(
                 "MAIN_PID_ATTACHED",
-                {"pid": self.main_pid}
+                {"pid": pid}
             )
 
             return True
 
-        except (ValueError, OSError) as exc:
+        except ValueError:
 
-            self.write_event(
-                "PID_FILE_ERROR",
-                {"error": str(exc)}
+            self.event(
+                "PID_FILE_INVALID",
+                {"value": value[:100]}
             )
 
             return False
 
     # --------------------------------------------------------
-    # PROCESS MONITORING
+    # LOG TIME PARSER
     # --------------------------------------------------------
 
-    def collect_process_snapshot(self):
+    def extract_log_timestamp(self, line):
 
-        if not self.main_pid:
-            return {
-                "status": "WAITING_FOR_PID",
-                "pid": None
-            }
+        match = self.LOG_TIME_RE.search(line)
 
-        if psutil is not None:
+        if not match:
+            return "UNKNOWN"
 
-            try:
-                process = psutil.Process(self.main_pid)
-
-                processes = [process]
-                processes.extend(
-                    process.children(recursive=True)
-                )
-
-                process_data = []
-
-                for item in processes:
-
-                    try:
-                        with item.oneshot():
-
-                            process_data.append({
-                                "pid": item.pid,
-                                "ppid": item.ppid(),
-                                "name": item.name(),
-                                "status": item.status(),
-                                "cpu_percent": item.cpu_percent(
-                                    interval=None
-                                ),
-                                "memory_rss": item.memory_info().rss,
-                                "create_time": item.create_time()
-                            })
-
-                    except (
-                        psutil.NoSuchProcess,
-                        psutil.AccessDenied
-                    ):
-                        continue
-
-                main_cpu = process.cpu_percent(
-                    interval=None
-                )
-
-                main_memory = process.memory_info().rss
-
-                return {
-                    "status": process.status(),
-                    "pid": self.main_pid,
-                    "cpu_percent": main_cpu,
-                    "memory_rss": main_memory,
-                    "child_count": max(
-                        0, len(process_data) - 1
-                    ),
-                    "processes": process_data
-                }
-
-            except psutil.NoSuchProcess:
-
-                return {
-                    "status": "NOT_RUNNING",
-                    "pid": self.main_pid,
-                    "processes": []
-                }
-
-            except psutil.AccessDenied:
-
-                return {
-                    "status": "ACCESS_DENIED",
-                    "pid": self.main_pid
-                }
-
-        # Standard-library fallback.
-        # Linux /proc process information.
-        proc_path = Path("/proc") / str(self.main_pid)
-
-        if not proc_path.exists():
-
-            return {
-                "status": "NOT_RUNNING_OR_UNAVAILABLE",
-                "pid": self.main_pid
-            }
+        value = match.group(1).replace(",", ".")
 
         try:
+            parsed = datetime.datetime.fromisoformat(value)
 
-            stat = (
-                proc_path / "stat"
-            ).read_text(encoding="utf-8")
+            if parsed.tzinfo is None:
+                return (
+                    parsed.isoformat(timespec="milliseconds")
+                    + " [TIMEZONE_UNKNOWN]"
+                )
 
-            status = (
-                proc_path / "status"
-            ).read_text(encoding="utf-8")
-
-            memory = re.search(
-                r"VmRSS:\s+(\d+)\s+kB",
-                status
+            return parsed.isoformat(
+                timespec="milliseconds"
             )
 
-            return {
-                "status": "RUNNING",
-                "pid": self.main_pid,
-                "memory_rss": (
-                    int(memory.group(1)) * 1024
-                    if memory else None
-                ),
-                "proc_stat_available": bool(stat)
-            }
-
-        except OSError as exc:
-
-            return {
-                "status": "UNKNOWN",
-                "pid": self.main_pid,
-                "error": str(exc)
-            }
+        except ValueError:
+            return "UNKNOWN"
 
     # --------------------------------------------------------
-    # MAIN TITAN LOG READER
+    # LOG READER
     # --------------------------------------------------------
 
     def read_main_log(self):
 
-        if not self.main_log:
+        if not self.log_path:
             return
 
-        if not self.main_log.exists():
+        if not self.log_path.exists():
             return
 
         try:
 
-            if self.log_handle is None:
-                self.log_handle = open(
-                    self.main_log,
+            stat = self.log_path.stat()
+
+            inode = getattr(stat, "st_ino", None)
+
+            rotated = (
+                self.log_file is not None
+                and (
+                    stat.st_size < self.log_position
+                    or (
+                        self.log_inode is not None
+                        and inode != self.log_inode
+                    )
+                )
+            )
+
+            if self.log_file is None or rotated:
+
+                if self.log_file:
+                    self.log_file.close()
+
+                self.log_file = open(
+                    self.log_path,
                     "r",
                     encoding="utf-8",
                     errors="replace"
                 )
-                self.log_position = 0
-
-            # Handle log truncation.
-            current_size = self.main_log.stat().st_size
-
-            if current_size < self.log_position:
-
-                self.log_handle.close()
-
-                self.log_handle = open(
-                    self.main_log,
-                    "r",
-                    encoding="utf-8",
-                    errors="replace"
-                )
 
                 self.log_position = 0
+                self.log_inode = inode
 
-                self.write_event("MAIN_LOG_TRUNCATED")
+                if rotated:
+                    self.event("MAIN_LOG_ROTATED_OR_TRUNCATED")
 
-            self.log_handle.seek(self.log_position)
+            self.log_file.seek(self.log_position)
 
-            lines = self.log_handle.readlines()
+            lines = self.log_file.readlines()
 
-            self.log_position = self.log_handle.tell()
+            self.log_position = self.log_file.tell()
 
             for line in lines:
-                self.process_log_line(line.rstrip())
+                self.process_log_line(line.rstrip("\r\n"))
 
         except OSError as exc:
 
-            self.write_event(
+            self.event(
                 "MAIN_LOG_READ_ERROR",
                 {"error": str(exc)}
             )
 
     # --------------------------------------------------------
-    # LOG PARSER
+    # WORK TRACKING
+    # --------------------------------------------------------
+
+    def start_work(self, number, name, log_time):
+
+        observed = utc_stamp()
+
+        if self.current_work:
+
+            previous = self.current_work
+
+            if previous["status"] == "RUNNING":
+
+                previous["status"] = (
+                    "NEXT_STAGE_OBSERVED"
+                )
+
+                previous["transition_timestamp"] = log_time
+
+                previous["transition_observed_utc"] = observed
+
+                previous["duration_seconds_observed"] = (
+                    time.monotonic()
+                    - previous["_start_monotonic"]
+                )
+
+                self.event(
+                    "WORK_TRANSITION_OBSERVED",
+                    {
+                        "from_work": previous["number"],
+                        "to_work": number,
+                        "previous_finish": "UNKNOWN",
+                        "transition_log_time": log_time
+                    }
+                )
+
+        work = {
+            "number": number,
+            "name": name,
+            "status": "RUNNING",
+            "start_timestamp": log_time,
+            "start_observed_utc": observed,
+            "finish_timestamp": "UNKNOWN",
+            "transition_timestamp": "UNKNOWN",
+            "completed_tasks": "UNKNOWN",
+            "reserve_added": 0,
+            "duration_seconds_observed": None,
+            "_start_monotonic": time.monotonic()
+        }
+
+        self.works.append(work)
+        self.current_work = work
+
+        self.event(
+            "WORK_START",
+            {
+                "number": number,
+                "name": name,
+                "log_timestamp": log_time
+            }
+        )
+
+    # --------------------------------------------------------
+    # MAIN LOG PARSER
     # --------------------------------------------------------
 
     def process_log_line(self, line):
@@ -452,68 +730,71 @@ class TitanMonitor:
         if not line.strip():
             return
 
-        self.last_log_activity = timestamp()
+        log_time = self.extract_log_timestamp(line)
 
-        # Keep the original line unchanged in the event data.
-        stage_match = self.STAGE_PATTERN.search(line)
+        stage = self.STAGE_RE.search(line)
 
-        if stage_match:
-
-            stage_number = int(stage_match.group(1))
-            stage_name = stage_match.group(2).strip()
+        if stage:
 
             self.start_work(
-                stage_number,
-                stage_name,
-                source="MAIN_TITAN_LOG"
+                int(stage.group(1)),
+                stage.group(2).strip(),
+                log_time
             )
 
-        reserve_match = self.RESERVE_PATTERN.search(line)
+        reserve = self.RESERVE_RE.search(line)
 
-        if reserve_match:
+        if reserve:
 
-            added, reserve, limit, total, pending = (
-                map(int, reserve_match.groups())
+            added, amount, limit, total, pending = (
+                map(int, reserve.groups())
             )
 
-            self.write_event(
+            if self.current_work:
+                self.current_work["reserve_added"] += added
+
+            self.event(
                 "RESERVE_SPAWN",
                 {
                     "added": added,
-                    "reserve": reserve,
+                    "reserve": amount,
                     "reserve_limit": limit,
-                    "total_workers_reported": total,
-                    "pending_reported": pending,
-                    "source": "MAIN_TITAN_LOG"
+                    "reported_total": total,
+                    "reported_pending": pending,
+                    "log_timestamp": log_time
                 }
             )
 
-            if self.current_work is not None:
-                self.current_work["reserve_added"] += added
+        tasks = self.TASK_RE.search(line)
 
-        completed_match = self.COMPLETED_PATTERN.search(line)
+        if tasks:
 
-        if completed_match:
-
-            value = completed_match.group(1)
+            value = tasks.group(1)
 
             try:
-                self.last_known_completed = int(
+                count = int(
                     value.replace(",", "").replace(" ", "")
                 )
-            except ValueError:
-                self.last_known_completed = "UNKNOWN"
 
-            if self.current_work is not None:
-                self.current_work["completed_tasks"] = (
-                    self.last_known_completed
+                self.last_completed_tasks = count
+
+                if self.current_work:
+                    self.current_work["completed_tasks"] = count
+
+                self.event(
+                    "TASK_COUNTER_OBSERVED",
+                    {
+                        "completed": count,
+                        "log_timestamp": log_time
+                    }
                 )
 
-        # Capture relevant diagnostic messages without
-        # copying every ordinary log line into the event log.
+            except ValueError:
+                pass
+
         upper = line.upper()
 
-        keywords = (
+        important = (
             "ERROR",
             "EXCEPTION",
             "WARNING",
@@ -521,146 +802,112 @@ class TitanMonitor:
             "TIMEOUT",
             "SIGTERM",
             "INTERRUPTED",
-            "QUEUE",
             "OVERFLOW",
-            "RECOVER"
+            "RECOVER",
+            "QUEUE"
         )
 
-        if any(word in upper for word in keywords):
+        if any(word in upper for word in important):
 
-            self.write_event(
-                "MAIN_LOG_EVENT",
+            self.event(
+                "MAIN_LOG_DIAGNOSTIC",
                 {
-                    "line": line[:1200]
+                    "line": line[:1000],
+                    "log_timestamp": log_time
                 }
             )
 
     # --------------------------------------------------------
-    # WORK TIMELINE
+    # PROCESS TELEMETRY
     # --------------------------------------------------------
 
-    def start_work(self, number, name, source):
+    def collect_processes(self):
 
-        now = utc_now()
+        if not self.main_pid:
+            return {"status": "WAITING_FOR_PID"}
 
-        if self.current_work is not None:
-
-            previous = self.current_work
-
-            if previous["status"] == "RUNNING":
-
-                previous["status"] = (
-                    "TRANSITION_INFERRED"
-                )
-
-                previous["transition_timestamp"] = (
-                    now.isoformat(timespec="milliseconds")
-                )
-
-                previous["duration_seconds"] = (
-                    time.monotonic()
-                    - previous["start_monotonic"]
-                )
-
-                self.write_event(
-                    "WORK_TRANSITION",
-                    {
-                        "from_work": previous["number"],
-                        "to_work": number,
-                        "from_stage": previous["name"],
-                        "to_stage": name
-                    }
-                )
-
-        item = {
-            "number": number,
-            "name": name,
-            "status": "RUNNING",
-            "start_timestamp": now.isoformat(
-                timespec="milliseconds"
-            ),
-            "finish_timestamp": "UNKNOWN",
-            "transition_timestamp": "UNKNOWN",
-            "duration_seconds": None,
-            "completed_tasks": "UNKNOWN",
-            "reserve_added": 0,
-            "start_monotonic": time.monotonic()
-        }
-
-        self.work_items.append(item)
-        self.current_work = item
-
-        self.write_event(
-            "WORK_START",
-            {
-                "number": number,
-                "name": name,
-                "source": source
-            }
+        snapshot = self.proc.snapshot(
+            self.main_pid,
+            self.last_cpu_ticks,
+            self.last_system_cpu
         )
 
-    # --------------------------------------------------------
-    # PERIODIC TELEMETRY
-    # --------------------------------------------------------
+        if snapshot.get("status") == "RUNNING":
 
-    def collect_telemetry(self):
+            self.main_seen = True
+            self.main_missing_since = None
+            self.main_process_status = "RUNNING"
 
-        process_data = self.collect_process_snapshot()
-
-        self.last_process_snapshot = process_data
-
-        self.write_event(
-            "PROCESS_SNAPSHOT",
-            process_data
-        )
-
-        alive = process_data.get("status") not in (
-            "NOT_RUNNING",
-            "NOT_RUNNING_OR_UNAVAILABLE"
-        )
-
-        if self.main_pid and not alive:
-
-            if self.main_process_alive is not False:
-
-                self.write_event(
-                    "MAIN_PROCESS_NOT_RUNNING",
-                    {
-                        "pid": self.main_pid,
-                        "status": process_data.get("status"),
-                        "exit_code": "UNKNOWN"
-                    }
-                )
-
-            self.main_process_alive = False
+            self.last_cpu_ticks = snapshot.get("cpu_ticks")
+            self.last_system_cpu = snapshot.get("system_cpu")
 
         else:
-            self.main_process_alive = alive
+
+            if self.main_seen:
+
+                if self.main_missing_since is None:
+                    self.main_missing_since = time.monotonic()
+
+                self.main_process_status = "NOT_VISIBLE"
+
+            else:
+                self.main_process_status = snapshot.get(
+                    "status", "UNKNOWN"
+                )
+
+        self.last_snapshot = snapshot
+
+        self.event(
+            "PROCESS_SNAPSHOT",
+            snapshot
+        )
+
+        return snapshot
 
     # --------------------------------------------------------
-    # SNAPSHOT
+    # EXIT CODE
     # --------------------------------------------------------
 
-    def save_snapshot(self):
+    def read_exit_code(self):
+
+        if not self.exit_code_file:
+            return "UNKNOWN"
+
+        value = safe_read_text(self.exit_code_file)
+
+        if value is None:
+            return "UNKNOWN"
+
+        try:
+            return int(value)
+        except ValueError:
+            return "UNKNOWN"
+
+    # --------------------------------------------------------
+    # STATE SNAPSHOT
+    # --------------------------------------------------------
+
+    def save_state(self):
 
         state = {
             "version": VERSION,
-            "timestamp_utc": timestamp(),
+            "saved_utc": utc_stamp(),
             "monitor_pid": os.getpid(),
             "main_pid": self.main_pid,
-            "main_process": self.last_process_snapshot,
-            "last_completed_tasks": self.last_known_completed,
+            "main_process_status": self.main_process_status,
+            "last_process_snapshot": self.last_snapshot,
+            "last_completed_tasks": self.last_completed_tasks,
             "current_work": (
                 self.current_work["number"]
                 if self.current_work else None
             ),
-            "work_items": self.work_items,
-            "stop_signal": self.stop_signal,
-            "stop_reason": self.stop_reason
+            "works": self.public_works(),
+            "received_signal": self.received_signal,
+            "exit_code": self.read_exit_code()
         }
 
         safe_write(
-            self.snapshot_path,
+            self.state_path,
             json.dumps(
                 state,
                 ensure_ascii=False,
@@ -669,152 +916,111 @@ class TitanMonitor:
             )
         )
 
-        self.write_event("SNAPSHOT_SAVED")
+    def public_works(self):
+
+        result = []
+
+        for work in self.works:
+
+            item = {
+                key: value
+                for key, value in work.items()
+                if not key.startswith("_")
+            }
+
+            result.append(item)
+
+        return result
 
     # --------------------------------------------------------
-    # FINAL REPORT
+    # REPORT
     # --------------------------------------------------------
 
     def build_report(self):
 
         lines = []
 
-        lines.append("=" * 72)
-        lines.append("TITAN MONITOR REPORT")
-        lines.append(f"VERSION: {VERSION}")
-        lines.append("=" * 72)
+        lines.extend([
+            "=" * 76,
+            "TITAN MONITOR REPORT",
+            f"VERSION: {VERSION}",
+            "=" * 76,
+            f"MONITOR START: {self.start_time}",
+            f"REPORT TIME:   {utc_stamp()}",
+            f"MAIN PID:      {self.main_pid or 'UNKNOWN'}",
+            f"PROCESS STATE: {self.main_process_status}",
+            f"EXIT CODE:     {self.read_exit_code()}",
+            f"SIGNAL:        {self.received_signal or 'UNKNOWN'}",
+            ""
+        ])
 
-        lines.append(f"MONITOR START: {self.started_at.isoformat()}")
-        lines.append(f"REPORT TIME:   {timestamp()}")
-        lines.append(f"MAIN PID:      {self.main_pid or 'UNKNOWN'}")
-
-        if self.stop_signal:
+        if self.received_signal:
             run_status = "INTERRUPTED"
-        elif self.main_process_alive is False:
-            run_status = "PROCESS_STOPPED"
-        elif self.stop_reason == "MAIN_PROCESS_EXIT":
-            run_status = "PROCESS_STOPPED"
+        elif self.read_exit_code() == 0:
+            run_status = "COMPLETED"
+        elif isinstance(self.read_exit_code(), int):
+            run_status = "FAILED"
+        elif self.main_process_status == "NOT_VISIBLE":
+            run_status = "PROCESS_DISAPPEARED_EXIT_UNKNOWN"
         else:
-            run_status = "MONITOR_ACTIVE_OR_UNKNOWN"
+            run_status = "UNKNOWN"
 
-        lines.append(f"RUN STATUS:    {run_status}")
-        lines.append(
-            f"STOP SIGNAL:   {self.stop_signal or 'NONE / UNKNOWN'}"
-        )
-        lines.append(
-            f"STOP REASON:   {self.stop_reason or 'UNKNOWN'}"
-        )
+        lines.append(f"RUN STATUS: {run_status}")
+        lines.extend(["", "=" * 76, "WORK REPORTS", "=" * 76])
 
-        lines.append("")
-        lines.append("=" * 72)
-        lines.append("WORK REPORTS")
-        lines.append("=" * 72)
-
-        if not self.work_items:
+        if not self.works:
             lines.append("WORK DATA: UNKNOWN")
 
-        for work in self.work_items:
+        for work in self.public_works():
 
-            lines.append("")
-            lines.append(
-                f"WORK {work['number']} — {work['name']}"
-            )
+            lines.extend([
+                "",
+                f"WORK {work['number']} — {work['name']}",
+                f"START:             {work['start_timestamp']}",
+                f"START OBSERVED:    {work['start_observed_utc']}",
+                f"COMPLETED TASKS:   {work['completed_tasks']}",
+                f"RESERVE ADDED:     {work['reserve_added']}",
+                f"STATUS:            {work['status']}",
+                f"FINISH:            {work['finish_timestamp']}",
+                f"TRANSITION:        {work['transition_timestamp']}",
+                f"DURATION OBSERVED: "
+                f"{format_duration(work['duration_seconds_observed'])}",
+                "SPEED:             UNKNOWN",
+                "ETA:               UNKNOWN",
+                "ACCELERATION:      UNKNOWN",
+                "QUEUE STATE:      UNKNOWN unless logged"
+            ])
 
-            lines.append(
-                f"START:             {work['start_timestamp']}"
-            )
+        snapshot = self.last_snapshot
 
-            lines.append(
-                f"COMPLETED TASKS:   {work['completed_tasks']}"
-            )
-
-            lines.append(
-                f"RESERVE ADDED:     {work['reserve_added']}"
-            )
-
-            lines.append(
-                f"STATUS:            {work['status']}"
-            )
-
-            lines.append(
-                f"FINISH:            {work['finish_timestamp']}"
-            )
-
-            lines.append(
-                f"TRANSITION:        {work['transition_timestamp']}"
-            )
-
-            lines.append(
-                f"DURATION:          "
-                f"{duration_text(work['duration_seconds'])}"
-            )
-
-            lines.append(
-                "SPEED / ETA:       UNKNOWN "
-                "(requires reliable task counters)"
-            )
-
-        lines.append("")
-        lines.append("=" * 72)
-        lines.append("PROCESS DIAGNOSTICS")
-        lines.append("=" * 72)
-
-        process = self.last_process_snapshot
-
-        lines.append(
-            f"PROCESS STATUS: {process.get('status', 'UNKNOWN')}"
-        )
-
-        lines.append(
-            f"CPU:            "
-            f"{process.get('cpu_percent', 'UNKNOWN')}"
-        )
-
-        memory = process.get("memory_rss")
-
-        lines.append(
-            f"RAM RSS:        "
-            f"{memory if memory is not None else 'UNKNOWN'}"
-        )
-
-        lines.append(
-            f"CHILD PROCESSES: "
-            f"{process.get('child_count', 'UNKNOWN')}"
-        )
-
-        lines.append(
-            f"EXIT CODE:      UNKNOWN "
-            "(external PID observation cannot determine it)"
-        )
-
-        lines.append("")
-        lines.append("=" * 72)
-        lines.append("DATA LIMITATIONS")
-        lines.append("=" * 72)
-
-        lines.append(
-            "Internal queue depth: UNKNOWN unless present in main log."
-        )
-
-        lines.append(
-            "Worker busy/idle counts: UNKNOWN unless present in main log."
-        )
-
-        lines.append(
-            "Exact task throughput: UNKNOWN without task counters."
-        )
-
-        lines.append(
-            "Exact exit code: UNKNOWN for externally observed PID."
-        )
-
-        lines.append(
-            "WORK finish: inferred only when next stage marker appears."
-        )
-
-        lines.append("")
-        lines.append("END OF REPORT")
-        lines.append("=" * 72)
+        lines.extend([
+            "",
+            "=" * 76,
+            "PROCESS TELEMETRY",
+            "=" * 76,
+            f"PROCESS STATUS: {snapshot.get('status', 'UNKNOWN')}",
+            f"PROCESS COUNT:  {snapshot.get('process_count', 'UNKNOWN')}",
+            f"CHILD COUNT:    {snapshot.get('child_count', 'UNKNOWN')}",
+            f"THREAD COUNT:   {snapshot.get('thread_count', 'UNKNOWN')}",
+            f"CPU HOST:       {snapshot.get('cpu_percent_host', 'UNKNOWN')}%",
+            f"RAM RSS BYTES:  {snapshot.get('rss_bytes', 'UNKNOWN')}",
+            f"FFPROBE:        {snapshot.get('ffprobe_count', 'UNKNOWN')}",
+            f"FFMPEG:         {snapshot.get('ffmpeg_count', 'UNKNOWN')}",
+            "",
+            "=" * 76,
+            "DATA RELIABILITY",
+            "=" * 76,
+            "WORK finish time: UNKNOWN unless explicit finish event exists.",
+            "WORK transition: based on next STAGE marker.",
+            "Queue depth: UNKNOWN unless supplied by main log.",
+            "Task throughput: UNKNOWN without reliable task counters.",
+            "ETA: UNKNOWN without total workload and progress.",
+            "Exit code: requires exit-code file from runner.",
+            "CPU HOST: process CPU time as percentage of total host CPU.",
+            "",
+            "END OF REPORT",
+            "=" * 76
+        ])
 
         return "\n".join(lines) + "\n"
 
@@ -826,74 +1032,69 @@ class TitanMonitor:
         )
 
     # --------------------------------------------------------
-    # SHUTDOWN
+    # SIGNAL HANDLING
     # --------------------------------------------------------
 
-    def request_stop(self, signum=None, frame=None):
+    def handle_signal(self, signum, frame):
 
-        if self.stop_requested:
-            return
-
+        # Keep the handler minimal.
+        self.received_signal = signal.Signals(signum).name
         self.stop_requested = True
 
-        self.stop_signal = (
-            signal.Signals(signum).name
-            if signum else "UNKNOWN"
-        )
-
-        self.stop_reason = "MONITOR_SIGNAL"
-
-        # Keep signal handler minimal.
-        self.write_event(
-            "MONITOR_SIGNAL_RECEIVED",
-            {
-                "signal": self.stop_signal,
-                "last_work": (
-                    self.current_work["number"]
-                    if self.current_work else None
-                )
-            }
-        )
+    # --------------------------------------------------------
+    # FINALIZATION
+    # --------------------------------------------------------
 
     def finalize(self):
 
-        self.stop_reason = (
-            self.stop_reason or "MONITOR_FINALIZE"
+        self.event(
+            "MONITOR_FINALIZATION_START",
+            {
+                "signal": self.received_signal,
+                "main_process_status": self.main_process_status
+            }
         )
 
-        if self.current_work is not None:
-
-            if self.current_work["status"] == "RUNNING":
-
-                self.current_work["status"] = "INTERRUPTED"
-
-                self.current_work["finish_timestamp"] = timestamp()
-
-                self.current_work["duration_seconds"] = (
-                    time.monotonic()
-                    - self.current_work["start_monotonic"]
-                )
-
-        self.collect_telemetry()
+        # Final read before freezing the report.
         self.read_main_log()
-        self.save_snapshot()
+        self.collect_processes()
 
-        self.write_event(
+        if self.current_work and self.current_work["status"] == "RUNNING":
+
+            self.current_work["status"] = (
+                "INTERRUPTED_OR_FINISH_UNKNOWN"
+            )
+
+            self.current_work["finish_timestamp"] = "UNKNOWN"
+
+            self.current_work["duration_seconds_observed"] = (
+                time.monotonic()
+                - self.current_work["_start_monotonic"]
+            )
+
+        self.save_state()
+
+        self.event(
             "MONITOR_FINALIZED",
             {
-                "stop_signal": self.stop_signal,
-                "stop_reason": self.stop_reason
+                "signal": self.received_signal,
+                "exit_code": self.read_exit_code()
             }
         )
 
         self.save_report()
 
-        self.telemetry_file.flush()
-        os.fsync(self.telemetry_file.fileno())
-        self.telemetry_file.close()
+        self.event_file.flush()
 
-        if self.log_handle:
-            self.log_handle.close()
+        try:
+            os.fsync(self.event_file.fileno())
+        except OSError:
+            pass
+
+        self.event_file.close()
+
+        if self.log_file:
+            self.log_file.close()
 
     # --------------------------------------------------------
     # MAIN LOOP
@@ -901,10 +1102,11 @@ class TitanMonitor:
 
     def run(self):
 
-        self.write_event(
+        self.event(
             "MONITOR_READY",
             {
-                "sample_interval": self.args.interval
+                "interval": self.args.interval,
+                "log": str(self.log_path or "NONE")
             }
         )
 
@@ -917,52 +1119,63 @@ class TitanMonitor:
 
                 now = time.monotonic()
 
-                if now - self.last_snapshot >= self.args.interval:
+                if now - self.last_telemetry_time >= self.args.interval:
 
-                    self.collect_telemetry()
-                    self.save_snapshot()
+                    self.collect_processes()
+                    self.save_state()
 
-                    self.last_snapshot = now
+                    self.last_telemetry_time = now
 
-                if now - self.last_report >= self.args.report_interval:
+                if now - self.last_report_time >= self.args.report_interval:
 
                     self.save_report()
-                    self.last_report = now
+                    self.last_report_time = now
 
+                # Main process disappearance is not immediately
+                # treated as confirmed completion.
                 if (
-                    self.main_pid
-                    and self.main_process_alive is False
+                    self.main_seen
+                    and self.main_missing_since is not None
                 ):
 
-                    self.stop_reason = "MAIN_PROCESS_EXIT"
-
-                    self.write_event(
-                        "MAIN_PROCESS_EXIT_DETECTED",
-                        {"pid": self.main_pid}
+                    missing_for = (
+                        time.monotonic()
+                        - self.main_missing_since
                     )
 
-                    break
+                    if missing_for >= self.args.exit_grace:
 
-                time.sleep(0.25)
+                        self.event(
+                            "MAIN_PROCESS_DISAPPEARED",
+                            {
+                                "missing_seconds": round(
+                                    missing_for, 3
+                                ),
+                                "exit_code": self.read_exit_code()
+                            }
+                        )
+
+                        break
+
+                time.sleep(0.2)
 
         except Exception as exc:
 
-            self.write_event(
-                "MONITOR_EXCEPTION",
-                {
-                    "error": repr(exc),
-                    "traceback": traceback.format_exc()
-                }
-            )
+            try:
+                self.event(
+                    "MONITOR_EXCEPTION",
+                    {
+                        "error": repr(exc),
+                        "traceback": traceback.format_exc()
+                    }
+                )
+            except Exception:
+                pass
 
             raise
 
         finally:
-
-            try:
-                self.finalize()
-            except Exception:
-                traceback.print_exc()
+            self.finalize()
 
 
 # ============================================================
@@ -972,58 +1185,57 @@ class TitanMonitor:
 def parse_args():
 
     parser = argparse.ArgumentParser(
-        description="Independent TITAN telemetry monitor"
+        description="TITAN independent telemetry monitor"
     )
 
-    parser.add_argument(
-        "--pid",
-        type=int,
-        default=None,
-        help="Main TITAN PID"
-    )
+    parser.add_argument("--pid", type=int, default=None)
+    parser.add_argument("--pid-file", default=None)
+    parser.add_argument("--log", default=None)
 
     parser.add_argument(
-        "--pid-file",
-        default=None,
-        help="File containing main TITAN PID"
-    )
-
-    parser.add_argument(
-        "--log",
-        default=None,
-        help="Path to main TITAN log"
+        "--exit-code-file",
+        default=None
     )
 
     parser.add_argument(
         "--output-dir",
-        default="titan_monitor",
-        help="Telemetry and report directory"
+        default="titan_monitor"
     )
 
     parser.add_argument(
         "--interval",
         type=float,
-        default=1.0,
-        help="Telemetry sampling interval in seconds"
+        default=1.0
     )
 
     parser.add_argument(
         "--report-interval",
         type=float,
-        default=5.0,
-        help="Report refresh interval in seconds"
+        default=5.0
+    )
+
+    parser.add_argument(
+        "--exit-grace",
+        type=float,
+        default=3.0
     )
 
     args = parser.parse_args()
 
-    if args.interval < 0.25:
-        parser.error("--interval must be at least 0.25 seconds")
-
-    if args.report_interval < 1:
-        parser.error("--report-interval must be at least 1 second")
-
     if not args.pid and not args.pid_file:
         parser.error("Specify --pid or --pid-file")
+
+    if args.pid is not None and args.pid <= 0:
+        parser.error("--pid must be positive")
+
+    if args.interval < 0.25:
+        parser.error("--interval must be at least 0.25")
+
+    if args.report_interval < 1:
+        parser.error("--report-interval must be at least 1")
+
+    if args.exit_grace < 1:
+        parser.error("--exit-grace must be at least 1")
 
     return args
 
@@ -1038,22 +1250,16 @@ def main():
 
     monitor = TitanMonitor(args)
 
-    signal.signal(
-        signal.SIGTERM,
-        monitor.request_stop
-    )
-
-    signal.signal(
-        signal.SIGINT,
-        monitor.request_stop
-    )
+    signal.signal(signal.SIGTERM, monitor.handle_signal)
+    signal.signal(signal.SIGINT, monitor.handle_signal)
 
     try:
         monitor.run()
-    except Exception:
-        return 1
+        return 0
 
-    return 0
+    except Exception:
+        traceback.print_exc()
+        return 1
 
 
 if __name__ == "__main__":
