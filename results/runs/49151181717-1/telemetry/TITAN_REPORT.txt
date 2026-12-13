@@ -1,0 +1,92 @@
+============================================================================
+TITAN MONITOR REPORT
+VERSION: 1.2.0
+============================================================================
+MONITOR START: 2026-12-13T19:09:14.481+00:00
+REPORT TIME:   2026-12-13T19:10:10.597+00:00
+MAIN PID:      4165
+PROCESS STATE: RUNNING
+EXIT CODE:     UNKNOWN
+SIGNAL:        UNKNOWN
+RAW RECORDS:   85896
+CHANNELS:      36914
+
+RUN STATUS: UNKNOWN
+
+============================================================================
+DIRECT LIVE STATE (from TITAN_LIVE_STATE.json)
+============================================================================
+STAGE:          UNKNOWN
+STAGE NUMBER:   UNKNOWN
+RUNNING:        UNKNOWN
+STATE UTC:      UNKNOWN
+CHANNELS:       36914
+RAW RECORDS:    85896
+
+============================================================================
+WORK REPORTS
+============================================================================
+
+WORK 1 — DOWNLOAD
+START:             2026-12-13T19:09:14.000 [TIMEZONE_UNKNOWN]
+START OBSERVED:    2026-12-13T19:09:14.986+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     0
+STATUS:            NEXT_STAGE_OBSERVED
+FINISH:            UNKNOWN
+TRANSITION:        2026-12-13T19:09:16.000 [TIMEZONE_UNKNOWN]
+DURATION OBSERVED: 00:00:01.833
+
+WORK 2 — PARSING
+START:             2026-12-13T19:09:16.000 [TIMEZONE_UNKNOWN]
+START OBSERVED:    2026-12-13T19:09:16.819+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     0
+STATUS:            NEXT_STAGE_OBSERVED
+FINISH:            UNKNOWN
+TRANSITION:        2026-12-13T19:09:17.000 [TIMEZONE_UNKNOWN]
+DURATION OBSERVED: 00:00:01.025
+
+WORK 3 — ANALYSIS
+START:             2026-12-13T19:09:17.000 [TIMEZONE_UNKNOWN]
+START OBSERVED:    2026-12-13T19:09:17.845+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     100
+STATUS:            NEXT_STAGE_OBSERVED
+FINISH:            UNKNOWN
+TRANSITION:        2026-12-13T19:09:59.000 [TIMEZONE_UNKNOWN]
+DURATION OBSERVED: 00:00:42.062
+
+WORK 4 — HTTP HEAD
+START:             2026-12-13T19:09:59.000 [TIMEZONE_UNKNOWN]
+START OBSERVED:    2026-12-13T19:09:59.908+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     0
+STATUS:            RUNNING
+FINISH:            UNKNOWN
+TRANSITION:        UNKNOWN
+DURATION OBSERVED: UNKNOWN
+
+============================================================================
+PROCESS TELEMETRY (/proc)
+============================================================================
+PROCESS STATUS: RUNNING
+PROCESS COUNT:  1
+CHILD COUNT:    0
+THREAD COUNT:   466
+CPU HOST:       72.439%
+RAM RSS BYTES:  1000075264
+FFPROBE:        0
+FFMPEG:         0
+
+============================================================================
+DATA RELIABILITY
+============================================================================
+Primary source: TITAN_LIVE_STATE.json (written by main TITAN every ~2s).
+Fallback: log parsing (STAGE / RESERVE / recovery) + /proc process tree.
+WORK finish time: UNKNOWN unless explicit finish event exists.
+Exit code: written by main TITAN to --exit-code-file (default titan.exit).
+CPU HOST: process CPU time as percentage of total host CPU.
+
+END OF REPORT
+============================================================================

@@ -1,0 +1,103 @@
+{
+  "version": "1.2.0",
+  "saved_utc": "2026-12-13T19:10:12.055+00:00",
+  "monitor_pid": 4160,
+  "main_pid": 4165,
+  "main_process_status": "RUNNING",
+  "last_process_snapshot": {
+    "status": "RUNNING",
+    "pid": 4165,
+    "process_count": 1,
+    "child_count": 0,
+    "thread_count": 466,
+    "cpu_percent_host": 34.586,
+    "rss_bytes": 1135398912,
+    "ffprobe_count": 0,
+    "ffmpeg_count": 0,
+    "cpu_ticks": 6178,
+    "system_cpu": {
+      "total": 119714,
+      "idle": 106618
+    },
+    "processes": [
+      {
+        "pid": 4165,
+        "ppid": 1,
+        "name": "python",
+        "state": "S",
+        "threads": 466
+      }
+    ]
+  },
+  "last_completed_tasks": "UNKNOWN",
+  "raw_records": 85896,
+  "channels_total": 36914,
+  "recovery_stats": {},
+  "live_state": {
+    "current_stage": null,
+    "stage_number": null,
+    "channels_total": null,
+    "raw_records": null,
+    "running": null,
+    "reserve": null,
+    "pools": null,
+    "extra": null,
+    "utc": null
+  },
+  "current_work": 4,
+  "works": [
+    {
+      "number": 1,
+      "name": "DOWNLOAD",
+      "status": "NEXT_STAGE_OBSERVED",
+      "start_timestamp": "2026-12-13T19:09:14.000 [TIMEZONE_UNKNOWN]",
+      "start_observed_utc": "2026-12-13T19:09:14.986+00:00",
+      "finish_timestamp": "UNKNOWN",
+      "transition_timestamp": "2026-12-13T19:09:16.000 [TIMEZONE_UNKNOWN]",
+      "completed_tasks": "UNKNOWN",
+      "reserve_added": 0,
+      "duration_seconds_observed": 1.8332199599999797,
+      "transition_observed_utc": "2026-12-13T19:09:16.819+00:00"
+    },
+    {
+      "number": 2,
+      "name": "PARSING",
+      "status": "NEXT_STAGE_OBSERVED",
+      "start_timestamp": "2026-12-13T19:09:16.000 [TIMEZONE_UNKNOWN]",
+      "start_observed_utc": "2026-12-13T19:09:16.819+00:00",
+      "finish_timestamp": "UNKNOWN",
+      "transition_timestamp": "2026-12-13T19:09:17.000 [TIMEZONE_UNKNOWN]",
+      "completed_tasks": "UNKNOWN",
+      "reserve_added": 0,
+      "duration_seconds_observed": 1.025726906000017,
+      "transition_observed_utc": "2026-12-13T19:09:17.845+00:00"
+    },
+    {
+      "number": 3,
+      "name": "ANALYSIS",
+      "status": "NEXT_STAGE_OBSERVED",
+      "start_timestamp": "2026-12-13T19:09:17.000 [TIMEZONE_UNKNOWN]",
+      "start_observed_utc": "2026-12-13T19:09:17.845+00:00",
+      "finish_timestamp": "UNKNOWN",
+      "transition_timestamp": "2026-12-13T19:09:59.000 [TIMEZONE_UNKNOWN]",
+      "completed_tasks": "UNKNOWN",
+      "reserve_added": 100,
+      "duration_seconds_observed": 42.062739093999994,
+      "transition_observed_utc": "2026-12-13T19:09:59.908+00:00"
+    },
+    {
+      "number": 4,
+      "name": "HTTP HEAD",
+      "status": "RUNNING",
+      "start_timestamp": "2026-12-13T19:09:59.000 [TIMEZONE_UNKNOWN]",
+      "start_observed_utc": "2026-12-13T19:09:59.908+00:00",
+      "finish_timestamp": "UNKNOWN",
+      "transition_timestamp": "UNKNOWN",
+      "completed_tasks": "UNKNOWN",
+      "reserve_added": 0,
+      "duration_seconds_observed": null
+    }
+  ],
+  "received_signal": null,
+  "exit_code": "UNKNOWN"
+}
