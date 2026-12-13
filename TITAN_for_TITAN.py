@@ -4,7 +4,7 @@
 
 """
 TITAN_for_TITAN.py
-Version 1.1 FULL
+Version 1.2 FULL
 
 Independent telemetry monitor for M3U MULTI-SOURCE VALIDATOR TITAN.
 
@@ -22,17 +22,13 @@ Outputs:
     TITAN_REPORT.txt
     TITAN_LAST_STATE.json
 
-Monitoring:
-    - Main TITAN PID
-    - Child process tree
-    - CPU usage from /proc
-    - RAM RSS
-    - Thread counts
+Monitoring (direct):
+    - TITAN_LIVE_STATE.json written by the main TITAN process
+      (current stage, pool queues/active/borrowed, reserve, progress)
+    - Main TITAN PID + child process tree via /proc
+    - CPU usage, RAM RSS, thread counts
     - FFprobe / FFmpeg process counts
-    - Main TITAN log (read-only)
-    - WORK stage transitions
-    - Reserve activation events
-    - Task counters when recognizable
+    - Main TITAN log (read-only) for stages, RESERVE SPAWN, recovery
     - SIGTERM / SIGINT
     - Periodic durable snapshots
 
@@ -53,7 +49,7 @@ import traceback
 from pathlib import Path
 
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 
 # ============================================================
@@ -406,6 +402,36 @@ class TitanMonitor:
         re.IGNORECASE
     )
 
+    RAW_RECORDS_RE = re.compile(
+        r"Raw M3U records indexed.*?:\s*(\d+)",
+        re.IGNORECASE
+    )
+
+    CHANNELS_RE = re.compile(
+        r"Unique channels after deduplication:\s*(\d+)",
+        re.IGNORECASE
+    )
+
+    RECOVERY_RE = re.compile(
+        r"Recovery:\s*recovered=(\d+)\s+unresolved=(\d+)\s+image_detections=(\d+)",
+        re.IGNORECASE
+    )
+
+    RECOVERY_APPLIED_RE = re.compile(
+        r"Recovery applied into main results:\s*(\d+)",
+        re.IGNORECASE
+    )
+
+    IMAGE_VETO_RE = re.compile(
+        r"\[IMAGE VETO\]\s+(.+?)\s+marked non-LIVE\s+\((.+?)\)",
+        re.IGNORECASE
+    )
+
+    FINISHED_RE = re.compile(
+        r"ALL STAGES FINISHED",
+        re.IGNORECASE
+    )
+
     LOG_TIME_RE = re.compile(
         r"^(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}"
         r"(?:[.,]\d{1,6})?)"
@@ -445,6 +471,13 @@ class TitanMonitor:
             if args.exit_code_file else None
         )
 
+        # Direct live-state file written by the main TITAN process
+        self.live_state_path = (
+            Path(args.live_state)
+            if args.live_state
+            else Path("results") / "TITAN_LIVE_STATE.json"
+        )
+
         self.main_pid = args.pid
 
         self.proc = ProcReader()
@@ -473,6 +506,12 @@ class TitanMonitor:
 
         self.last_snapshot = {}
         self.last_completed_tasks = "UNKNOWN"
+        self.last_live_state = {}
+        self.last_live_state_mtime = None
+
+        self.raw_records = "UNKNOWN"
+        self.channels_total = "UNKNOWN"
+        self.recovery_stats = {}
 
         self.last_telemetry_time = 0
         self.last_report_time = 0
@@ -490,6 +529,7 @@ class TitanMonitor:
                 "version": VERSION,
                 "monitor_pid": os.getpid(),
                 "main_pid": self.main_pid,
+                "live_state_path": str(self.live_state_path),
                 "python": sys.version.split()[0],
                 "proc_available": Path("/proc").exists()
             }
@@ -526,45 +566,157 @@ class TitanMonitor:
         self.events.append(record)
 
     # --------------------------------------------------------
-    # PID ATTACHMENT
+    # PID ATTACHMENT (monitor may start BEFORE main TITAN)
     # --------------------------------------------------------
 
-    def attach_pid(self):
-
-        if self.main_pid:
+    def _try_set_pid(self, pid, source: str) -> bool:
+        try:
+            pid = int(pid)
+        except (TypeError, ValueError):
+            return False
+        if pid <= 0:
+            return False
+        # Verify process still exists
+        if not (Path("/proc") / str(pid)).exists():
+            return False
+        if self.main_pid == pid:
             return True
+        self.main_pid = pid
+        self.event(
+            "MAIN_PID_ATTACHED",
+            {"pid": pid, "source": source}
+        )
+        return True
 
-        if not self.pid_file:
-            return False
+    def attach_pid(self):
+        """
+        Discover main TITAN PID. Safe when monitor starts first:
+        keeps returning False until titan.pid or LIVE_STATE appears.
+        """
+        if self.main_pid:
+            # Re-validate that the process is still there
+            if (Path("/proc") / str(self.main_pid)).exists():
+                return True
+            # Process gone — allow re-attach if a new run starts
+            self.event("MAIN_PID_LOST", {"pid": self.main_pid})
+            self.main_pid = None
+            self.main_seen = False
+            self.main_missing_since = None
+            self.main_process_status = "UNKNOWN"
 
-        value = safe_read_text(self.pid_file)
+        # 1) pid file written by main TITAN at startup
+        if self.pid_file:
+            value = safe_read_text(self.pid_file)
+            if value:
+                try:
+                    if self._try_set_pid(int(value.strip()), "pid_file"):
+                        return True
+                except ValueError:
+                    self.event(
+                        "PID_FILE_INVALID",
+                        {"value": value[:100]}
+                    )
 
-        if not value:
-            return False
+        # 2) pid embedded in live state (if main already running)
+        if self.live_state_path and self.live_state_path.exists():
+            try:
+                data = json.loads(
+                    self.live_state_path.read_text(encoding="utf-8", errors="replace")
+                )
+                if self._try_set_pid(data.get("pid"), "live_state"):
+                    return True
+            except (OSError, ValueError, json.JSONDecodeError):
+                pass
+
+        return False
+
+    # --------------------------------------------------------
+    # DIRECT LIVE STATE (written by main TITAN)
+    # --------------------------------------------------------
+
+    def read_live_state(self):
+        """
+        Read TITAN_LIVE_STATE.json produced by the main validator.
+        This is the primary direct telemetry channel.
+        """
+        path = self.live_state_path
+
+        if not path.exists():
+            return None
 
         try:
-            pid = int(value)
+            stat = path.stat()
+            mtime = stat.st_mtime
 
-            if pid <= 0:
-                return False
+            # Skip if unchanged
+            if (
+                self.last_live_state_mtime is not None
+                and mtime == self.last_live_state_mtime
+                and self.last_live_state
+            ):
+                return self.last_live_state
 
-            self.main_pid = pid
+            text = path.read_text(encoding="utf-8", errors="replace")
+            data = json.loads(text)
+
+            self.last_live_state = data
+            self.last_live_state_mtime = mtime
+
+            # Keep derived counters
+            if "channels_total" in data:
+                self.channels_total = data["channels_total"]
+            if "raw_records" in data:
+                self.raw_records = data["raw_records"]
+
+            stage_name = data.get("current_stage")
+            stage_num = data.get("stage_number")
+
+            if stage_name and stage_num is not None:
+                # Mirror stage into WORK tracking if new
+                if (
+                    not self.current_work
+                    or self.current_work.get("number") != stage_num
+                    or self.current_work.get("name") != stage_name
+                ):
+                    self.start_work(
+                        int(stage_num),
+                        str(stage_name),
+                        data.get("utc", "UNKNOWN"),
+                    )
 
             self.event(
-                "MAIN_PID_ATTACHED",
-                {"pid": pid}
+                "LIVE_STATE",
+                {
+                    "stage": stage_name,
+                    "stage_number": stage_num,
+                    "channels_total": data.get("channels_total"),
+                    "raw_records": data.get("raw_records"),
+                    "running": data.get("running"),
+                    "reserve": data.get("reserve"),
+                    "pools": {
+                        name: {
+                            "active": p.get("active"),
+                            "queued": p.get("queued"),
+                            "allocation": p.get("allocation"),
+                            "borrowed": p.get("borrowed"),
+                            "completed": p.get("completed"),
+                            "failed": p.get("failed"),
+                        }
+                        for name, p in (data.get("pools") or {}).items()
+                        if isinstance(p, dict)
+                    },
+                    "extra": data.get("extra"),
+                },
             )
 
-            return True
+            return data
 
-        except ValueError:
-
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
             self.event(
-                "PID_FILE_INVALID",
-                {"value": value[:100]}
+                "LIVE_STATE_READ_ERROR",
+                {"error": str(exc), "path": str(path)}
             )
-
-            return False
+            return None
 
     # --------------------------------------------------------
     # LOG TIME PARSER
@@ -792,6 +944,79 @@ class TitanMonitor:
             except ValueError:
                 pass
 
+        raw_m = self.RAW_RECORDS_RE.search(line)
+        if raw_m:
+            try:
+                self.raw_records = int(raw_m.group(1))
+                self.event(
+                    "RAW_RECORDS_OBSERVED",
+                    {"raw_records": self.raw_records, "log_timestamp": log_time}
+                )
+            except ValueError:
+                pass
+
+        ch_m = self.CHANNELS_RE.search(line)
+        if ch_m:
+            try:
+                self.channels_total = int(ch_m.group(1))
+                self.event(
+                    "CHANNELS_OBSERVED",
+                    {"channels_total": self.channels_total, "log_timestamp": log_time}
+                )
+            except ValueError:
+                pass
+
+        rec_m = self.RECOVERY_RE.search(line)
+        if rec_m:
+            try:
+                recovered, unresolved, images = map(int, rec_m.groups())
+                self.recovery_stats = {
+                    "recovered": recovered,
+                    "unresolved": unresolved,
+                    "image_detections": images,
+                }
+                self.event(
+                    "RECOVERY_STATS",
+                    {**self.recovery_stats, "log_timestamp": log_time}
+                )
+            except ValueError:
+                pass
+
+        applied_m = self.RECOVERY_APPLIED_RE.search(line)
+        if applied_m:
+            try:
+                applied = int(applied_m.group(1))
+                self.recovery_stats["applied"] = applied
+                self.event(
+                    "RECOVERY_APPLIED",
+                    {"applied": applied, "log_timestamp": log_time}
+                )
+            except ValueError:
+                pass
+
+        veto_m = self.IMAGE_VETO_RE.search(line)
+        if veto_m:
+            self.event(
+                "IMAGE_VETO",
+                {
+                    "channel": veto_m.group(1).strip(),
+                    "reason": veto_m.group(2).strip(),
+                    "log_timestamp": log_time,
+                }
+            )
+
+        if self.FINISHED_RE.search(line):
+            self.event(
+                "ALL_STAGES_FINISHED",
+                {"log_timestamp": log_time}
+            )
+            if self.current_work and self.current_work["status"] == "RUNNING":
+                self.current_work["status"] = "FINISHED"
+                self.current_work["finish_timestamp"] = log_time
+                self.current_work["duration_seconds_observed"] = (
+                    time.monotonic() - self.current_work["_start_monotonic"]
+                )
+
         upper = line.upper()
 
         important = (
@@ -804,7 +1029,8 @@ class TitanMonitor:
             "INTERRUPTED",
             "OVERFLOW",
             "RECOVER",
-            "QUEUE"
+            "QUEUE",
+            "FATAL",
         )
 
         if any(word in upper for word in important):
@@ -889,6 +1115,8 @@ class TitanMonitor:
 
     def save_state(self):
 
+        live = self.last_live_state or {}
+
         state = {
             "version": VERSION,
             "saved_utc": utc_stamp(),
@@ -897,6 +1125,20 @@ class TitanMonitor:
             "main_process_status": self.main_process_status,
             "last_process_snapshot": self.last_snapshot,
             "last_completed_tasks": self.last_completed_tasks,
+            "raw_records": self.raw_records,
+            "channels_total": self.channels_total,
+            "recovery_stats": self.recovery_stats,
+            "live_state": {
+                "current_stage": live.get("current_stage"),
+                "stage_number": live.get("stage_number"),
+                "channels_total": live.get("channels_total"),
+                "raw_records": live.get("raw_records"),
+                "running": live.get("running"),
+                "reserve": live.get("reserve"),
+                "pools": live.get("pools"),
+                "extra": live.get("extra"),
+                "utc": live.get("utc"),
+            },
             "current_work": (
                 self.current_work["number"]
                 if self.current_work else None
@@ -939,6 +1181,7 @@ class TitanMonitor:
     def build_report(self):
 
         lines = []
+        live = self.last_live_state or {}
 
         lines.extend([
             "=" * 76,
@@ -951,6 +1194,8 @@ class TitanMonitor:
             f"PROCESS STATE: {self.main_process_status}",
             f"EXIT CODE:     {self.read_exit_code()}",
             f"SIGNAL:        {self.received_signal or 'UNKNOWN'}",
+            f"RAW RECORDS:   {self.raw_records}",
+            f"CHANNELS:      {self.channels_total}",
             ""
         ])
 
@@ -966,6 +1211,56 @@ class TitanMonitor:
             run_status = "UNKNOWN"
 
         lines.append(f"RUN STATUS: {run_status}")
+
+        # Direct live state from main TITAN
+        lines.extend([
+            "",
+            "=" * 76,
+            "DIRECT LIVE STATE (from TITAN_LIVE_STATE.json)",
+            "=" * 76,
+            f"STAGE:          {live.get('current_stage', 'UNKNOWN')}",
+            f"STAGE NUMBER:   {live.get('stage_number', 'UNKNOWN')}",
+            f"RUNNING:        {live.get('running', 'UNKNOWN')}",
+            f"STATE UTC:      {live.get('utc', 'UNKNOWN')}",
+            f"CHANNELS:       {live.get('channels_total', self.channels_total)}",
+            f"RAW RECORDS:    {live.get('raw_records', self.raw_records)}",
+        ])
+
+        reserve = live.get("reserve") or {}
+        if reserve:
+            lines.extend([
+                f"BASE WORKERS:   {reserve.get('base_workers', 'UNKNOWN')}",
+                f"RESERVE ACTIVE: {reserve.get('reserve_active', 'UNKNOWN')}",
+                f"RESERVE LIMIT:  {reserve.get('reserve_limit', 'UNKNOWN')}",
+                f"TOTAL WORKERS:  {reserve.get('total_workers', 'UNKNOWN')}",
+            ])
+
+        pools = live.get("pools") or {}
+        if pools:
+            lines.append("")
+            lines.append("POOLS (active / queued / allocation / borrowed / completed / failed):")
+            for name, p in pools.items():
+                if not isinstance(p, dict):
+                    continue
+                lines.append(
+                    f"  {name:16s}  "
+                    f"act={p.get('active', 0):3d}  "
+                    f"q={p.get('queued', 0):4d}  "
+                    f"alloc={p.get('allocation', 0):3d}  "
+                    f"brw={p.get('borrowed', 0):3d}  "
+                    f"ok={p.get('completed', 0):5d}  "
+                    f"fail={p.get('failed', 0):4d}"
+                )
+
+        if self.recovery_stats:
+            lines.extend([
+                "",
+                f"RECOVERY: recovered={self.recovery_stats.get('recovered')} "
+                f"unresolved={self.recovery_stats.get('unresolved')} "
+                f"images={self.recovery_stats.get('image_detections')} "
+                f"applied={self.recovery_stats.get('applied', 'n/a')}",
+            ])
+
         lines.extend(["", "=" * 76, "WORK REPORTS", "=" * 76])
 
         if not self.works:
@@ -985,10 +1280,6 @@ class TitanMonitor:
                 f"TRANSITION:        {work['transition_timestamp']}",
                 f"DURATION OBSERVED: "
                 f"{format_duration(work['duration_seconds_observed'])}",
-                "SPEED:             UNKNOWN",
-                "ETA:               UNKNOWN",
-                "ACCELERATION:      UNKNOWN",
-                "QUEUE STATE:      UNKNOWN unless logged"
             ])
 
         snapshot = self.last_snapshot
@@ -996,7 +1287,7 @@ class TitanMonitor:
         lines.extend([
             "",
             "=" * 76,
-            "PROCESS TELEMETRY",
+            "PROCESS TELEMETRY (/proc)",
             "=" * 76,
             f"PROCESS STATUS: {snapshot.get('status', 'UNKNOWN')}",
             f"PROCESS COUNT:  {snapshot.get('process_count', 'UNKNOWN')}",
@@ -1010,12 +1301,10 @@ class TitanMonitor:
             "=" * 76,
             "DATA RELIABILITY",
             "=" * 76,
+            "Primary source: TITAN_LIVE_STATE.json (written by main TITAN every ~2s).",
+            "Fallback: log parsing (STAGE / RESERVE / recovery) + /proc process tree.",
             "WORK finish time: UNKNOWN unless explicit finish event exists.",
-            "WORK transition: based on next STAGE marker.",
-            "Queue depth: UNKNOWN unless supplied by main log.",
-            "Task throughput: UNKNOWN without reliable task counters.",
-            "ETA: UNKNOWN without total workload and progress.",
-            "Exit code: requires exit-code file from runner.",
+            "Exit code: written by main TITAN to --exit-code-file (default titan.exit).",
             "CPU HOST: process CPU time as percentage of total host CPU.",
             "",
             "END OF REPORT",
@@ -1056,6 +1345,7 @@ class TitanMonitor:
         )
 
         # Final read before freezing the report.
+        self.read_live_state()
         self.read_main_log()
         self.collect_processes()
 
@@ -1106,22 +1396,63 @@ class TitanMonitor:
             "MONITOR_READY",
             {
                 "interval": self.args.interval,
-                "log": str(self.log_path or "NONE")
+                "log": str(self.log_path or "NONE"),
+                "live_state": str(self.live_state_path),
+                "pid_file": str(self.pid_file or "NONE"),
+                "mode": "WAIT_FOR_TITAN_THEN_MONITOR",
             }
         )
+
+        waiting_announced = False
+        attached_announced = False
 
         try:
 
             while not self.stop_requested:
 
-                self.attach_pid()
-                self.read_main_log()
+                attached = self.attach_pid()
+
+                if not attached:
+                    if not waiting_announced:
+                        self.event(
+                            "WAITING_FOR_TITAN",
+                            {
+                                "pid_file": str(self.pid_file or "NONE"),
+                                "live_state": str(self.live_state_path),
+                                "hint": "Start main TITAN; monitor will attach automatically",
+                            }
+                        )
+                        waiting_announced = True
+                        attached_announced = False
+                    # Still refresh report so operator sees WAITING state
+                    now = time.monotonic()
+                    if now - self.last_report_time >= self.args.report_interval:
+                        self.save_state()
+                        self.save_report()
+                        self.last_report_time = now
+                    time.sleep(0.5)
+                    continue
+
+                if not attached_announced:
+                    self.event(
+                        "TITAN_DETECTED",
+                        {
+                            "main_pid": self.main_pid,
+                            "message": "Main TITAN is running — full telemetry collection started",
+                        }
+                    )
+                    attached_announced = True
+                    waiting_announced = False
+
+                # --- full telemetry while TITAN is alive ---
+                self.read_live_state()   # TITAN's own pool/stage telemetry
+                self.read_main_log()     # STAGE / RESERVE / recovery events
 
                 now = time.monotonic()
 
                 if now - self.last_telemetry_time >= self.args.interval:
 
-                    self.collect_processes()
+                    self.collect_processes()  # /proc: CPU, RSS, threads, ffprobe/ffmpeg
                     self.save_state()
 
                     self.last_telemetry_time = now
@@ -1189,12 +1520,27 @@ def parse_args():
     )
 
     parser.add_argument("--pid", type=int, default=None)
-    parser.add_argument("--pid-file", default=None)
-    parser.add_argument("--log", default=None)
+    parser.add_argument(
+        "--pid-file",
+        default="titan.pid",
+        help="Written by main TITAN at start; monitor may start first and wait",
+    )
+    parser.add_argument(
+        "--log",
+        default="results/titan.log",
+        help="Main TITAN log file (written automatically by titan.py)",
+    )
 
     parser.add_argument(
         "--exit-code-file",
-        default=None
+        default="titan.exit",
+        help="Written by main TITAN on exit",
+    )
+
+    parser.add_argument(
+        "--live-state",
+        default="results/TITAN_LIVE_STATE.json",
+        help="Live pool/stage JSON written by main TITAN every ~2s",
     )
 
     parser.add_argument(
