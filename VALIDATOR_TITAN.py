@@ -54,6 +54,9 @@ import importlib
 import threading
 import ipaddress
 import html
+import signal
+import atexit
+import traceback as traceback_mod
 
 from pathlib import Path
 from collections import deque
@@ -94,6 +97,10 @@ LIVE_STATE_FILE = OUTPUT_DIR / "TITAN_LIVE_STATE.json"
 PID_FILE = Path("titan.pid")
 EXIT_CODE_FILE = Path("titan.exit")
 
+# Unique id for this process run (protects monitor against PID reuse)
+import uuid as _uuid_mod
+RUN_ID = f"{int(time.time())}-{_uuid_mod.uuid4().hex[:12]}"
+
 # Shared progress visible to the external monitor
 _TELEMETRY = {
     "current_stage": "INIT",
@@ -105,6 +112,143 @@ _TELEMETRY = {
 _TELEMETRY_LOCK = threading.Lock()
 _TELEMETRY_STOP = threading.Event()
 
+# Crash / session outcome written into live state for the external monitor
+_SESSION_OUTCOME = {
+    "status": "RUNNING",  # RUNNING | SUCCESS | FAILED | CRASH | ABORTED | TIMEOUT
+    "exit_code": None,
+    "error": None,
+    "traceback": None,
+}
+
+
+def mark_session_outcome(status: str, exit_code=None, error=None, tb=None) -> None:
+    """Record session outcome for crash-safe telemetry (never raises)."""
+    try:
+        with _TELEMETRY_LOCK:
+            _SESSION_OUTCOME["status"] = status
+            if exit_code is not None:
+                _SESSION_OUTCOME["exit_code"] = exit_code
+            if error is not None:
+                _SESSION_OUTCOME["error"] = str(error)[:2000]
+            if tb is not None:
+                _SESSION_OUTCOME["traceback"] = str(tb)[:8000]
+            _TELEMETRY["session_status"] = status
+            if exit_code is not None:
+                _TELEMETRY["exit_code"] = exit_code
+    except Exception:
+        pass
+
+
+def _crash_safe_dump(status: str, exit_code, error=None, tb=None) -> None:
+    """Best-effort durable dump of live state + exit code on any exit path."""
+    try:
+        mark_session_outcome(status, exit_code=exit_code, error=error, tb=tb)
+    except Exception:
+        pass
+    try:
+        EXIT_CODE_FILE.write_text(str(exit_code if exit_code is not None else 1), encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        write_live_state(force=True)
+    except Exception:
+        pass
+    try:
+        stop_telemetry_thread()
+    except Exception:
+        pass
+
+
+def _install_crash_protection() -> None:
+    """
+    Install process-wide crash protection:
+      - sys.excepthook for uncaught exceptions
+      - threading.excepthook for worker thread crashes (3.8+)
+      - atexit final flush
+      - SIGTERM / SIGINT handlers that dump state before exit
+    SIGKILL cannot be caught — therefore live state is written incrementally
+    throughout the run.
+    """
+    import atexit
+
+    def _atexit_flush():
+        try:
+            # If still RUNNING at process exit without explicit SUCCESS, mark FAILED
+            with _TELEMETRY_LOCK:
+                st = _SESSION_OUTCOME.get("status") or "RUNNING"
+            if st == "RUNNING":
+                mark_session_outcome("FAILED", exit_code=1, error="atexit: process ended while still RUNNING")
+            write_live_state(force=True)
+        except Exception:
+            pass
+
+    atexit.register(_atexit_flush)
+
+    def _excepthook(exc_type, exc, tb):
+        try:
+            import traceback as _tb
+            text = "".join(_tb.format_exception(exc_type, exc, tb))
+            mark_session_outcome(
+                "CRASH",
+                exit_code=1,
+                error=repr(exc),
+                tb=text,
+            )
+            _crash_safe_dump("CRASH", 1, error=repr(exc), tb=text)
+            try:
+                log.error("UNCAUGHT EXCEPTION — crash dump written\n%s", text)
+            except Exception:
+                pass
+        except Exception:
+            pass
+        # Chain to default
+        sys.__excepthook__(exc_type, exc, tb)
+
+    sys.excepthook = _excepthook
+
+    if hasattr(threading, "excepthook"):
+        def _thread_excepthook(args):
+            try:
+                import traceback as _tb
+                text = "".join(_tb.format_exception(args.exc_type, args.exc_value, args.exc_traceback))
+                mark_session_outcome(
+                    "CRASH",
+                    exit_code=1,
+                    error=f"thread={getattr(args, 'thread', None)}: {args.exc_value!r}",
+                    tb=text,
+                )
+                write_live_state(force=True)
+                try:
+                    log.error("WORKER THREAD CRASH: %s", args.exc_value)
+                except Exception:
+                    pass
+            except Exception:
+                pass
+        threading.excepthook = _thread_excepthook
+
+    def _signal_handler(signum, frame):
+        name = signal.Signals(signum).name if hasattr(signal, "Signals") else str(signum)
+        code = 130 if signum == signal.SIGINT else 143
+        status = "ABORTED"
+        try:
+            log.warning("Signal %s received — emergency telemetry dump", name)
+        except Exception:
+            pass
+        _crash_safe_dump(status, code, error=f"signal {name}")
+        # Restore default and re-raise for normal termination
+        signal.signal(signum, signal.SIG_DFL)
+        os.kill(os.getpid(), signum)
+
+    try:
+        signal.signal(signal.SIGTERM, _signal_handler)
+        signal.signal(signal.SIGINT, _signal_handler)
+    except Exception:
+        pass
+
+
+# Install as early as practical (after helpers that write_live_state needs exist,
+# actual install is deferred to after write_live_state is defined — see below).
+
 # ------------------------------------------------------------
 # SEVEN INDEPENDENT POOLS
 # These are each pool's base capacity.
@@ -113,6 +257,8 @@ _TELEMETRY_STOP = threading.Event()
 POOL_CONFIG = {
     "DOWNLOAD": 45,
     "PARSING": 45,
+    "EXACT_DEDUPLICATION": 50,
+    "STRICT_18_PLUS": 50,
     "ANALYSIS": 45,
     "HTTP_GET": 55,
     "HTTP_HEAD": 55,
@@ -122,7 +268,9 @@ POOL_CONFIG = {
 
 TOTAL_WORKER_BUDGET = sum(POOL_CONFIG.values())
 
-# Capacity planning constants (IMAGE_RECOVERY included)
+# Capacity planning:
+# base = sum of all pool bases (465 with new stages)
+# max  = base + reserve 100 = 565
 EXPECTED_V4_POOL_CONFIG = {
     "DOWNLOAD": 45,
     "PARSING": 45,
@@ -131,10 +279,17 @@ EXPECTED_V4_POOL_CONFIG = {
     "HTTP_HEAD": 55,
     "FFPROBE": 75,
 }
-TITAN_ADDITIONAL_POOL_CONFIG = {"IMAGE_RECOVERY": 45}
+TITAN_ADDITIONAL_POOL_CONFIG = {
+    "IMAGE_RECOVERY": 45,
+    "EXACT_DEDUPLICATION": 50,
+    "STRICT_18_PLUS": 50,
+}
 TITAN_ADDITIONAL_RESERVE_WORKERS = 100
-TITAN_EXPECTED_BASE_WORKERS = 365
-TITAN_EXPECTED_MAX_WORKERS = 465
+TITAN_EXPECTED_BASE_WORKERS = 465
+TITAN_EXPECTED_MAX_WORKERS = 565
+
+# Output for 18+ audit
+REMOVED_18_PLUS_FILE = OUTPUT_DIR / "REMOVED_18_PLUS.m3u"
 
 # ------------------------------------------------------------
 # DYNAMIC RESOURCE MANAGEMENT
@@ -347,12 +502,65 @@ def _atomic_write_json(path: Path, data: dict) -> None:
 
 
 def set_telemetry_stage(stage_number: int, stage_name: str, **extra) -> None:
-    """Update current stage visible to the external monitor."""
+    """
+    Update current stage visible to the external monitor.
+    Records millisecond-precision start; previous stage is closed with actual duration.
+    """
+    now_mono = time.monotonic()
+    now_utc = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
     with _TELEMETRY_LOCK:
+        stages = _TELEMETRY.setdefault("stages", {})
+        prev_num = _TELEMETRY.get("stage_number")
+        prev_name = _TELEMETRY.get("current_stage")
+        if prev_name and prev_num is not None and (prev_num, prev_name) != (stage_number, stage_name):
+            key = f"{prev_num}:{prev_name}"
+            entry = stages.setdefault(key, {
+                "number": prev_num,
+                "name": prev_name,
+            })
+            if "start_mono" in entry and "end_mono" not in entry:
+                entry["end_mono"] = now_mono
+                entry["end_utc"] = now_utc
+                entry["actual_seconds"] = round(now_mono - entry["start_mono"], 6)
+                entry["status"] = "COMPLETED"
+
+        key = f"{stage_number}:{stage_name}"
+        entry = stages.setdefault(key, {
+            "number": stage_number,
+            "name": stage_name,
+        })
+        if "start_mono" not in entry:
+            entry["start_mono"] = now_mono
+            entry["start_utc"] = now_utc
+            entry["status"] = "RUNNING"
+        entry.update(extra)
+
         _TELEMETRY["stage_number"] = stage_number
         _TELEMETRY["current_stage"] = stage_name
         if extra:
             _TELEMETRY["extra"].update(extra)
+
+
+def close_telemetry_stage(ops_done: int | None = None, **extra) -> None:
+    """Mark the current stage completed with optional operation count."""
+    now_mono = time.monotonic()
+    now_utc = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    with _TELEMETRY_LOCK:
+        num = _TELEMETRY.get("stage_number")
+        name = _TELEMETRY.get("current_stage")
+        if num is None or not name:
+            return
+        key = f"{num}:{name}"
+        stages = _TELEMETRY.setdefault("stages", {})
+        entry = stages.setdefault(key, {"number": num, "name": name})
+        if "start_mono" in entry and "end_mono" not in entry:
+            entry["end_mono"] = now_mono
+            entry["end_utc"] = now_utc
+            entry["actual_seconds"] = round(now_mono - entry["start_mono"], 6)
+        entry["status"] = "COMPLETED"
+        if ops_done is not None:
+            entry["operations"] = ops_done
+        entry.update(extra)
 
 
 def update_telemetry(**kwargs) -> None:
@@ -383,15 +591,33 @@ def write_live_state(force: bool = False) -> None:
                 reserve = {}
 
         with _TELEMETRY_LOCK:
+            stages_out = {}
+            for key, entry in (_TELEMETRY.get("stages") or {}).items():
+                item = dict(entry)
+                if item.get("status") == "RUNNING" and "start_mono" in item:
+                    item["elapsed_seconds"] = round(
+                        time.monotonic() - item["start_mono"], 6
+                    )
+                stages_out[key] = item
+            outcome = dict(_SESSION_OUTCOME)
             state = {
                 "utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                 "version": VERSION,
                 "pid": os.getpid(),
+                "run_id": RUN_ID,
+                "session_status": outcome.get("status", "RUNNING"),
+                "session_error": outcome.get("error"),
+                "session_traceback": outcome.get("traceback"),
+                "exit_code": outcome.get("exit_code"),
                 "current_stage": _TELEMETRY.get("current_stage", "UNKNOWN"),
                 "stage_number": _TELEMETRY.get("stage_number", 0),
                 "channels_total": _TELEMETRY.get("channels_total", 0),
                 "raw_records": _TELEMETRY.get("raw_records", 0),
+                "exact_duplicates_removed": _TELEMETRY.get("exact_duplicates_removed", 0),
+                "adult_18_plus_removed": _TELEMETRY.get("adult_18_plus_removed", 0),
+                "records_retained": _TELEMETRY.get("records_retained", 0),
                 "extra": dict(_TELEMETRY.get("extra") or {}),
+                "stages": stages_out,
                 "pools": pools,
                 "reserve": reserve,
                 "running": POOL_MANAGER is not None and getattr(POOL_MANAGER, "running", False),
@@ -1270,11 +1496,25 @@ https://stream.test/demo.m3u8
     assert soft_score >= 45
     assert any("timezone" in r for r in soft_reasons)
 
-    cfg = extend_pool_config(EXPECTED_V4_POOL_CONFIG)
-    snapshot = capacity_snapshot(cfg)
-    assert snapshot["base_workers"] == TITAN_EXPECTED_BASE_WORKERS
-    assert snapshot["maximum_workers"] == TITAN_EXPECTED_MAX_WORKERS
+    # Base now includes EXACT_DEDUPLICATION + STRICT_18_PLUS + IMAGE_RECOVERY
+    snapshot = capacity_snapshot(POOL_CONFIG)
+    assert snapshot["base_workers"] == TITAN_EXPECTED_BASE_WORKERS, snapshot
+    assert snapshot["maximum_workers"] == TITAN_EXPECTED_MAX_WORKERS, snapshot
     assert reserve_spawn_target(20, 5, 0) > 0
+    # Exact dedup: only identical EXTINF+URL pairs collapse
+    sample_chs = [
+        {"extinf": '#EXTINF:-1 group-title="Кино",Channel HD', "url": "https://example.com/live/123.m3u8", "original_url": "https://example.com/live/123.m3u8"},
+        {"extinf": '#EXTINF:-1 group-title="Кино",Channel HD', "url": "https://example.com/live/123.m3u8", "original_url": "https://example.com/live/123.m3u8"},
+        {"extinf": '#EXTINF:-1 group-title="Фильмы",Channel HD', "url": "https://example.com/live/123.m3u8", "original_url": "https://example.com/live/123.m3u8"},
+        {"extinf": '#EXTINF:-1,X', "url": "https://example.com/a", "original_url": "https://example.com/a"},
+        {"extinf": '#EXTINF:-1,X', "url": "https://example.com/a?token=1", "original_url": "https://example.com/a?token=1"},
+    ]
+    retained, rem = exact_deduplicate_channels(sample_chs)
+    assert rem == 1 and len(retained) == 4, (rem, len(retained))
+    adult = {"extinf": '#EXTINF:-1 group-title="XXX",Adult 18+', "name": "Adult 18+", "url": "https://x/a"}
+    normal = {"extinf": '#EXTINF:-1 group-title="Кино",Movie', "name": "Movie", "url": "https://x/b"}
+    assert is_confirmed_18_plus(adult) is True
+    assert is_confirmed_18_plus(normal) is False
 
     # regression_suite is defined later in the module; resolve at call time.
     extra = regression_suite()
@@ -2521,57 +2761,175 @@ def parse_all_sources(downloaded):
 # COLLECT / DEDUPLICATE / REWRITE
 # ============================================================
 
-def collect_channels(parsed):
+# ============================================================
+# STRICT EXACT DEDUPLICATION (EXTINF + URL character-exact)
+# ============================================================
 
+def exact_dedup_key(extinf: str, url: str) -> tuple[str, str]:
+    """
+    Duplicate ONLY when both strings match character-for-character.
+    No lowercasing, no query stripping, no whitespace normalization.
+    """
+    return (extinf if extinf is not None else "", url if url is not None else "")
+
+
+def exact_deduplicate_channels(channels: list) -> tuple[list, int]:
+    """
+    Remove records only when #EXTINF and URL are both exact duplicates.
+    Preserves first occurrence order. Metadata lines stay on the retained record.
+    Returns (retained, duplicates_removed).
+    """
+    seen: set[tuple[str, str]] = set()
+    retained = []
+    removed = 0
+
+    for channel in channels:
+        extinf = channel.get("extinf") or ""
+        # Prefer original_url if present; fall back to url (pre-rewrite form for key)
+        url = channel.get("original_url") or channel.get("url") or ""
+        key = exact_dedup_key(extinf, url)
+        if key in seen:
+            removed += 1
+            continue
+        seen.add(key)
+        retained.append(channel)
+
+    return retained, removed
+
+
+# ============================================================
+# STRICT 18+ CATEGORY FILTER
+# ============================================================
+
+# Only unambiguous adult markers. Ambiguous words (film, romance, etc.) are ignored.
+_ADULT_MARKERS = re.compile(
+    r"(?:"
+    r"\b18\s*\+\b|"
+    r"\bxxx\b|"
+    r"\badult\b|"
+    r"\berotic\b|"
+    r"\bporn(?:o|ography)?\b|"
+    r"\bsex\s*18\b|"
+    r"\bдля\s*взрослых\b|"
+    r"\bэротик\w*\b|"
+    r"\bпорно\w*\b|"
+    r"\bxxx\s*adult\b"
+    r")",
+    re.IGNORECASE,
+)
+
+# group-title / category tokens that alone confirm 18+
+_ADULT_GROUP_EXACT = {
+    "18+", "18 +", "xxx", "adult", "adults", "erotic", "erotica",
+    "porn", "porno", "pornography", "для взрослых", "эротика", "порно",
+}
+
+
+def is_confirmed_18_plus(channel: dict) -> bool:
+    """
+    True only when adult category is explicitly confirmed.
+    Checks group-title, channel name, and full EXTINF for unambiguous markers.
+    Does NOT remove ordinary movies/series based on vague words.
+    """
+    extinf = channel.get("extinf") or ""
+    name = channel.get("name") or ""
+
+    # Extract group-title if present
+    group = ""
+    m = re.search(r'group-title\s*=\s*"([^"]*)"', extinf, re.IGNORECASE)
+    if m:
+        group = m.group(1).strip()
+    else:
+        m = re.search(r"group-title\s*=\s*'([^']*)'", extinf, re.IGNORECASE)
+        if m:
+            group = m.group(1).strip()
+
+    group_norm = re.sub(r"\s+", " ", group).strip().casefold()
+    if group_norm in {g.casefold() for g in _ADULT_GROUP_EXACT}:
+        return True
+
+    # Marker in group-title
+    if group and _ADULT_MARKERS.search(group):
+        return True
+
+    # Marker in channel display name
+    if name and _ADULT_MARKERS.search(name):
+        return True
+
+    # Marker in full EXTINF (covers tvg-name etc. only when explicit)
+    if extinf and _ADULT_MARKERS.search(extinf):
+        return True
+
+    return False
+
+
+def strict_18_plus_filter(channels: list) -> tuple[list, list]:
+    """
+    Split into (kept, removed_18_plus).
+    Only confirmed 18+ records are removed.
+    """
+    kept = []
+    removed = []
+    for ch in channels:
+        if is_confirmed_18_plus(ch):
+            removed.append(ch)
+        else:
+            kept.append(ch)
+    return kept, removed
+
+
+def write_removed_18_plus(path: Path, channels: list) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = ["#EXTM3U", f"# TITAN REMOVED 18+ AUDIT — {VERSION}"]
+    for ch in channels:
+        if ch.get("extinf"):
+            lines.append(ch["extinf"])
+        for meta in ch.get("metadata") or []:
+            lines.append(meta)
+        lines.append(ch.get("original_url") or ch.get("url") or "")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def collect_channels(parsed):
+    """
+    Collect channels with forced host rewrite.
+    Deduplication is NOT applied here — EXACT_DEDUPLICATION stage does that.
+    """
     channels = []
-    seen = set()
     source_stats = []
 
     for source in parsed:
 
         source_stats.append({
-
             "index": source.get("index"),
             "source": source.get("source"),
             "status": source.get("status"),
             "channels": source.get("parsed_count", 0),
             "error": source.get("error", ""),
-
         })
 
         for channel in source.get("channels", []):
 
             original_url = channel["url"].strip()
-
-            effective_url, rewritten = rewrite_url(
-                original_url
-            )
-
-            key = effective_url.lower()
-
-            if key in seen:
-                continue
-
-            seen.add(key)
+            effective_url, rewritten = rewrite_url(original_url)
 
             item = dict(channel)
-
             item["original_url"] = original_url
             item["url"] = effective_url
             item["url_rewritten"] = rewritten
-
             item["source_index"] = source.get("index")
             item["source_url"] = source.get("source")
-
             item["rewrite_note"] = (
-                "FORCED_HOST_REWRITE"
-                if rewritten else ""
+                "FORCED_HOST_REWRITE" if rewritten else ""
             )
+            # Preserve exact EXTINF for strict dedup key
+            if "extinf" not in item or not item["extinf"]:
+                item["extinf"] = channel.get("extinf") or ""
 
             channels.append(item)
 
             if rewritten:
-
                 log.info(
                     "[FORCED REWRITE] %s -> %s",
                     original_url,
@@ -2579,6 +2937,61 @@ def collect_channels(parsed):
                 )
 
     return channels, source_stats
+
+
+def run_exact_deduplication_stage(channels: list) -> tuple[list, int]:
+    """STAGE: EXACT DEDUPLICATION — character-exact EXTINF + URL only."""
+    log.info("STAGE: EXACT DEDUPLICATION")
+    # Use pool to process in batches for telemetry / capacity accounting
+    if POOL_MANAGER is not None and "EXACT_DEDUPLICATION" in POOL_CONFIG:
+        # Single logical task on the dedicated pool so capacity is observed
+        future = POOL_MANAGER.submit(
+            "EXACT_DEDUPLICATION",
+            exact_deduplicate_channels,
+            channels,
+        )
+        retained, removed = future.result()
+    else:
+        retained, removed = exact_deduplicate_channels(channels)
+
+    log.info(
+        "EXACT DEDUPLICATION: raw=%d removed=%d retained=%d",
+        len(channels),
+        removed,
+        len(retained),
+    )
+    return retained, removed
+
+
+def run_strict_18_plus_stage(channels: list) -> tuple[list, int]:
+    """STAGE: STRICT 18+ CLEANUP — only confirmed adult category."""
+    log.info("STAGE: STRICT 18+ CLEANUP")
+
+    def _filter(batch):
+        return strict_18_plus_filter(batch)
+
+    if POOL_MANAGER is not None and "STRICT_18_PLUS" in POOL_CONFIG:
+        future = POOL_MANAGER.submit(
+            "STRICT_18_PLUS",
+            _filter,
+            channels,
+        )
+        kept, removed_list = future.result()
+    else:
+        kept, removed_list = strict_18_plus_filter(channels)
+
+    if removed_list:
+        write_removed_18_plus(REMOVED_18_PLUS_FILE, removed_list)
+        log.info(
+            "STRICT 18+ CLEANUP: removed=%d retained=%d audit=%s",
+            len(removed_list),
+            len(kept),
+            REMOVED_18_PLUS_FILE,
+        )
+    else:
+        log.info("STRICT 18+ CLEANUP: removed=0 retained=%d", len(kept))
+
+    return kept, len(removed_list)
 
 
 # ============================================================
@@ -4440,9 +4853,12 @@ def main():
     started = time.time()
     exit_code = 0
 
-    # Publish PID immediately so the independent monitor can attach.
+    # Publish PID + run_id so the independent monitor can attach safely.
     try:
-        PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
+        PID_FILE.write_text(
+            f"{os.getpid()}\nrun_id={RUN_ID}\n",
+            encoding="utf-8",
+        )
     except OSError:
         pass
 
@@ -4494,6 +4910,7 @@ def main():
         set_telemetry_stage(1, "DOWNLOAD")
         write_live_state()
         downloaded = download_all_sources()
+        close_telemetry_stage(ops_done=len(downloaded))
 
         # ----------------------------------------------------
         # RAW M3U INDEX (before legacy deduplication)
@@ -4523,17 +4940,17 @@ def main():
         parsed = parse_all_sources(
             downloaded
         )
+        close_telemetry_stage(ops_done=len(parsed))
 
         # ----------------------------------------------------
-        # COLLECT / REWRITE / DEDUPLICATE
+        # COLLECT / REWRITE (no URL-only dedup)
         # ----------------------------------------------------
 
         channels, source_stats = collect_channels(
             parsed
         )
-
         log.info(
-            "Unique channels after deduplication: %d",
+            "Channels collected (pre exact-dedup): %d",
             len(channels),
         )
         update_telemetry(channels_total=len(channels))
@@ -4543,52 +4960,102 @@ def main():
             raise RuntimeError("No channels collected from sources")
 
         # ----------------------------------------------------
-        # STAGE 3: ANALYSIS
+        # STAGE 3: EXACT DEDUPLICATION (EXTINF + URL exact)
         # ----------------------------------------------------
 
-        set_telemetry_stage(3, "ANALYSIS")
+        set_telemetry_stage(3, "EXACT_DEDUPLICATION", operations_planned=len(channels))
+        write_live_state()
+        channels, exact_removed = run_exact_deduplication_stage(channels)
+        update_telemetry(
+            exact_duplicates_removed=exact_removed,
+            records_retained=len(channels),
+            channels_total=len(channels),
+        )
+        close_telemetry_stage(ops_done=len(channels), duplicates_removed=exact_removed)
+        write_live_state()
+
+        log.info(
+            "RAW RECORDS: %s | EXACT DUPLICATES REMOVED: %d | UNIQUE RECORDS RETAINED: %d",
+            _TELEMETRY.get("raw_records", "n/a"),
+            exact_removed,
+            len(channels),
+        )
+
+        # ----------------------------------------------------
+        # STAGE 4: STRICT 18+ CLEANUP
+        # ----------------------------------------------------
+
+        set_telemetry_stage(4, "STRICT_18_PLUS_CLEANUP", operations_planned=len(channels))
+        write_live_state()
+        channels, adult_removed = run_strict_18_plus_stage(channels)
+        update_telemetry(
+            adult_18_plus_removed=adult_removed,
+            records_retained=len(channels),
+            channels_total=len(channels),
+        )
+        close_telemetry_stage(ops_done=len(channels), adult_removed=adult_removed)
+        write_live_state()
+
+        log.info(
+            "18+ RECORDS REMOVED: %d | RECORDS RETAINED: %d",
+            adult_removed,
+            len(channels),
+        )
+
+        if not channels:
+            raise RuntimeError("No channels remaining after exact dedup / 18+ filter")
+
+        # ----------------------------------------------------
+        # STAGE 5: ANALYSIS
+        # ----------------------------------------------------
+
+        set_telemetry_stage(5, "ANALYSIS")
         write_live_state()
         analyzed = analyze_all(
             channels
         )
+        close_telemetry_stage(ops_done=len(analyzed))
 
         # ----------------------------------------------------
-        # STAGE 4: HTTP HEAD
+        # STAGE 6: HTTP HEAD
         # ----------------------------------------------------
 
-        set_telemetry_stage(4, "HTTP_HEAD")
+        set_telemetry_stage(6, "HTTP_HEAD")
         write_live_state()
         head_results = run_head_stage(
             analyzed
         )
+        close_telemetry_stage(ops_done=len(analyzed))
 
         # ----------------------------------------------------
-        # STAGE 5: HTTP GET
+        # STAGE 7: HTTP GET
         # ----------------------------------------------------
 
-        set_telemetry_stage(5, "HTTP_GET")
+        set_telemetry_stage(7, "HTTP_GET")
         write_live_state()
         get_results = run_get_stage(
             analyzed
         )
+        close_telemetry_stage(ops_done=len(analyzed))
 
         # ----------------------------------------------------
-        # STAGE 6: FFPROBE
+        # STAGE 8: FFPROBE
         # ----------------------------------------------------
 
-        set_telemetry_stage(6, "FFPROBE")
+        set_telemetry_stage(8, "FFPROBE")
         write_live_state()
         ffprobe_results = run_ffprobe_stage(
             analyzed,
             get_results,
             ffprobe_path,
         )
+        close_telemetry_stage(ops_done=len(analyzed))
 
         # ----------------------------------------------------
-        # STAGE 7: PLAYBACK TEST
+        # STAGE 9: PLAYBACK TEST
         # ----------------------------------------------------
 
-        set_telemetry_stage(7, "PLAYBACK_TEST")
+        set_telemetry_stage(9, "PLAYBACK_TEST")
         write_live_state()
         if PLAYBACK_TEST_ENABLED:
 
@@ -4608,12 +5075,13 @@ def main():
                 }
                 for item in analyzed
             }
+        close_telemetry_stage(ops_done=len(analyzed))
 
         # ----------------------------------------------------
-        # STAGE 8: STABILITY
+        # STAGE 10: STABILITY
         # ----------------------------------------------------
 
-        set_telemetry_stage(8, "STABILITY_CHECK")
+        set_telemetry_stage(10, "STABILITY_CHECK")
         write_live_state()
         stability_results = run_stability_stage(
             analyzed,
@@ -4621,6 +5089,7 @@ def main():
             ffprobe_path,
             ffmpeg_path,
         )
+        close_telemetry_stage(ops_done=len(analyzed))
 
         # ----------------------------------------------------
         # MERGE
@@ -5000,10 +5469,21 @@ def main():
 
         log.info("ALL STAGES FINISHED")
         set_telemetry_stage(10, "FINISHED")
-        write_live_state()
+        mark_session_outcome("SUCCESS", exit_code=0)
+        write_live_state(force=True)
 
-    except Exception:
+    except Exception as exc:
         exit_code = 1
+        mark_session_outcome(
+            "CRASH",
+            exit_code=1,
+            error=repr(exc),
+            tb=traceback_mod.format_exc(),
+        )
+        try:
+            write_live_state(force=True)
+        except Exception:
+            pass
         raise
 
     finally:
@@ -5030,6 +5510,13 @@ def main():
             pass
 
 
+# Install crash protection once write_live_state / mark_session_outcome exist
+try:
+    _install_crash_protection()
+except Exception:
+    pass
+
+
 # ============================================================
 # ENTRY POINT
 # ============================================================
@@ -5039,26 +5526,31 @@ if __name__ == "__main__":
     try:
 
         main()
+        mark_session_outcome("SUCCESS", exit_code=0)
+        write_live_state(force=True)
         sys.exit(0)
 
     except KeyboardInterrupt:
 
         log.warning("Interrupted by user")
         try:
-            EXIT_CODE_FILE.write_text("130", encoding="utf-8")
             set_telemetry_stage(-1, "INTERRUPTED")
-            write_live_state(force=True)
+            _crash_safe_dump("ABORTED", 130, error="KeyboardInterrupt")
         except Exception:
             pass
         sys.exit(130)
 
-    except Exception:
+    except Exception as exc:
 
         log.exception("FATAL ERROR")
         try:
-            EXIT_CODE_FILE.write_text("1", encoding="utf-8")
             set_telemetry_stage(-1, "FATAL_ERROR")
-            write_live_state(force=True)
+            _crash_safe_dump(
+                "CRASH",
+                1,
+                error=repr(exc),
+                tb=traceback_mod.format_exc(),
+            )
         except Exception:
             pass
         sys.exit(1)
