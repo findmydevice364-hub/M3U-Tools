@@ -17,7 +17,7 @@ jobs:
     steps:
 
       # ==================================================
-      # ACTION 1 — TITAN LOGGER
+      # 1. CHECKOUT
       # ==================================================
 
       - name: Checkout repository
@@ -33,9 +33,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      - name: "ACTION 1 — START TITAN LOGGER"
+      # ==================================================
+      # 2. START INDEPENDENT TITAN LOGGER
+      # ==================================================
+
+      - name: START TITAN LOGGER
+        id: logger
         run: |
           mkdir -p TITAN VALIDATOR/results
+
+          rm -f VALIDATOR/titan.pid
+          rm -f VALIDATOR/titan.exit
+          rm -f VALIDATOR/validator.exit
 
           nohup python -u TITAN_for_TITAN.py \
             --pid-file VALIDATOR/titan.pid \
@@ -48,56 +57,126 @@ jobs:
             --exit-grace 3 \
             > TITAN/LOGGER_CONSOLE.log 2>&1 < /dev/null &
 
-          echo $! > TITAN/LOGGER_PID
+          LOGGER_PID=$!
+          echo "$LOGGER_PID" > TITAN/LOGGER_PID
 
-          echo "TITAN LOGGER STARTED"
+          echo "LOGGER PID: $LOGGER_PID"
+
+          READY=0
 
           for i in $(seq 1 30); do
-            if grep -q "MONITOR_READY" TITAN/TITAN_TELEMETRY.log 2>/dev/null; then
-              echo "LOGGER READY — WAITING FOR VALIDATOR"
+
+            if ! kill -0 "$LOGGER_PID" 2>/dev/null; then
+              echo "ERROR: LOGGER PROCESS DIED"
+              cat TITAN/LOGGER_CONSOLE.log || true
+              exit 1
+            fi
+
+            if grep -q "MONITOR_READY" TITAN/LOGGER_CONSOLE.log 2>/dev/null || \
+               grep -q "MONITOR_READY" TITAN/TITAN_TELEMETRY.log 2>/dev/null; then
+              READY=1
               break
             fi
+
             sleep 1
           done
 
-      # ==================================================
-      # ACTION 2 — MAIN VALIDATOR
-      # ==================================================
-
-      - name: "ACTION 2 — RUN VALIDATOR TITAN"
-        working-directory: VALIDATOR
-        run: |
-          python ../VALIDATOR_TITAN.py
-
-      # ==================================================
-      # WAIT FOR LOGGER FINALIZATION
-      # ==================================================
-
-      - name: "TITAN LOGGER — FINALIZE"
-        if: always()
-        run: |
-          echo "Waiting for TITAN telemetry finalization..."
-
-          for i in $(seq 1 30); do
-            if ! kill -0 "$(cat TITAN/LOGGER_PID)" 2>/dev/null; then
-              break
-            fi
-            sleep 1
-          done
-
-          if [ -f TITAN/LOGGER_PID ]; then
-            if kill -0 "$(cat TITAN/LOGGER_PID)" 2>/dev/null; then
-              kill -TERM "$(cat TITAN/LOGGER_PID)" || true
-            fi
+          if [ "$READY" -ne 1 ]; then
+            echo "ERROR: LOGGER DID NOT BECOME READY"
+            cat TITAN/LOGGER_CONSOLE.log || true
+            exit 1
           fi
 
-          echo "TITAN LOGGER FINISHED"
+          echo "MONITOR READY — VALIDATOR MAY START"
 
       # ==================================================
-      # SEPARATE RESULT DIRECTORIES
+      # 3. MAIN VALIDATOR
       # ==================================================
 
-      - name: "UPLOAD TITAN TELEMETRY"
+      - name: RUN TITAN VALIDATOR
+        id: validator
+        working-directory: VALIDATOR
+        run: |
+          set +e
+
+          echo "STARTING TITAN VALIDATOR"
+
+          python ../VALIDATOR_TITAN.py
+
+          VALIDATOR_EXIT=$?
+
+          echo "$VALIDATOR_EXIT" > validator.exit
+
+          echo "VALIDATOR EXIT CODE: $VALIDATOR_EXIT"
+
+          # Do not terminate the workflow here.
+          # Logger must finalize the session first.
+
+          exit 0
+
+      # ==================================================
+      # 4. LOGGER NATURAL FINALIZATION
+      # ==================================================
+
+      - name: WAIT FOR LOGGER FINALIZATION
+        if: always()
+        run: |
+          echo "WAITING FOR LOGGER TO FINALIZE SESSION"
+
+          LOGGER_PID=""
+
+          if [ -f TITAN/LOGGER_PID ]; then
+            LOGGER_PID=$(cat TITAN/LOGGER_PID)
+          fi
+
+          if [ -n "$LOGGER_PID" ]; then
+
+            # Give logger time to detect validator exit,
+            # collect final live-state and write reports.
+
+            for i in $(seq 1 60); do
+              if ! kill -0 "$LOGGER_PID" 2>/dev/null; then
+                echo "LOGGER FINISHED NATURALLY"
+                break
+              fi
+
+              sleep 1
+            done
+
+            # Emergency shutdown only if logger is still alive.
+
+            if kill -0 "$LOGGER_PID" 2>/dev/null; then
+              echo "WARNING: LOGGER DID NOT FINISH IN TIME"
+              echo "REQUESTING LOGGER FINALIZATION VIA SIGTERM"
+
+              kill -TERM "$LOGGER_PID" 2>/dev/null || true
+
+              for i in $(seq 1 15); do
+                if ! kill -0 "$LOGGER_PID" 2>/dev/null; then
+                  break
+                fi
+
+                sleep 1
+              done
+            fi
+
+            # Last-resort protection against a stuck logger.
+
+            if kill -0 "$LOGGER_PID" 2>/dev/null; then
+              echo "LOGGER STUCK — LAST RESORT SIGKILL"
+              kill -KILL "$LOGGER_PID" 2>/dev/null || true
+            fi
+
+            wait "$LOGGER_PID" 2>/dev/null || true
+          fi
+
+          echo "LOGGER FINALIZATION STEP COMPLETED"
+
+      # ==================================================
+      # 5. UPLOAD TELEMETRY
+      # ==================================================
+
+      - name: UPLOAD TITAN TELEMETRY
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -106,7 +185,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: "UPLOAD VALIDATOR RESULTS"
+      # ==================================================
+      # 6. UPLOAD VALIDATOR RESULTS
+      # ==================================================
+
+      - name: UPLOAD VALIDATOR RESULTS
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -114,3 +197,37 @@ jobs:
           path: VALIDATOR/results/
           if-no-files-found: warn
           retention-days: 30
+
+      # ==================================================
+      # 7. RESTORE VALIDATOR EXIT STATUS
+      # ==================================================
+
+      - name: FINAL SESSION STATUS
+        if: always()
+        run: |
+          echo "======================================"
+          echo "TITAN FINAL SESSION REPORT"
+          echo "======================================"
+
+          if [ -f VALIDATOR/validator.exit ]; then
+            VALIDATOR_EXIT=$(cat VALIDATOR/validator.exit)
+          else
+            VALIDATOR_EXIT=1
+          fi
+
+          echo "VALIDATOR EXIT CODE: $VALIDATOR_EXIT"
+
+          if [ -f VALIDATOR/titan.exit ]; then
+            echo "LOGGER EXIT CODE:"
+            cat VALIDATOR/titan.exit
+          else
+            echo "LOGGER EXIT CODE: NOT AVAILABLE"
+          fi
+
+          if [ "$VALIDATOR_EXIT" -eq 0 ]; then
+            echo "SESSION: VALIDATOR EXITED SUCCESSFULLY"
+          else
+            echo "SESSION: VALIDATOR FAILED OR WAS INTERRUPTED"
+          fi
+
+          exit "$VALIDATOR_EXIT"
