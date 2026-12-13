@@ -4,7 +4,7 @@
 
 """
 TITAN_for_TITAN.py
-Version 1.2 FULL
+Version 1.3 FULL
 
 Independent telemetry monitor for M3U MULTI-SOURCE VALIDATOR TITAN.
 
@@ -26,13 +26,25 @@ Monitoring (direct):
     - TITAN_LIVE_STATE.json written by the main TITAN process
       (current stage, pool queues/active/borrowed, reserve, progress)
     - Main TITAN PID + child process tree via /proc
-    - CPU usage, RAM RSS, thread counts
+    - CPU usage, TREE_RSS_SUM, thread counts
     - FFprobe / FFmpeg process counts
     - Main TITAN log (read-only) for stages, RESERVE SPAWN, recovery
     - SIGTERM / SIGINT
     - Periodic durable snapshots
+    - Run identity (PID + start_ticks + cmdline + optional run_id)
+    - LIVE_STATE staleness detection
 
 The monitor never controls the main TITAN process.
+
+v1.3 fixes:
+    - exit_grace works after process disappearance (no premature PID reset)
+    - PID identity: start_ticks + cmdline, not only /proc/PID existence
+    - Stage deduplication across log + live-state sources
+    - Correct /proc/stat total (exclude guest/guest_nice double-count)
+    - TREE_RSS_SUM_BYTES naming
+    - No unbounded in-memory event list
+    - Batched fsync for non-critical events
+    - LIVE_STATE age / STALE status
 """
 
 from __future__ import annotations
@@ -49,7 +61,44 @@ import traceback
 from pathlib import Path
 
 
-VERSION = "1.2.0"
+VERSION = "1.4.0"
+
+# Session outcome labels (aligned with validator)
+SESSION_SUCCESS = "SUCCESS"
+SESSION_FAILED = "FAILED"
+SESSION_CRASH = "CRASH"
+SESSION_ABORTED = "ABORTED"
+SESSION_TIMEOUT = "TIMEOUT"
+SESSION_RUNNING = "RUNNING"
+
+# Events that force immediate durable flush
+CRITICAL_EVENTS = frozenset({
+    "MONITOR_START",
+    "MONITOR_READY",
+    "MONITOR_FINALIZATION_START",
+    "MONITOR_FINALIZED",
+    "MONITOR_EXCEPTION",
+    "MAIN_PID_ATTACHED",
+    "MAIN_PID_LOST",
+    "MAIN_PROCESS_DISAPPEARED",
+    "TITAN_DETECTED",
+    "WAITING_FOR_TITAN",
+    "ALL_STAGES_FINISHED",
+    "LIVE_STATE_STALE",
+    "VALIDATOR_CRASH",
+    "VALIDATOR_FAILED",
+    "VALIDATOR_ABORTED",
+    "SESSION_OUTCOME",
+})
+
+# Heuristic: cmdline of main TITAN should match one of these tokens
+TITAN_CMDLINE_HINTS = (
+    "titan.py",
+    "m3u",
+    "M3U_TITAN",
+    "MULTI-SOURCE",
+    "validator",
+)
 
 
 # ============================================================
@@ -86,6 +135,17 @@ def format_duration(seconds):
         f"{hours:02d}:{minutes:02d}:"
         f"{seconds:02d}.{ms:03d}"
     )
+
+
+def format_hms_ms(seconds):
+    """Display duration as '_ _ ч. _ _ м. _ _ с. _ _ _ мс.'"""
+    if seconds is None:
+        return "__ ч. __ м. __ с. ___ мс."
+    ms_total = max(0, int(round(float(seconds) * 1000)))
+    hours, rem = divmod(ms_total, 3_600_000)
+    minutes, rem = divmod(rem, 60_000)
+    secs, ms = divmod(rem, 1000)
+    return f"{hours:02d} ч. {minutes:02d} м. {secs:02d} с. {ms:03d} мс."
 
 
 def safe_write(path, content):
@@ -197,22 +257,28 @@ class ProcReader:
         return result
 
     def read_system_cpu(self):
+        """
+        Parse first line of /proc/stat.
 
+        Fields after 'cpu':
+          user nice system idle iowait irq softirq steal guest guest_nice
+        guest / guest_nice are already accounted inside user/nice on Linux;
+        including them again would inflate the denominator.
+        """
         try:
             line = Path("/proc/stat").read_text(
                 encoding="utf-8"
             ).splitlines()[0]
 
             fields = line.split()
-
-            values = [int(x) for x in fields[1:]]
+            # Skip the "cpu" label; take at most the first 8 counters
+            # (user .. steal). Do NOT sum guest / guest_nice.
+            values = [int(x) for x in fields[1:9]]
 
             total = sum(values)
-
             idle = values[3]
-
             if len(values) > 4:
-                idle += values[4]
+                idle += values[4]  # iowait
 
             return {
                 "total": total,
@@ -221,6 +287,42 @@ class ProcReader:
 
         except (OSError, ValueError, IndexError):
             return None
+
+    @staticmethod
+    def read_cmdline(pid):
+        path = Path("/proc") / str(pid) / "cmdline"
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            return ""
+        return raw.replace(b"\x00", b" ").decode("utf-8", errors="replace").strip()
+
+    def process_identity(self, pid):
+        """
+        Stable identity for a running process:
+        pid + start_ticks + short cmdline fragment.
+        Protects against PID reuse.
+        """
+        record = self.read_stat(pid)
+        if not record:
+            return None
+        cmdline = self.read_cmdline(pid)
+        return {
+            "pid": int(pid),
+            "start_ticks": record.get("start_ticks"),
+            "name": record.get("name"),
+            "cmdline": cmdline[:500],
+            "ppid": record.get("ppid"),
+        }
+
+    def looks_like_titan(self, identity) -> bool:
+        if not identity:
+            return False
+        blob = " ".join([
+            str(identity.get("name") or ""),
+            str(identity.get("cmdline") or ""),
+        ]).lower()
+        return any(hint.lower() in blob for hint in TITAN_CMDLINE_HINTS)
 
     def process_tree(self, root_pid):
 
@@ -287,7 +389,8 @@ class ProcReader:
                 "child_count": 0,
                 "thread_count": 0,
                 "cpu_percent_host": None,
-                "rss_bytes": None,
+                # Sum of VmRSS across the tree; may double-count shared pages.
+                "tree_rss_sum_bytes": None,
                 "ffprobe_count": 0,
                 "ffmpeg_count": 0,
                 "processes": []
@@ -324,7 +427,7 @@ class ProcReader:
                         3
                     )
 
-        rss = 0
+        tree_rss_sum = 0
         threads = 0
         ffprobe = 0
         ffmpeg = 0
@@ -335,7 +438,7 @@ class ProcReader:
 
             status = self.read_status(item["pid"])
 
-            rss += status.get("rss_bytes", 0)
+            tree_rss_sum += status.get("rss_bytes", 0)
 
             threads += status.get(
                 "threads",
@@ -368,7 +471,8 @@ class ProcReader:
             "child_count": max(0, len(tree) - 1),
             "thread_count": threads,
             "cpu_percent_host": cpu_percent,
-            "rss_bytes": rss,
+            # Intentionally named: sum of per-process VmRSS, not unique phys mem.
+            "tree_rss_sum_bytes": tree_rss_sum,
             "ffprobe_count": ffprobe,
             "ffmpeg_count": ffmpeg,
             "cpu_ticks": cpu_ticks,
@@ -456,6 +560,12 @@ class TitanMonitor:
             self.output / "TITAN_LAST_STATE.json"
         )
 
+        # Full session telemetry (TXT + JSON only, as specified)
+        self.session_dir = self.output / "TITAN"
+        self.session_dir.mkdir(parents=True, exist_ok=True)
+        self.session_txt_path = self.session_dir / "TITAN_FULL_SESSION.txt"
+        self.session_json_path = self.session_dir / "TITAN_FULL_SESSION.json"
+
         self.pid_file = (
             Path(args.pid_file)
             if args.pid_file else None
@@ -494,20 +604,29 @@ class TitanMonitor:
 
         self.works = []
         self.current_work = None
-
-        self.events = []
+        # Dedup key set: (stage_number, stage_name) already registered
+        self._registered_stages = set()
 
         self.stop_requested = False
         self.received_signal = None
+        self.session_outcome = SESSION_RUNNING
+        self.session_outcome_reason = None
+        self._finalized = False
 
         self.main_seen = False
         self.main_missing_since = None
         self.main_process_status = "UNKNOWN"
 
+        # Run identity locked at attach time
+        self.main_identity = None   # {pid, start_ticks, cmdline, name, run_id}
+        self.run_id = None
+
         self.last_snapshot = {}
         self.last_completed_tasks = "UNKNOWN"
         self.last_live_state = {}
-        self.last_live_state_mtime = None
+        self.last_live_state_mtime_ns = None
+        self.last_live_state_read_mono = None
+        self.live_state_status = "NONE"  # NONE | FRESH | STALE | ERROR
 
         self.raw_records = "UNKNOWN"
         self.channels_total = "UNKNOWN"
@@ -515,6 +634,8 @@ class TitanMonitor:
 
         self.last_telemetry_time = 0
         self.last_report_time = 0
+        self.last_fsync_mono = 0.0
+        self.fsync_interval = 2.0  # batch ordinary events
 
         self.event_file = open(
             self.telemetry_path,
@@ -532,20 +653,26 @@ class TitanMonitor:
                 "live_state_path": str(self.live_state_path),
                 "python": sys.version.split()[0],
                 "proc_available": Path("/proc").exists()
-            }
+            },
+            critical=True,
         )
 
     # --------------------------------------------------------
     # EVENT WRITER
     # --------------------------------------------------------
 
-    def event(self, name, data=None):
-
+    def event(self, name, data=None, critical: bool = False):
+        """
+        Append one JSONL event. Critical events force fsync immediately;
+        ordinary events are flushed to userspace and fsynced in batches.
+        No in-memory event list — durable journal is the source of truth.
+        """
         record = {
             "utc": utc_stamp(),
             "local": local_stamp(),
             "event": name,
             "main_pid": self.main_pid,
+            "run_id": self.run_id,
             "data": data or {}
         }
 
@@ -558,111 +685,238 @@ class TitanMonitor:
         self.event_file.write(line + "\n")
         self.event_file.flush()
 
-        try:
-            os.fsync(self.event_file.fileno())
-        except OSError:
-            pass
-
-        self.events.append(record)
+        force = critical or (name in CRITICAL_EVENTS)
+        now = time.monotonic()
+        if force or (now - self.last_fsync_mono) >= self.fsync_interval:
+            try:
+                os.fsync(self.event_file.fileno())
+            except OSError:
+                pass
+            self.last_fsync_mono = now
 
     # --------------------------------------------------------
     # PID ATTACHMENT (monitor may start BEFORE main TITAN)
     # --------------------------------------------------------
 
-    def _try_set_pid(self, pid, source: str) -> bool:
+    def _identity_matches_locked(self, identity) -> bool:
+        """True if identity is the same process we already attached to."""
+        locked = self.main_identity
+        if not locked or not identity:
+            return False
+        return (
+            locked.get("pid") == identity.get("pid")
+            and locked.get("start_ticks") == identity.get("start_ticks")
+        )
+
+    def _try_set_pid(self, pid, source: str, run_id=None) -> bool:
         try:
             pid = int(pid)
         except (TypeError, ValueError):
             return False
         if pid <= 0:
             return False
-        # Verify process still exists
-        if not (Path("/proc") / str(pid)).exists():
+
+        identity = self.proc.process_identity(pid)
+        if not identity:
             return False
-        if self.main_pid == pid:
+
+        # Prefer processes that look like TITAN; still allow explicit PID
+        # when user passed --pid, but warn if cmdline is unrelated.
+        if source != "cli_pid" and not self.proc.looks_like_titan(identity):
+            # Soft reject: pid file may be stale and reused by unrelated process
+            self.event(
+                "PID_REJECTED_NOT_TITAN",
+                {
+                    "pid": pid,
+                    "source": source,
+                    "name": identity.get("name"),
+                    "cmdline": (identity.get("cmdline") or "")[:200],
+                }
+            )
+            return False
+
+        # Same process already attached
+        if self._identity_matches_locked(identity):
             return True
+
+        # New process while we are still in exit_grace for a previous run:
+        # only accept if previous run is fully closed or this is clearly new.
+        if self.main_seen and self.main_missing_since is not None:
+            # Still waiting for exit_grace of previous disappearance
+            return False
+
+        identity["run_id"] = run_id or identity.get("run_id")
         self.main_pid = pid
+        self.main_identity = identity
+        self.run_id = identity.get("run_id") or (
+            f"{pid}:{identity.get('start_ticks')}"
+        )
+        self.main_seen = True
+        self.main_missing_since = None
+        self.main_process_status = "RUNNING"
+
         self.event(
             "MAIN_PID_ATTACHED",
-            {"pid": pid, "source": source}
+            {
+                "pid": pid,
+                "source": source,
+                "start_ticks": identity.get("start_ticks"),
+                "name": identity.get("name"),
+                "cmdline": (identity.get("cmdline") or "")[:200],
+                "run_id": self.run_id,
+            },
+            critical=True,
         )
         return True
 
+    def _mark_process_missing(self):
+        """
+        Process no longer visible. Keep main_pid / main_seen so exit_grace
+        can complete. Do NOT clear identity until grace expires or finalize.
+        """
+        if self.main_missing_since is None:
+            self.main_missing_since = time.monotonic()
+            self.event(
+                "MAIN_PID_LOST",
+                {
+                    "pid": self.main_pid,
+                    "run_id": self.run_id,
+                    "start_ticks": (self.main_identity or {}).get("start_ticks"),
+                },
+                critical=True,
+            )
+        self.main_process_status = "NOT_VISIBLE"
+
+    def _process_still_ours(self) -> bool:
+        """Validate locked identity against current /proc state."""
+        if not self.main_pid or not self.main_identity:
+            return False
+        current = self.proc.process_identity(self.main_pid)
+        if not current:
+            return False
+        return self._identity_matches_locked(current)
+
     def attach_pid(self):
         """
-        Discover main TITAN PID. Safe when monitor starts first:
-        keeps returning False until titan.pid or LIVE_STATE appears.
+        Discover / validate main TITAN PID.
+
+        When monitor starts first: returns False until titan.pid or
+        LIVE_STATE appears with a live matching process.
+
+        When process disappears: does NOT reset main_seen; starts
+        exit_grace tracking via _mark_process_missing().
         """
-        if self.main_pid:
-            # Re-validate that the process is still there
-            if (Path("/proc") / str(self.main_pid)).exists():
+        # Already attached — verify identity is still the same process
+        if self.main_pid and self.main_identity:
+            if self._process_still_ours():
+                self.main_missing_since = None
+                self.main_process_status = "RUNNING"
                 return True
-            # Process gone — allow re-attach if a new run starts
-            self.event("MAIN_PID_LOST", {"pid": self.main_pid})
-            self.main_pid = None
-            self.main_seen = False
-            self.main_missing_since = None
-            self.main_process_status = "UNKNOWN"
+            # Same PID slot gone or reused → treat as disappearance
+            self._mark_process_missing()
+            return False
+
+        # Explicit --pid from CLI
+        if self.args.pid and not self.main_identity:
+            if self._try_set_pid(self.args.pid, "cli_pid"):
+                return True
 
         # 1) pid file written by main TITAN at startup
         if self.pid_file:
             value = safe_read_text(self.pid_file)
             if value:
+                # Support plain "12345" or "12345\nrun_id=..."
+                lines = [ln.strip() for ln in value.splitlines() if ln.strip()]
                 try:
-                    if self._try_set_pid(int(value.strip()), "pid_file"):
-                        return True
-                except ValueError:
+                    pid_val = int(lines[0])
+                except (ValueError, IndexError):
                     self.event(
                         "PID_FILE_INVALID",
                         {"value": value[:100]}
                     )
+                    pid_val = None
+                run_id = None
+                for ln in lines[1:]:
+                    if ln.startswith("run_id="):
+                        run_id = ln.split("=", 1)[1].strip()
+                if pid_val is not None:
+                    if self._try_set_pid(pid_val, "pid_file", run_id=run_id):
+                        return True
 
-        # 2) pid embedded in live state (if main already running)
+        # 2) pid + run_id from live state
         if self.live_state_path and self.live_state_path.exists():
             try:
                 data = json.loads(
-                    self.live_state_path.read_text(encoding="utf-8", errors="replace")
+                    self.live_state_path.read_text(
+                        encoding="utf-8", errors="replace"
+                    )
                 )
-                if self._try_set_pid(data.get("pid"), "live_state"):
+                if self._try_set_pid(
+                    data.get("pid"),
+                    "live_state",
+                    run_id=data.get("run_id"),
+                ):
                     return True
             except (OSError, ValueError, json.JSONDecodeError):
                 pass
 
-        return False
+        return bool(self.main_pid and self.main_identity and self._process_still_ours())
 
     # --------------------------------------------------------
     # DIRECT LIVE STATE (written by main TITAN)
     # --------------------------------------------------------
 
-    def read_live_state(self):
+    def read_live_state(self, stale_after: float = 15.0):
         """
         Read TITAN_LIVE_STATE.json produced by the main validator.
-        This is the primary direct telemetry channel.
+        Tracks mtime_ns and age; emits LIVE_STATE_STALE when data is old.
         """
         path = self.live_state_path
 
         if not path.exists():
+            self.live_state_status = "NONE"
             return None
 
         try:
             stat = path.stat()
-            mtime = stat.st_mtime
+            mtime_ns = getattr(stat, "st_mtime_ns", int(stat.st_mtime * 1e9))
+            age = time.time() - stat.st_mtime
 
-            # Skip if unchanged
+            # Unchanged content — still evaluate staleness
             if (
-                self.last_live_state_mtime is not None
-                and mtime == self.last_live_state_mtime
+                self.last_live_state_mtime_ns is not None
+                and mtime_ns == self.last_live_state_mtime_ns
                 and self.last_live_state
             ):
+                if age > stale_after and self.live_state_status != "STALE":
+                    self.live_state_status = "STALE"
+                    self.event(
+                        "LIVE_STATE_STALE",
+                        {
+                            "age_seconds": round(age, 3),
+                            "stale_after": stale_after,
+                            "path": str(path),
+                        },
+                        critical=True,
+                    )
                 return self.last_live_state
 
             text = path.read_text(encoding="utf-8", errors="replace")
             data = json.loads(text)
 
             self.last_live_state = data
-            self.last_live_state_mtime = mtime
+            self.last_live_state_mtime_ns = mtime_ns
+            self.last_live_state_read_mono = time.monotonic()
 
-            # Keep derived counters
+            if age > stale_after:
+                self.live_state_status = "STALE"
+            else:
+                self.live_state_status = "FRESH"
+
+            # Adopt run_id from live state when available
+            if data.get("run_id") and not self.run_id:
+                self.run_id = data["run_id"]
+
             if "channels_total" in data:
                 self.channels_total = data["channels_total"]
             if "raw_records" in data:
@@ -671,18 +925,13 @@ class TitanMonitor:
             stage_name = data.get("current_stage")
             stage_num = data.get("stage_number")
 
-            if stage_name and stage_num is not None:
-                # Mirror stage into WORK tracking if new
-                if (
-                    not self.current_work
-                    or self.current_work.get("number") != stage_num
-                    or self.current_work.get("name") != stage_name
-                ):
-                    self.start_work(
-                        int(stage_num),
-                        str(stage_name),
-                        data.get("utc", "UNKNOWN"),
-                    )
+            if stage_name is not None and stage_num is not None:
+                self.start_work(
+                    int(stage_num),
+                    str(stage_name),
+                    data.get("utc", "UNKNOWN"),
+                    source="live_state",
+                )
 
             self.event(
                 "LIVE_STATE",
@@ -692,6 +941,9 @@ class TitanMonitor:
                     "channels_total": data.get("channels_total"),
                     "raw_records": data.get("raw_records"),
                     "running": data.get("running"),
+                    "run_id": data.get("run_id"),
+                    "age_seconds": round(age, 3),
+                    "status": self.live_state_status,
                     "reserve": data.get("reserve"),
                     "pools": {
                         name: {
@@ -712,6 +964,7 @@ class TitanMonitor:
             return data
 
         except (OSError, ValueError, json.JSONDecodeError) as exc:
+            self.live_state_status = "ERROR"
             self.event(
                 "LIVE_STATE_READ_ERROR",
                 {"error": str(exc), "path": str(path)}
@@ -814,7 +1067,15 @@ class TitanMonitor:
     # WORK TRACKING
     # --------------------------------------------------------
 
-    def start_work(self, number, name, log_time):
+    def start_work(self, number, name, log_time, source: str = "log"):
+        """
+        Register a STAGE transition once.
+        Both log parser and live-state reader call this; duplicates
+        of the same (number, name) are ignored.
+        """
+        key = (int(number), str(name).strip())
+        if key in self._registered_stages:
+            return
 
         observed = utc_stamp()
 
@@ -843,7 +1104,8 @@ class TitanMonitor:
                         "from_work": previous["number"],
                         "to_work": number,
                         "previous_finish": "UNKNOWN",
-                        "transition_log_time": log_time
+                        "transition_log_time": log_time,
+                        "source": source,
                     }
                 )
 
@@ -858,9 +1120,11 @@ class TitanMonitor:
             "completed_tasks": "UNKNOWN",
             "reserve_added": 0,
             "duration_seconds_observed": None,
+            "source": source,
             "_start_monotonic": time.monotonic()
         }
 
+        self._registered_stages.add(key)
         self.works.append(work)
         self.current_work = work
 
@@ -869,7 +1133,8 @@ class TitanMonitor:
             {
                 "number": number,
                 "name": name,
-                "log_timestamp": log_time
+                "log_timestamp": log_time,
+                "source": source,
             }
         )
 
@@ -1116,24 +1381,39 @@ class TitanMonitor:
     def save_state(self):
 
         live = self.last_live_state or {}
+        identity = self.main_identity or {}
 
         state = {
             "version": VERSION,
             "saved_utc": utc_stamp(),
             "monitor_pid": os.getpid(),
             "main_pid": self.main_pid,
+            "run_id": self.run_id,
+            "main_identity": {
+                "pid": identity.get("pid"),
+                "start_ticks": identity.get("start_ticks"),
+                "name": identity.get("name"),
+                "cmdline": (identity.get("cmdline") or "")[:200],
+            },
             "main_process_status": self.main_process_status,
+            "main_seen": self.main_seen,
+            "main_missing_seconds": (
+                round(time.monotonic() - self.main_missing_since, 3)
+                if self.main_missing_since is not None else None
+            ),
             "last_process_snapshot": self.last_snapshot,
             "last_completed_tasks": self.last_completed_tasks,
             "raw_records": self.raw_records,
             "channels_total": self.channels_total,
             "recovery_stats": self.recovery_stats,
+            "live_state_status": self.live_state_status,
             "live_state": {
                 "current_stage": live.get("current_stage"),
                 "stage_number": live.get("stage_number"),
                 "channels_total": live.get("channels_total"),
                 "raw_records": live.get("raw_records"),
                 "running": live.get("running"),
+                "run_id": live.get("run_id"),
                 "reserve": live.get("reserve"),
                 "pools": live.get("pools"),
                 "extra": live.get("extra"),
@@ -1293,19 +1573,24 @@ class TitanMonitor:
             f"PROCESS COUNT:  {snapshot.get('process_count', 'UNKNOWN')}",
             f"CHILD COUNT:    {snapshot.get('child_count', 'UNKNOWN')}",
             f"THREAD COUNT:   {snapshot.get('thread_count', 'UNKNOWN')}",
-            f"CPU HOST:       {snapshot.get('cpu_percent_host', 'UNKNOWN')}%",
-            f"RAM RSS BYTES:  {snapshot.get('rss_bytes', 'UNKNOWN')}",
-            f"FFPROBE:        {snapshot.get('ffprobe_count', 'UNKNOWN')}",
-            f"FFMPEG:         {snapshot.get('ffmpeg_count', 'UNKNOWN')}",
+            f"CPU HOST:            {snapshot.get('cpu_percent_host', 'UNKNOWN')}%",
+            f"TREE_RSS_SUM_BYTES:  {snapshot.get('tree_rss_sum_bytes', 'UNKNOWN')}",
+            f"FFPROBE:             {snapshot.get('ffprobe_count', 'UNKNOWN')}",
+            f"FFMPEG:              {snapshot.get('ffmpeg_count', 'UNKNOWN')}",
+            "",
+            f"RUN ID:              {self.run_id or 'UNKNOWN'}",
+            f"LIVE STATE STATUS:   {self.live_state_status}",
             "",
             "=" * 76,
             "DATA RELIABILITY",
             "=" * 76,
             "Primary source: TITAN_LIVE_STATE.json (written by main TITAN every ~2s).",
             "Fallback: log parsing (STAGE / RESERVE / recovery) + /proc process tree.",
-            "WORK finish time: UNKNOWN unless explicit finish event exists.",
+            "TREE_RSS_SUM_BYTES: sum of VmRSS over process tree; shared pages may be counted more than once.",
+            "CPU HOST: process CPU ticks / host ticks (guest/guest_nice excluded from host total).",
+            "PID identity: pid + start_ticks + cmdline; protects against PID reuse.",
+            "Stages: deduplicated across log and live-state sources.",
             "Exit code: written by main TITAN to --exit-code-file (default titan.exit).",
-            "CPU HOST: process CPU time as percentage of total host CPU.",
             "",
             "END OF REPORT",
             "=" * 76
@@ -1319,6 +1604,203 @@ class TitanMonitor:
             self.report_path,
             self.build_report()
         )
+        self.save_full_session()
+
+    def build_full_session_payload(self) -> dict:
+        """Structured session data shared by TXT and JSON outputs."""
+        live = self.last_live_state or {}
+        stages_src = live.get("stages") or {}
+        stages = []
+        for key, entry in sorted(
+            stages_src.items(),
+            key=lambda kv: (kv[1].get("number") if isinstance(kv[1], dict) else 999, str(kv[0])),
+        ):
+            if not isinstance(entry, dict):
+                continue
+            actual = entry.get("actual_seconds")
+            if actual is None and entry.get("status") == "RUNNING" and entry.get("start_mono"):
+                actual = entry.get("elapsed_seconds")
+            stages.append({
+                "number": entry.get("number"),
+                "name": entry.get("name"),
+                "status": entry.get("status"),
+                "start_utc": entry.get("start_utc"),
+                "end_utc": entry.get("end_utc"),
+                "actual_seconds": actual,
+                "actual_display": format_hms_ms(actual),
+                "operations": entry.get("operations"),
+                "operations_planned": entry.get("operations_planned"),
+                "duplicates_removed": entry.get("duplicates_removed"),
+                "adult_removed": entry.get("adult_removed"),
+            })
+
+        # Fallback: works list from log/live stage tracking
+        if not stages and self.works:
+            for w in self.public_works():
+                stages.append({
+                    "number": w.get("number"),
+                    "name": w.get("name"),
+                    "status": w.get("status"),
+                    "start_utc": w.get("start_observed_utc"),
+                    "end_utc": w.get("transition_observed_utc") or w.get("finish_timestamp"),
+                    "actual_seconds": w.get("duration_seconds_observed"),
+                    "actual_display": format_hms_ms(w.get("duration_seconds_observed")),
+                    "operations": w.get("completed_tasks"),
+                })
+
+        snap = self.last_snapshot or {}
+        session_elapsed = time.monotonic() - self.start_monotonic
+
+        return {
+            "version": VERSION,
+            "run_id": self.run_id,
+            "monitor_start_utc": self.start_time,
+            "report_utc": utc_stamp(),
+            "session_elapsed_seconds": round(session_elapsed, 6),
+            "session_elapsed_display": format_hms_ms(session_elapsed),
+            "session_outcome": self.session_outcome,
+            "session_outcome_reason": self.session_outcome_reason,
+            "validator_session_status": live.get("session_status"),
+            "validator_session_error": live.get("session_error"),
+            "validator_session_traceback": live.get("session_traceback"),
+            "main_pid": self.main_pid,
+            "main_process_status": self.main_process_status,
+            "exit_code": self.read_exit_code(),
+            "received_signal": self.received_signal,
+            "raw_records": live.get("raw_records", self.raw_records),
+            "exact_duplicates_removed": live.get("exact_duplicates_removed"),
+            "adult_18_plus_removed": live.get("adult_18_plus_removed"),
+            "records_retained": live.get("records_retained", self.channels_total),
+            "channels_total": live.get("channels_total", self.channels_total),
+            "stages": stages,
+            "pools": live.get("pools") or {},
+            "reserve": live.get("reserve") or {},
+            "process": {
+                "cpu_percent_host": snap.get("cpu_percent_host"),
+                "tree_rss_sum_bytes": snap.get("tree_rss_sum_bytes"),
+                "thread_count": snap.get("thread_count"),
+                "process_count": snap.get("process_count"),
+                "ffprobe_count": snap.get("ffprobe_count"),
+                "ffmpeg_count": snap.get("ffmpeg_count"),
+            },
+            "live_state_status": self.live_state_status,
+        }
+
+    def build_full_session_text(self, payload: dict) -> str:
+        lines = [
+            "=" * 78,
+            "TITAN FULL SESSION REPORT",
+            f"MONITOR VERSION: {payload.get('version')}",
+            f"RUN ID:          {payload.get('run_id')}",
+            f"MONITOR START:   {payload.get('monitor_start_utc')}",
+            f"REPORT TIME:     {payload.get('report_utc')}",
+            f"SESSION ELAPSED: {payload.get('session_elapsed_display')}",
+            f"SESSION OUTCOME: {payload.get('session_outcome')}",
+            f"OUTCOME REASON:  {payload.get('session_outcome_reason')}",
+            f"MAIN PID:        {payload.get('main_pid')}",
+            f"PROCESS STATE:   {payload.get('main_process_status')}",
+            f"EXIT CODE:       {payload.get('exit_code')}",
+            f"SIGNAL:          {payload.get('received_signal')}",
+            f"VALIDATOR STATUS:{payload.get('validator_session_status')}",
+            "",
+            "COUNTERS",
+            "-" * 78,
+            f"RAW RECORDS:               {payload.get('raw_records')}",
+            f"EXACT DUPLICATES REMOVED:  {payload.get('exact_duplicates_removed')}",
+            f"18+ RECORDS REMOVED:       {payload.get('adult_18_plus_removed')}",
+            f"RECORDS RETAINED:          {payload.get('records_retained')}",
+            "",
+            "STAGE CHRONOLOGY (millisecond precision)",
+            "-" * 78,
+        ]
+
+        stages = payload.get("stages") or []
+        for idx, st in enumerate(stages):
+            num = st.get("number")
+            name = st.get("name")
+            lines.append("")
+            lines.append(f"ЭТАП {num}: {name}")
+            lines.append(
+                f"  1. Запуск этапа:                    => [ {st.get('start_utc') or format_hms_ms(None)} ]"
+            )
+            lines.append(
+                f"  2. Статус / worker (из live state):  => [ {st.get('status')} ]"
+            )
+            lines.append(
+                f"  3. Количество операций:             => [ {st.get('operations')} ]"
+            )
+            if st.get("operations_planned") is not None:
+                lines.append(
+                    f"     Запланировано операций:          => [ {st.get('operations_planned')} ]"
+                )
+            lines.append(
+                f"  4. Расчётное время выполнения:      => [ {format_hms_ms(None)} ]  (оценка недоступна без throughput)"
+            )
+            lines.append(
+                f"  5. Фактическое время выполнения:    => [ {st.get('actual_display')} ]"
+            )
+            # Transition to next
+            if idx + 1 < len(stages):
+                nxt = stages[idx + 1]
+                lines.append(
+                    f"  6. Переход к этапу {nxt.get('number')}:           => [ {nxt.get('start_utc') or st.get('end_utc') or format_hms_ms(None)} ]"
+                )
+            else:
+                lines.append(
+                    f"  6. Завершение последнего этапа:     => [ {st.get('end_utc') or format_hms_ms(None)} ]"
+                )
+            if st.get("duplicates_removed") is not None:
+                lines.append(f"     EXACT DUPLICATES REMOVED:        => [ {st.get('duplicates_removed')} ]")
+            if st.get("adult_removed") is not None:
+                lines.append(f"     18+ RECORDS REMOVED:             => [ {st.get('adult_removed')} ]")
+
+        proc = payload.get("process") or {}
+        lines.extend([
+            "",
+            "PROCESS / RESOURCE SNAPSHOT",
+            "-" * 78,
+            f"CPU HOST %:           {proc.get('cpu_percent_host')}",
+            f"TREE_RSS_SUM_BYTES:   {proc.get('tree_rss_sum_bytes')}",
+            f"THREADS:              {proc.get('thread_count')}",
+            f"PROCESSES:            {proc.get('process_count')}",
+            f"FFPROBE:              {proc.get('ffprobe_count')}",
+            f"FFMPEG:               {proc.get('ffmpeg_count')}",
+            "",
+            "POOLS (last live state)",
+            "-" * 78,
+        ])
+        for name, p in (payload.get("pools") or {}).items():
+            if not isinstance(p, dict):
+                continue
+            lines.append(
+                f"  {name:20s} act={p.get('active')} q={p.get('queued')} "
+                f"alloc={p.get('allocation')} brw={p.get('borrowed')} "
+                f"ok={p.get('completed')} fail={p.get('failed')}"
+            )
+
+        lines.extend([
+            "",
+            "ИТОГОВЫЙ ОТЧЁТ ВРЕМЕНИ СЕССИИ",
+            "-" * 78,
+            f"Общее время выполнения: {payload.get('session_elapsed_display')}",
+            f"LIVE_STATE status:      {payload.get('live_state_status')}",
+            "",
+            "END OF TITAN FULL SESSION REPORT",
+            "=" * 78,
+            "",
+        ])
+        return "\n".join(lines)
+
+    def save_full_session(self):
+        payload = self.build_full_session_payload()
+        safe_write(
+            self.session_json_path,
+            json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+        )
+        safe_write(
+            self.session_txt_path,
+            self.build_full_session_text(payload),
+        )
 
     # --------------------------------------------------------
     # SIGNAL HANDLING
@@ -1326,65 +1808,190 @@ class TitanMonitor:
 
     def handle_signal(self, signum, frame):
 
-        # Keep the handler minimal.
-        self.received_signal = signal.Signals(signum).name
+        # Minimal handler: flag stop; finalize runs in main loop / finally.
+        try:
+            self.received_signal = signal.Signals(signum).name
+        except Exception:
+            self.received_signal = str(signum)
         self.stop_requested = True
+        # Emergency incremental dump — do not rely on later finalize alone
+        try:
+            self.read_live_state()
+            self.save_state()
+            self.save_full_session()
+        except Exception:
+            pass
+
+    def resolve_session_outcome(self) -> str:
+        """
+        Derive SUCCESS / FAILED / CRASH / ABORTED / TIMEOUT from real signals:
+        exit code file, live-state session_status, process disappearance, signals.
+        """
+        live = self.last_live_state or {}
+        live_status = (live.get("session_status") or "").upper()
+        exit_code = self.read_exit_code()
+
+        if self.received_signal in ("SIGINT", "SIGTERM"):
+            outcome = SESSION_ABORTED
+            reason = f"monitor received {self.received_signal}"
+        elif live_status in (
+            SESSION_SUCCESS, SESSION_FAILED, SESSION_CRASH,
+            SESSION_ABORTED, SESSION_TIMEOUT,
+        ):
+            outcome = live_status
+            reason = live.get("session_error") or f"validator session_status={live_status}"
+        elif exit_code == 0:
+            outcome = SESSION_SUCCESS
+            reason = "exit_code=0"
+        elif exit_code == 130:
+            outcome = SESSION_ABORTED
+            reason = "exit_code=130 (SIGINT)"
+        elif exit_code == 143:
+            outcome = SESSION_ABORTED
+            reason = "exit_code=143 (SIGTERM)"
+        elif isinstance(exit_code, int) and exit_code != 0:
+            # Non-zero without explicit CRASH in live state → FAILED or CRASH
+            if live.get("session_traceback") or live_status == SESSION_CRASH:
+                outcome = SESSION_CRASH
+                reason = live.get("session_error") or f"exit_code={exit_code}"
+            else:
+                outcome = SESSION_FAILED
+                reason = f"exit_code={exit_code}"
+        elif self.main_seen and self.main_process_status == "NOT_VISIBLE":
+            # Process gone, no exit code file → treat as CRASH
+            outcome = SESSION_CRASH
+            reason = "process disappeared without exit_code file"
+        else:
+            outcome = SESSION_FAILED
+            reason = "outcome unresolved"
+
+        self.session_outcome = outcome
+        self.session_outcome_reason = reason
+        return outcome
 
     # --------------------------------------------------------
     # FINALIZATION
     # --------------------------------------------------------
 
     def finalize(self):
-
-        self.event(
-            "MONITOR_FINALIZATION_START",
-            {
-                "signal": self.received_signal,
-                "main_process_status": self.main_process_status
-            }
-        )
-
-        # Final read before freezing the report.
-        self.read_live_state()
-        self.read_main_log()
-        self.collect_processes()
-
-        if self.current_work and self.current_work["status"] == "RUNNING":
-
-            self.current_work["status"] = (
-                "INTERRUPTED_OR_FINISH_UNKNOWN"
-            )
-
-            self.current_work["finish_timestamp"] = "UNKNOWN"
-
-            self.current_work["duration_seconds_observed"] = (
-                time.monotonic()
-                - self.current_work["_start_monotonic"]
-            )
-
-        self.save_state()
-
-        self.event(
-            "MONITOR_FINALIZED",
-            {
-                "signal": self.received_signal,
-                "exit_code": self.read_exit_code()
-            }
-        )
-
-        self.save_report()
-
-        self.event_file.flush()
+        """
+        Crash-safe finalization. Idempotent. Always writes TXT+JSON session
+        reports. Called from finally so the monitor survives validator death.
+        """
+        if self._finalized:
+            return
+        self._finalized = True
 
         try:
-            os.fsync(self.event_file.fileno())
-        except OSError:
+            self.event(
+                "MONITOR_FINALIZATION_START",
+                {
+                    "signal": self.received_signal,
+                    "main_process_status": self.main_process_status,
+                },
+                critical=True,
+            )
+        except Exception:
             pass
 
-        self.event_file.close()
+        # Final observational reads — never raise out of finalize
+        for step in (
+            self.read_live_state,
+            self.read_main_log,
+            self.collect_processes,
+        ):
+            try:
+                step()
+            except Exception as exc:
+                try:
+                    self.event("FINALIZE_STEP_ERROR", {"step": step.__name__, "error": repr(exc)})
+                except Exception:
+                    pass
 
-        if self.log_file:
-            self.log_file.close()
+        try:
+            if self.current_work and self.current_work["status"] == "RUNNING":
+                self.current_work["status"] = "INTERRUPTED_OR_FINISH_UNKNOWN"
+                self.current_work["finish_timestamp"] = "UNKNOWN"
+                self.current_work["duration_seconds_observed"] = (
+                    time.monotonic() - self.current_work["_start_monotonic"]
+                )
+        except Exception:
+            pass
+
+        try:
+            outcome = self.resolve_session_outcome()
+            self.event(
+                "SESSION_OUTCOME",
+                {
+                    "outcome": outcome,
+                    "reason": self.session_outcome_reason,
+                    "exit_code": self.read_exit_code(),
+                    "run_id": self.run_id,
+                },
+                critical=True,
+            )
+            if outcome == SESSION_CRASH:
+                self.event("VALIDATOR_CRASH", {
+                    "exit_code": self.read_exit_code(),
+                    "error": (self.last_live_state or {}).get("session_error"),
+                    "traceback": ((self.last_live_state or {}).get("session_traceback") or "")[:2000],
+                }, critical=True)
+            elif outcome == SESSION_FAILED:
+                self.event("VALIDATOR_FAILED", {
+                    "exit_code": self.read_exit_code(),
+                    "reason": self.session_outcome_reason,
+                }, critical=True)
+            elif outcome == SESSION_ABORTED:
+                self.event("VALIDATOR_ABORTED", {
+                    "signal": self.received_signal,
+                    "exit_code": self.read_exit_code(),
+                }, critical=True)
+        except Exception:
+            pass
+
+        try:
+            self.save_state()
+        except Exception:
+            pass
+
+        try:
+            self.event(
+                "MONITOR_FINALIZED",
+                {
+                    "signal": self.received_signal,
+                    "exit_code": self.read_exit_code(),
+                    "session_outcome": self.session_outcome,
+                },
+                critical=True,
+            )
+        except Exception:
+            pass
+
+        # Durable session reports (TXT + JSON) — required even on crash
+        try:
+            self.save_report()
+        except Exception:
+            try:
+                self.save_full_session()
+            except Exception:
+                pass
+
+        try:
+            self.event_file.flush()
+            os.fsync(self.event_file.fileno())
+        except Exception:
+            pass
+
+        try:
+            self.event_file.close()
+        except Exception:
+            pass
+
+        try:
+            if self.log_file:
+                self.log_file.close()
+        except Exception:
+            pass
 
     # --------------------------------------------------------
     # MAIN LOOP
@@ -1412,6 +2019,40 @@ class TitanMonitor:
 
                 attached = self.attach_pid()
 
+                # --- exit_grace path: we saw TITAN, now it's gone ---
+                if (
+                    self.main_seen
+                    and self.main_missing_since is not None
+                    and not attached
+                ):
+                    missing_for = time.monotonic() - self.main_missing_since
+                    now = time.monotonic()
+                    if now - self.last_telemetry_time >= self.args.interval:
+                        self.collect_processes()
+                        self.read_live_state()
+                        self.read_main_log()
+                        self.save_state()
+                        self.last_telemetry_time = now
+                    if now - self.last_report_time >= self.args.report_interval:
+                        self.save_report()
+                        self.last_report_time = now
+
+                    if missing_for >= self.args.exit_grace:
+                        self.event(
+                            "MAIN_PROCESS_DISAPPEARED",
+                            {
+                                "missing_seconds": round(missing_for, 3),
+                                "exit_code": self.read_exit_code(),
+                                "run_id": self.run_id,
+                                "pid": self.main_pid,
+                            },
+                            critical=True,
+                        )
+                        break
+
+                    time.sleep(0.2)
+                    continue
+
                 if not attached:
                     if not waiting_announced:
                         self.event(
@@ -1420,11 +2061,11 @@ class TitanMonitor:
                                 "pid_file": str(self.pid_file or "NONE"),
                                 "live_state": str(self.live_state_path),
                                 "hint": "Start main TITAN; monitor will attach automatically",
-                            }
+                            },
+                            critical=True,
                         )
                         waiting_announced = True
                         attached_announced = False
-                    # Still refresh report so operator sees WAITING state
                     now = time.monotonic()
                     if now - self.last_report_time >= self.args.report_interval:
                         self.save_state()
@@ -1438,21 +2079,23 @@ class TitanMonitor:
                         "TITAN_DETECTED",
                         {
                             "main_pid": self.main_pid,
+                            "run_id": self.run_id,
                             "message": "Main TITAN is running — full telemetry collection started",
-                        }
+                        },
+                        critical=True,
                     )
                     attached_announced = True
                     waiting_announced = False
 
                 # --- full telemetry while TITAN is alive ---
-                self.read_live_state()   # TITAN's own pool/stage telemetry
-                self.read_main_log()     # STAGE / RESERVE / recovery events
+                self.read_live_state()
+                self.read_main_log()
 
                 now = time.monotonic()
 
                 if now - self.last_telemetry_time >= self.args.interval:
 
-                    self.collect_processes()  # /proc: CPU, RSS, threads, ffprobe/ffmpeg
+                    self.collect_processes()
                     self.save_state()
 
                     self.last_telemetry_time = now
@@ -1461,32 +2104,6 @@ class TitanMonitor:
 
                     self.save_report()
                     self.last_report_time = now
-
-                # Main process disappearance is not immediately
-                # treated as confirmed completion.
-                if (
-                    self.main_seen
-                    and self.main_missing_since is not None
-                ):
-
-                    missing_for = (
-                        time.monotonic()
-                        - self.main_missing_since
-                    )
-
-                    if missing_for >= self.args.exit_grace:
-
-                        self.event(
-                            "MAIN_PROCESS_DISAPPEARED",
-                            {
-                                "missing_seconds": round(
-                                    missing_for, 3
-                                ),
-                                "exit_code": self.read_exit_code()
-                            }
-                        )
-
-                        break
 
                 time.sleep(0.2)
 
@@ -1596,15 +2213,43 @@ def main():
 
     monitor = TitanMonitor(args)
 
+    # atexit safety net: if process is torn down unexpectedly, still dump
+    import atexit
+
+    def _atexit_finalize():
+        try:
+            if not monitor._finalized:
+                monitor.finalize()
+        except Exception:
+            pass
+
+    atexit.register(_atexit_finalize)
+
     signal.signal(signal.SIGTERM, monitor.handle_signal)
     signal.signal(signal.SIGINT, monitor.handle_signal)
 
     try:
         monitor.run()
-        return 0
+        # One-shot supervisor: after finalize (in run's finally), exit.
+        # Map session outcome to process exit code for CI visibility.
+        outcome = monitor.session_outcome or SESSION_SUCCESS
+        if outcome == SESSION_SUCCESS:
+            return 0
+        if outcome == SESSION_ABORTED:
+            return 130
+        if outcome == SESSION_TIMEOUT:
+            return 124
+        if outcome == SESSION_CRASH:
+            return 2
+        return 1
 
     except Exception:
         traceback.print_exc()
+        try:
+            if not monitor._finalized:
+                monitor.finalize()
+        except Exception:
+            pass
         return 1
 
 
