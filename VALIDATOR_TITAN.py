@@ -560,7 +560,62 @@ def close_telemetry_stage(ops_done: int | None = None, **extra) -> None:
         entry["status"] = "COMPLETED"
         if ops_done is not None:
             entry["operations"] = ops_done
+            planned = entry.get("operations_planned") or ops_done
+            actual = entry.get("actual_seconds") or 0.0
+            if actual > 0 and ops_done:
+                entry["ops_per_second"] = round(ops_done / actual, 6)
+            # Final ETA is zero when completed
+            entry["eta_seconds"] = 0.0
+            entry["estimated_total_seconds"] = actual
         entry.update(extra)
+
+
+# Map stage names to pool names for live progress / ETA
+_STAGE_POOL_HINTS = {
+    "DOWNLOAD": "DOWNLOAD",
+    "PARSING": "PARSING",
+    "EXACT_DEDUPLICATION": "EXACT_DEDUPLICATION",
+    "STRICT_18_PLUS_CLEANUP": "STRICT_18_PLUS",
+    "ANALYSIS": "ANALYSIS",
+    "HTTP_HEAD": "HTTP_HEAD",
+    "HTTP_GET": "HTTP_GET",
+    "FFPROBE": "FFPROBE",
+    "PLAYBACK_TEST": "FFPROBE",
+    "STABILITY_CHECK": "FFPROBE",
+    "IMAGE_RECOVERY_POOL": "IMAGE_RECOVERY",
+}
+
+
+def _estimate_eta(entry: dict, pools: dict) -> None:
+    """
+    Fill ops_per_second / eta_seconds / estimated_total_seconds on a running stage.
+    Uses operations_done vs operations_planned when available, else pool completed.
+    """
+    if entry.get("status") != "RUNNING":
+        return
+    start = entry.get("start_mono")
+    if not start:
+        return
+    elapsed = max(0.001, time.monotonic() - start)
+    planned = entry.get("operations_planned")
+    done = entry.get("operations")
+    if done is None:
+        pool_name = _STAGE_POOL_HINTS.get(str(entry.get("name") or ""))
+        if pool_name and pool_name in pools:
+            done = pools[pool_name].get("completed")
+            entry["operations"] = done
+    if not done or done <= 0:
+        return
+    rate = done / elapsed
+    entry["ops_per_second"] = round(rate, 6)
+    if planned and planned > done and rate > 0:
+        remaining = planned - done
+        eta = remaining / rate
+        entry["eta_seconds"] = round(eta, 6)
+        entry["estimated_total_seconds"] = round(elapsed + eta, 6)
+    elif planned and planned > 0 and rate > 0:
+        entry["eta_seconds"] = 0.0
+        entry["estimated_total_seconds"] = round(max(elapsed, planned / rate), 6)
 
 
 def update_telemetry(**kwargs) -> None:
@@ -598,6 +653,7 @@ def write_live_state(force: bool = False) -> None:
                     item["elapsed_seconds"] = round(
                         time.monotonic() - item["start_mono"], 6
                     )
+                    _estimate_eta(item, pools)
                 stages_out[key] = item
             outcome = dict(_SESSION_OUTCOME)
             state = {
@@ -2386,7 +2442,8 @@ def parse_m3u(content):
 
     channels = []
 
-    current_extinf = None
+    current_extinf = None       # stripped form used for parsing
+    current_extinf_raw = None   # exact source line for strict dedup
     current_metadata = []
 
     for raw in lines:
@@ -2399,6 +2456,9 @@ def parse_m3u(content):
         if line.startswith("#EXTINF:"):
 
             current_extinf = line
+            # Preserve the original line character-for-character when possible.
+            # Prefer `raw` if it is still an EXTINF line; otherwise use stripped.
+            current_extinf_raw = raw if raw.lstrip().startswith("#EXTINF:") else line
             current_metadata = []
 
             inline_url = _inline_stream_url_from_extinf(line)
@@ -2421,13 +2481,19 @@ def parse_m3u(content):
 
                     "url": inline_url,
 
+                    # Operational EXTINF may be normalized for playlist output
                     "extinf": prefix + "," + name,
+
+                    # Strict dedup keys — original strings only
+                    "raw_extinf": current_extinf_raw,
+                    "raw_url": inline_url,
 
                     "metadata": [],
 
                 })
 
                 current_extinf = None
+                current_extinf_raw = None
                 current_metadata = []
 
             continue
@@ -2439,6 +2505,8 @@ def parse_m3u(content):
 
             continue
 
+        # Keep exact original URL line for strict dedup (before clean_url)
+        raw_url_line = raw if raw.strip() else line
         url = clean_url(line)
 
         if not url:
@@ -2459,13 +2527,18 @@ def parse_m3u(content):
 
                 "url": url,
 
-                "extinf": prefix + "," + name,
+                "extinf": current_extinf,  # keep parsed EXTINF as-is (not rebuilt)
+
+                "raw_extinf": current_extinf_raw or current_extinf,
+
+                "raw_url": raw_url_line if not raw_url_line.lstrip().startswith("#") else line,
 
                 "metadata": list(current_metadata),
 
             })
 
             current_extinf = None
+            current_extinf_raw = None
             current_metadata = []
 
         else:
@@ -2477,6 +2550,10 @@ def parse_m3u(content):
                 "url": url,
 
                 "extinf": "#EXTINF:-1," + default_channel_name(url),
+
+                "raw_extinf": "#EXTINF:-1," + default_channel_name(url),
+
+                "raw_url": raw_url_line if not raw_url_line.lstrip().startswith("#") else line,
 
                 "metadata": [],
 
@@ -2773,9 +2850,24 @@ def exact_dedup_key(extinf: str, url: str) -> tuple[str, str]:
     return (extinf if extinf is not None else "", url if url is not None else "")
 
 
+def _channel_dedup_pair(channel: dict) -> tuple[str, str]:
+    """
+    Strict key: prefer raw_extinf + raw_url (original source text).
+    Fallback to operational fields only if raw_* absent.
+    No lowercasing, no strip of the key strings themselves.
+    """
+    extinf = channel.get("raw_extinf")
+    if extinf is None:
+        extinf = channel.get("extinf") or ""
+    url = channel.get("raw_url")
+    if url is None:
+        url = channel.get("original_url") or channel.get("url") or ""
+    return exact_dedup_key(extinf, url)
+
+
 def exact_deduplicate_channels(channels: list) -> tuple[list, int]:
     """
-    Remove records only when #EXTINF and URL are both exact duplicates.
+    Remove records only when raw #EXTINF and raw URL are both exact duplicates.
     Preserves first occurrence order. Metadata lines stay on the retained record.
     Returns (retained, duplicates_removed).
     """
@@ -2784,10 +2876,7 @@ def exact_deduplicate_channels(channels: list) -> tuple[list, int]:
     removed = 0
 
     for channel in channels:
-        extinf = channel.get("extinf") or ""
-        # Prefer original_url if present; fall back to url (pre-rewrite form for key)
-        url = channel.get("original_url") or channel.get("url") or ""
-        key = exact_dedup_key(extinf, url)
+        key = _channel_dedup_pair(channel)
         if key in seen:
             removed += 1
             continue
@@ -2795,6 +2884,16 @@ def exact_deduplicate_channels(channels: list) -> tuple[list, int]:
         retained.append(channel)
 
     return retained, removed
+
+
+def _dedup_batch_mark(batch: list) -> list:
+    """
+    Worker task: return list of (index_in_batch, is_duplicate_vs_local_first).
+    Global merge is done by the stage orchestrator using the same strict key.
+    """
+    # Identity pass — parallel workers only compute keys; merge is sequential
+    # on the returned keys so global first-occurrence order is preserved.
+    return [_channel_dedup_pair(ch) for ch in batch]
 
 
 # ============================================================
@@ -2939,57 +3038,116 @@ def collect_channels(parsed):
     return channels, source_stats
 
 
+def _split_batches(items: list, batch_count: int) -> list[list]:
+    """Split items into up to batch_count non-empty contiguous batches."""
+    if not items:
+        return []
+    n = max(1, min(batch_count, len(items)))
+    size = (len(items) + n - 1) // n
+    return [items[i:i + size] for i in range(0, len(items), size)]
+
+
 def run_exact_deduplication_stage(channels: list) -> tuple[list, int]:
-    """STAGE: EXACT DEDUPLICATION — character-exact EXTINF + URL only."""
-    log.info("STAGE: EXACT DEDUPLICATION")
-    # Use pool to process in batches for telemetry / capacity accounting
-    if POOL_MANAGER is not None and "EXACT_DEDUPLICATION" in POOL_CONFIG:
-        # Single logical task on the dedicated pool so capacity is observed
-        future = POOL_MANAGER.submit(
-            "EXACT_DEDUPLICATION",
-            exact_deduplicate_channels,
-            channels,
-        )
-        retained, removed = future.result()
+    """
+    STAGE 3: EXACT DEDUPLICATION — character-exact raw EXTINF + raw URL.
+
+    Parallel path: up to 50 workers each hash/key a batch; a single sequential
+    merge preserves global first-occurrence order (required for strict dedup).
+    """
+    log.info("STAGE 3: EXACT DEDUPLICATION")
+    if not channels:
+        return [], 0
+
+    workers = POOL_CONFIG.get("EXACT_DEDUPLICATION", 50)
+    batches = _split_batches(channels, workers)
+
+    # Parallel key extraction (real multi-worker load on the pool)
+    if POOL_MANAGER is not None and "EXACT_DEDUPLICATION" in POOL_CONFIG and len(batches) > 1:
+        futures = [
+            POOL_MANAGER.submit("EXACT_DEDUPLICATION", _dedup_batch_mark, batch)
+            for batch in batches
+        ]
+        key_batches = [f.result() for f in futures]
     else:
-        retained, removed = exact_deduplicate_channels(channels)
+        key_batches = [_dedup_batch_mark(batch) for batch in batches]
+
+    # Sequential merge in original order — only exact key collisions drop
+    seen: set[tuple[str, str]] = set()
+    retained = []
+    removed = 0
+    idx = 0
+    for batch, keys in zip(batches, key_batches):
+        for ch, key in zip(batch, keys):
+            if key in seen:
+                removed += 1
+            else:
+                seen.add(key)
+                retained.append(ch)
+            idx += 1
 
     log.info(
-        "EXACT DEDUPLICATION: raw=%d removed=%d retained=%d",
+        "EXACT DEDUPLICATION: raw=%d removed=%d retained=%d batches=%d workers=%d",
         len(channels),
         removed,
         len(retained),
+        len(batches),
+        workers,
     )
     return retained, removed
 
 
+def _adult_batch_flags(batch: list) -> list:
+    """Worker: return True for each channel that is confirmed 18+."""
+    return [is_confirmed_18_plus(ch) for ch in batch]
+
+
 def run_strict_18_plus_stage(channels: list) -> tuple[list, int]:
-    """STAGE: STRICT 18+ CLEANUP — only confirmed adult category."""
-    log.info("STAGE: STRICT 18+ CLEANUP")
+    """
+    STAGE 4: STRICT 18+ CLEANUP — only confirmed adult category.
+    Parallel path: up to 50 workers classify batches; results merged in order.
+    """
+    log.info("STAGE 4: STRICT 18+ CLEANUP")
+    if not channels:
+        return [], 0
 
-    def _filter(batch):
-        return strict_18_plus_filter(batch)
+    workers = POOL_CONFIG.get("STRICT_18_PLUS", 50)
+    batches = _split_batches(channels, workers)
 
-    if POOL_MANAGER is not None and "STRICT_18_PLUS" in POOL_CONFIG:
-        future = POOL_MANAGER.submit(
-            "STRICT_18_PLUS",
-            _filter,
-            channels,
-        )
-        kept, removed_list = future.result()
+    if POOL_MANAGER is not None and "STRICT_18_PLUS" in POOL_CONFIG and len(batches) > 1:
+        futures = [
+            POOL_MANAGER.submit("STRICT_18_PLUS", _adult_batch_flags, batch)
+            for batch in batches
+        ]
+        flag_batches = [f.result() for f in futures]
     else:
-        kept, removed_list = strict_18_plus_filter(channels)
+        flag_batches = [_adult_batch_flags(batch) for batch in batches]
+
+    kept = []
+    removed_list = []
+    for batch, flags in zip(batches, flag_batches):
+        for ch, is_adult in zip(batch, flags):
+            if is_adult:
+                removed_list.append(ch)
+            else:
+                kept.append(ch)
 
     if removed_list:
         write_removed_18_plus(REMOVED_18_PLUS_FILE, removed_list)
         log.info(
-            "STRICT 18+ CLEANUP: removed=%d retained=%d audit=%s",
+            "STRICT 18+ CLEANUP: removed=%d retained=%d batches=%d workers=%d audit=%s",
             len(removed_list),
             len(kept),
+            len(batches),
+            workers,
             REMOVED_18_PLUS_FILE,
         )
     else:
-        log.info("STRICT 18+ CLEANUP: removed=0 retained=%d", len(kept))
+        log.info(
+            "STRICT 18+ CLEANUP: removed=0 retained=%d batches=%d workers=%d",
+            len(kept),
+            len(batches),
+            workers,
+        )
 
     return kept, len(removed_list)
 
@@ -3059,7 +3217,7 @@ def analyze_channel(channel):
 
 def analyze_all(channels):
 
-    log.info("STAGE 3: ANALYSIS")
+    log.info("STAGE 5: ANALYSIS")
 
     results = run_pool(
         "ANALYSIS",
@@ -3287,7 +3445,7 @@ def head_check(channel):
 
 def run_head_stage(channels):
 
-    log.info("STAGE 4: HTTP HEAD")
+    log.info("STAGE 6: HTTP HEAD")
 
     results = run_pool(
         "HTTP_HEAD",
@@ -3697,7 +3855,7 @@ def get_check(channel):
 
 def run_get_stage(channels):
 
-    log.info("STAGE 5: HTTP GET")
+    log.info("STAGE 7: HTTP GET")
 
     results = run_pool(
         "HTTP_GET",
@@ -3886,7 +4044,7 @@ def run_ffprobe_task(item):
 
 def run_ffprobe_stage(channels, get_results, ffprobe_path):
 
-    log.info("STAGE 6: FFPROBE")
+    log.info("STAGE 8: FFPROBE")
 
     tasks = []
 
@@ -4031,7 +4189,7 @@ def playback_task(item):
 
 def run_playback_stage(channels, get_results, ffmpeg_path):
 
-    log.info("STAGE 7: PLAYBACK TEST")
+    log.info("STAGE 9: PLAYBACK TEST")
 
     tasks = []
 
@@ -4168,7 +4326,7 @@ def run_stability_stage(
             for channel in channels
         }
 
-    log.info("STAGE 8: STABILITY CHECK")
+    log.info("STAGE 10: STABILITY CHECK")
 
     tasks = []
 
@@ -5009,7 +5167,7 @@ def main():
         # STAGE 5: ANALYSIS
         # ----------------------------------------------------
 
-        set_telemetry_stage(5, "ANALYSIS")
+        set_telemetry_stage(5, "ANALYSIS", operations_planned=len(channels))
         write_live_state()
         analyzed = analyze_all(
             channels
@@ -5020,7 +5178,7 @@ def main():
         # STAGE 6: HTTP HEAD
         # ----------------------------------------------------
 
-        set_telemetry_stage(6, "HTTP_HEAD")
+        set_telemetry_stage(6, "HTTP_HEAD", operations_planned=len(analyzed))
         write_live_state()
         head_results = run_head_stage(
             analyzed
@@ -5031,7 +5189,7 @@ def main():
         # STAGE 7: HTTP GET
         # ----------------------------------------------------
 
-        set_telemetry_stage(7, "HTTP_GET")
+        set_telemetry_stage(7, "HTTP_GET", operations_planned=len(analyzed))
         write_live_state()
         get_results = run_get_stage(
             analyzed
@@ -5042,7 +5200,7 @@ def main():
         # STAGE 8: FFPROBE
         # ----------------------------------------------------
 
-        set_telemetry_stage(8, "FFPROBE")
+        set_telemetry_stage(8, "FFPROBE", operations_planned=len(analyzed))
         write_live_state()
         ffprobe_results = run_ffprobe_stage(
             analyzed,
@@ -5055,7 +5213,7 @@ def main():
         # STAGE 9: PLAYBACK TEST
         # ----------------------------------------------------
 
-        set_telemetry_stage(9, "PLAYBACK_TEST")
+        set_telemetry_stage(9, "PLAYBACK_TEST", operations_planned=len(analyzed))
         write_live_state()
         if PLAYBACK_TEST_ENABLED:
 
@@ -5081,7 +5239,7 @@ def main():
         # STAGE 10: STABILITY
         # ----------------------------------------------------
 
-        set_telemetry_stage(10, "STABILITY_CHECK")
+        set_telemetry_stage(10, "STABILITY_CHECK", operations_planned=len(analyzed))
         write_live_state()
         stability_results = run_stability_stage(
             analyzed,
@@ -5231,7 +5389,8 @@ def main():
             """
             return _validate_candidate_sync(candidate)
 
-        set_telemetry_stage(9, "IMAGE_RECOVERY")
+        # IMAGE_RECOVERY is a pool, not a numbered pipeline stage (use 11)
+        set_telemetry_stage(11, "IMAGE_RECOVERY_POOL")
         write_live_state()
         recovery_result = recover_image_records(
             raw_records,
@@ -5468,7 +5627,7 @@ def main():
         log.info("=" * 78)
 
         log.info("ALL STAGES FINISHED")
-        set_telemetry_stage(10, "FINISHED")
+        set_telemetry_stage(12, "FINISHED")
         mark_session_outcome("SUCCESS", exit_code=0)
         write_live_state(force=True)
 
