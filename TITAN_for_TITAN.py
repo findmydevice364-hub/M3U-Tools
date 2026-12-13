@@ -1630,6 +1630,13 @@ class TitanMonitor:
                 "actual_display": format_hms_ms(actual),
                 "operations": entry.get("operations"),
                 "operations_planned": entry.get("operations_planned"),
+                "ops_per_second": entry.get("ops_per_second"),
+                "eta_seconds": entry.get("eta_seconds"),
+                "eta_display": format_hms_ms(entry.get("eta_seconds")),
+                "estimated_total_seconds": entry.get("estimated_total_seconds"),
+                "estimated_total_display": format_hms_ms(
+                    entry.get("estimated_total_seconds")
+                ),
                 "duplicates_removed": entry.get("duplicates_removed"),
                 "adult_removed": entry.get("adult_removed"),
             })
@@ -1733,8 +1740,12 @@ class TitanMonitor:
                 lines.append(
                     f"     Запланировано операций:          => [ {st.get('operations_planned')} ]"
                 )
+            est = st.get("estimated_total_display") or format_hms_ms(st.get("estimated_total_seconds"))
+            eta = st.get("eta_display") or format_hms_ms(st.get("eta_seconds"))
+            rate = st.get("ops_per_second")
             lines.append(
-                f"  4. Расчётное время выполнения:      => [ {format_hms_ms(None)} ]  (оценка недоступна без throughput)"
+                f"  4. Расчётное время выполнения:      => [ {est} ]  "
+                f"(ETA remaining: {eta}; rate={rate} ops/s)"
             )
             lines.append(
                 f"  5. Фактическое время выполнения:    => [ {st.get('actual_display')} ]"
@@ -2061,12 +2072,34 @@ class TitanMonitor:
                                 "pid_file": str(self.pid_file or "NONE"),
                                 "live_state": str(self.live_state_path),
                                 "hint": "Start main TITAN; monitor will attach automatically",
+                                "wait_timeout": self.args.wait_timeout,
                             },
                             critical=True,
                         )
                         waiting_announced = True
                         attached_announced = False
                     now = time.monotonic()
+                    # Do not wait forever: if TITAN never appears, exit TIMEOUT
+                    if (
+                        not self.main_seen
+                        and self.args.wait_timeout
+                        and self.args.wait_timeout > 0
+                        and (now - self.start_monotonic) >= self.args.wait_timeout
+                    ):
+                        self.session_outcome = SESSION_TIMEOUT
+                        self.session_outcome_reason = (
+                            f"main TITAN did not appear within "
+                            f"{self.args.wait_timeout}s"
+                        )
+                        self.event(
+                            "SESSION_OUTCOME",
+                            {
+                                "outcome": SESSION_TIMEOUT,
+                                "reason": self.session_outcome_reason,
+                            },
+                            critical=True,
+                        )
+                        break
                     if now - self.last_report_time >= self.args.report_interval:
                         self.save_state()
                         self.save_report()
@@ -2181,6 +2214,13 @@ def parse_args():
         "--exit-grace",
         type=float,
         default=3.0
+    )
+
+    parser.add_argument(
+        "--wait-timeout",
+        type=float,
+        default=600.0,
+        help="Max seconds to wait for main TITAN to appear before TIMEOUT exit (0=forever)",
     )
 
     args = parser.parse_args()
