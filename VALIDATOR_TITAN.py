@@ -89,6 +89,22 @@ SOURCES_REPORT = OUTPUT_DIR / "sources_report.csv"
 SUMMARY_FILE = OUTPUT_DIR / "summary.txt"
 TITAN_REPORT = OUTPUT_DIR / "TITAN_REPORT.txt"
 
+# Live telemetry for independent TITAN_for_TITAN monitor
+LIVE_STATE_FILE = OUTPUT_DIR / "TITAN_LIVE_STATE.json"
+PID_FILE = Path("titan.pid")
+EXIT_CODE_FILE = Path("titan.exit")
+
+# Shared progress visible to the external monitor
+_TELEMETRY = {
+    "current_stage": "INIT",
+    "stage_number": 0,
+    "channels_total": 0,
+    "raw_records": 0,
+    "extra": {},
+}
+_TELEMETRY_LOCK = threading.Lock()
+_TELEMETRY_STOP = threading.Event()
+
 # ------------------------------------------------------------
 # SEVEN INDEPENDENT POOLS
 # These are each pool's base capacity.
@@ -290,13 +306,126 @@ SOURCES = [
 # LOGGING
 # ============================================================
 
+# Console + file so TITAN_for_TITAN can follow the log without external redirect.
+_LOG_FORMAT = "%(asctime)s [%(levelname)-7s] %(message)s"
+_LOG_DATEFMT = "%Y-%m-%d %H:%M:%S"
+
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)-7s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
+    format=_LOG_FORMAT,
+    datefmt=_LOG_DATEFMT,
 )
 
 log = logging.getLogger("M3U_TITAN")
+
+# File handler for independent monitor (read-only tail)
+_TITAN_LOG_FILE = OUTPUT_DIR / "titan.log"
+try:
+    _fh = logging.FileHandler(_TITAN_LOG_FILE, encoding="utf-8")
+    _fh.setLevel(logging.INFO)
+    _fh.setFormatter(logging.Formatter(_LOG_FORMAT, datefmt=_LOG_DATEFMT))
+    log.addHandler(_fh)
+except OSError:
+    pass
+
+
+# ============================================================
+# LIVE TELEMETRY (for TITAN_for_TITAN independent monitor)
+# ============================================================
+
+def _atomic_write_json(path: Path, data: dict) -> None:
+    """Write JSON atomically so the monitor never sees a partial file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    text = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def set_telemetry_stage(stage_number: int, stage_name: str, **extra) -> None:
+    """Update current stage visible to the external monitor."""
+    with _TELEMETRY_LOCK:
+        _TELEMETRY["stage_number"] = stage_number
+        _TELEMETRY["current_stage"] = stage_name
+        if extra:
+            _TELEMETRY["extra"].update(extra)
+
+
+def update_telemetry(**kwargs) -> None:
+    """Update arbitrary progress counters for the monitor."""
+    with _TELEMETRY_LOCK:
+        for key, value in kwargs.items():
+            if key == "extra" and isinstance(value, dict):
+                _TELEMETRY["extra"].update(value)
+            else:
+                _TELEMETRY[key] = value
+
+
+def write_live_state(force: bool = False) -> None:
+    """
+    Snapshot current pool + progress state for TITAN_for_TITAN.
+    Safe to call from any thread. Never raises into the main pipeline.
+    """
+    try:
+        pools = {}
+        reserve = {}
+        if POOL_MANAGER is not None:
+            try:
+                snap = POOL_MANAGER.snapshot()
+                reserve = snap.pop("_reserve", {}) or {}
+                pools = snap
+            except Exception:
+                pools = {}
+                reserve = {}
+
+        with _TELEMETRY_LOCK:
+            state = {
+                "utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                "version": VERSION,
+                "pid": os.getpid(),
+                "current_stage": _TELEMETRY.get("current_stage", "UNKNOWN"),
+                "stage_number": _TELEMETRY.get("stage_number", 0),
+                "channels_total": _TELEMETRY.get("channels_total", 0),
+                "raw_records": _TELEMETRY.get("raw_records", 0),
+                "extra": dict(_TELEMETRY.get("extra") or {}),
+                "pools": pools,
+                "reserve": reserve,
+                "running": POOL_MANAGER is not None and getattr(POOL_MANAGER, "running", False),
+            }
+
+        _atomic_write_json(LIVE_STATE_FILE, state)
+    except Exception as exc:
+        # Telemetry must never break the validator.
+        try:
+            log.debug("live state write failed: %s", exc)
+        except Exception:
+            pass
+
+
+def _telemetry_loop(interval: float = 2.0) -> None:
+    """Background thread: keep TITAN_LIVE_STATE.json fresh while running."""
+    while not _TELEMETRY_STOP.wait(interval):
+        write_live_state()
+
+
+def start_telemetry_thread(interval: float = 2.0) -> threading.Thread:
+    t = threading.Thread(
+        target=_telemetry_loop,
+        args=(interval,),
+        name="TITAN-TELEMETRY",
+        daemon=True,
+    )
+    t.start()
+    return t
+
+
+def stop_telemetry_thread() -> None:
+    _TELEMETRY_STOP.set()
+    write_live_state(force=True)
 
 
 # ============================================================
@@ -4309,6 +4438,13 @@ def main():
     global POOL_MANAGER
 
     started = time.time()
+    exit_code = 0
+
+    # Publish PID immediately so the independent monitor can attach.
+    try:
+        PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
+    except OSError:
+        pass
 
     log.info("=" * 78)
 
@@ -4337,18 +4473,26 @@ def main():
         POOL_CONFIG
     )
 
+    # Background live-state writer for TITAN_for_TITAN monitor
+    start_telemetry_thread(interval=2.0)
+    set_telemetry_stage(0, "INIT")
+    write_live_state()
+
     try:
 
         # ----------------------------------------------------
         # MEDIA BINARIES
         # ----------------------------------------------------
 
+        set_telemetry_stage(0, "MEDIA_BINARIES")
         ffmpeg_path, ffprobe_path = ensure_media_binaries()
 
         # ----------------------------------------------------
         # STAGE 1: DOWNLOAD
         # ----------------------------------------------------
 
+        set_telemetry_stage(1, "DOWNLOAD")
+        write_live_state()
         downloaded = download_all_sources()
 
         # ----------------------------------------------------
@@ -4367,11 +4511,15 @@ def main():
             "Raw M3U records indexed (duplicates retained): %d",
             len(raw_records),
         )
+        update_telemetry(raw_records=len(raw_records))
+        write_live_state()
 
         # ----------------------------------------------------
         # STAGE 2: PARSING
         # ----------------------------------------------------
 
+        set_telemetry_stage(2, "PARSING")
+        write_live_state()
         parsed = parse_all_sources(
             downloaded
         )
@@ -4388,6 +4536,8 @@ def main():
             "Unique channels after deduplication: %d",
             len(channels),
         )
+        update_telemetry(channels_total=len(channels))
+        write_live_state()
 
         if not channels:
             raise RuntimeError("No channels collected from sources")
@@ -4396,6 +4546,8 @@ def main():
         # STAGE 3: ANALYSIS
         # ----------------------------------------------------
 
+        set_telemetry_stage(3, "ANALYSIS")
+        write_live_state()
         analyzed = analyze_all(
             channels
         )
@@ -4404,6 +4556,8 @@ def main():
         # STAGE 4: HTTP HEAD
         # ----------------------------------------------------
 
+        set_telemetry_stage(4, "HTTP_HEAD")
+        write_live_state()
         head_results = run_head_stage(
             analyzed
         )
@@ -4412,6 +4566,8 @@ def main():
         # STAGE 5: HTTP GET
         # ----------------------------------------------------
 
+        set_telemetry_stage(5, "HTTP_GET")
+        write_live_state()
         get_results = run_get_stage(
             analyzed
         )
@@ -4420,6 +4576,8 @@ def main():
         # STAGE 6: FFPROBE
         # ----------------------------------------------------
 
+        set_telemetry_stage(6, "FFPROBE")
+        write_live_state()
         ffprobe_results = run_ffprobe_stage(
             analyzed,
             get_results,
@@ -4430,6 +4588,8 @@ def main():
         # STAGE 7: PLAYBACK TEST
         # ----------------------------------------------------
 
+        set_telemetry_stage(7, "PLAYBACK_TEST")
+        write_live_state()
         if PLAYBACK_TEST_ENABLED:
 
             playback_results = run_playback_stage(
@@ -4453,6 +4613,8 @@ def main():
         # STAGE 8: STABILITY
         # ----------------------------------------------------
 
+        set_telemetry_stage(8, "STABILITY_CHECK")
+        write_live_state()
         stability_results = run_stability_stage(
             analyzed,
             get_results,
@@ -4600,6 +4762,8 @@ def main():
             """
             return _validate_candidate_sync(candidate)
 
+        set_telemetry_stage(9, "IMAGE_RECOVERY")
+        write_live_state()
         recovery_result = recover_image_records(
             raw_records,
             validate_candidate=validate_candidate,
@@ -4612,6 +4776,12 @@ def main():
             len(recovery_result.unresolved),
             len(recovery_result.image_detections),
         )
+        update_telemetry(extra={
+            "recovered": len(recovery_result.recovered),
+            "unresolved": len(recovery_result.unresolved),
+            "image_detections": len(recovery_result.image_detections),
+        })
+        write_live_state()
 
         # ----------------------------------------------------
         # APPLY RECOVERED URLS INTO MAIN RESULTS / FINAL PLAYLIST
@@ -4829,12 +4999,35 @@ def main():
         log.info("=" * 78)
 
         log.info("ALL STAGES FINISHED")
+        set_telemetry_stage(10, "FINISHED")
+        write_live_state()
+
+    except Exception:
+        exit_code = 1
+        raise
 
     finally:
 
-        POOL_MANAGER.shutdown(
-            wait=True
-        )
+        try:
+            stop_telemetry_thread()
+        except Exception:
+            pass
+
+        try:
+            if POOL_MANAGER is not None:
+                POOL_MANAGER.shutdown(wait=True)
+        except Exception:
+            pass
+
+        try:
+            EXIT_CODE_FILE.write_text(str(exit_code), encoding="utf-8")
+        except OSError:
+            pass
+
+        try:
+            write_live_state(force=True)
+        except Exception:
+            pass
 
 
 # ============================================================
@@ -4846,15 +5039,26 @@ if __name__ == "__main__":
     try:
 
         main()
+        sys.exit(0)
 
     except KeyboardInterrupt:
 
         log.warning("Interrupted by user")
-
+        try:
+            EXIT_CODE_FILE.write_text("130", encoding="utf-8")
+            set_telemetry_stage(-1, "INTERRUPTED")
+            write_live_state(force=True)
+        except Exception:
+            pass
         sys.exit(130)
 
     except Exception:
 
         log.exception("FATAL ERROR")
-
+        try:
+            EXIT_CODE_FILE.write_text("1", encoding="utf-8")
+            set_telemetry_stage(-1, "FATAL_ERROR")
+            write_live_state(force=True)
+        except Exception:
+            pass
         sys.exit(1)
