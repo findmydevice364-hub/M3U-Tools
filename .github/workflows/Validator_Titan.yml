@@ -9,6 +9,11 @@ on:
 permissions:
   contents: write
 
+# Prevent simultaneous archive operations
+concurrency:
+  group: titan-archive-main
+  cancel-in-progress: false
+
 jobs:
   TITAN-VALIDATION:
     name: TITAN TELEMETRY + VALIDATION
@@ -32,6 +37,7 @@ jobs:
 
       - name: Install dependencies
         run: |
+          set -e
           python -m pip install --upgrade pip
           pip install requests
 
@@ -42,6 +48,8 @@ jobs:
       - name: START TITAN LOGGER
         id: logger
         run: |
+          set -e
+
           mkdir -p TITAN VALIDATOR/results
 
           rm -f VALIDATOR/titan.pid
@@ -111,18 +119,19 @@ jobs:
 
           echo "VALIDATOR EXIT CODE: $VALIDATOR_EXIT"
 
-          # Logger must finalize the session first.
+          # Continue workflow for logger finalization
+          # and results collection.
 
           exit 0
 
       # ==================================================
-      # 4. LOGGER NATURAL FINALIZATION
+      # 4. LOGGER FINALIZATION
       # ==================================================
 
       - name: WAIT FOR LOGGER FINALIZATION
         if: always()
         run: |
-          echo "WAITING FOR LOGGER TO FINALIZE SESSION"
+          echo "WAITING FOR LOGGER FINALIZATION"
 
           LOGGER_PID=""
 
@@ -130,24 +139,43 @@ jobs:
             LOGGER_PID=$(cat TITAN/LOGGER_PID)
           fi
 
-          if [ -n "$LOGGER_PID" ]; then
+          if [ -z "$LOGGER_PID" ]; then
+            echo "WARNING: LOGGER PID NOT AVAILABLE"
+          else
+
+            FINISHED=0
 
             for i in $(seq 1 60); do
+
+              if [ -f VALIDATOR/titan.exit ]; then
+                echo "LOGGER EXIT FILE DETECTED"
+                FINISHED=1
+                break
+              fi
+
               if ! kill -0 "$LOGGER_PID" 2>/dev/null; then
-                echo "LOGGER FINISHED NATURALLY"
+                echo "LOGGER PROCESS NO LONGER RUNNING"
                 break
               fi
 
               sleep 1
             done
 
-            if kill -0 "$LOGGER_PID" 2>/dev/null; then
+            if [ "$FINISHED" -ne 1 ] && \
+               kill -0 "$LOGGER_PID" 2>/dev/null; then
+
               echo "WARNING: LOGGER DID NOT FINISH IN TIME"
-              echo "REQUESTING LOGGER FINALIZATION VIA SIGTERM"
+              echo "REQUESTING SIGTERM"
 
               kill -TERM "$LOGGER_PID" 2>/dev/null || true
 
               for i in $(seq 1 15); do
+
+                if [ -f VALIDATOR/titan.exit ]; then
+                  FINISHED=1
+                  break
+                fi
+
                 if ! kill -0 "$LOGGER_PID" 2>/dev/null; then
                   break
                 fi
@@ -156,12 +184,20 @@ jobs:
               done
             fi
 
-            if kill -0 "$LOGGER_PID" 2>/dev/null; then
+            if [ ! -f VALIDATOR/titan.exit ] && \
+               kill -0 "$LOGGER_PID" 2>/dev/null; then
+
               echo "LOGGER STUCK — LAST RESORT SIGKILL"
+
               kill -KILL "$LOGGER_PID" 2>/dev/null || true
             fi
 
-            wait "$LOGGER_PID" 2>/dev/null || true
+            if [ -f VALIDATOR/titan.exit ]; then
+              echo "LOGGER EXIT CODE:"
+              cat VALIDATOR/titan.exit
+            else
+              echo "WARNING: LOGGER EXIT CODE FILE NOT CREATED"
+            fi
           fi
 
           echo "LOGGER FINALIZATION STEP COMPLETED"
@@ -178,19 +214,20 @@ jobs:
         run: |
           set -e
 
+          # Folder is ALWAYS the GitHub run number.
           RUN_ID="${GITHUB_RUN_NUMBER}"
-
-          if [ "${GITHUB_RUN_ATTEMPT}" -gt 1 ]; then
-            RUN_ID="${RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}"
-          fi
-
           DEST="results/TITAN/${RUN_ID}"
 
           echo "======================================"
           echo "COLLECTING TITAN RUN"
-          echo "RUN ID: $RUN_ID"
+          echo "RUN NUMBER: $RUN_ID"
+          echo "RUN ATTEMPT: ${GITHUB_RUN_ATTEMPT}"
           echo "DESTINATION: $DEST"
           echo "======================================"
+
+          # Remove previous archive from the same run
+          # so retries cannot leave stale files behind.
+          rm -rf "$DEST"
 
           mkdir -p "$DEST/TITAN"
           mkdir -p "$DEST/VALIDATOR/results"
@@ -214,6 +251,72 @@ jobs:
           else
             echo "WARNING: VALIDATOR RESULTS NOT FOUND"
           fi
+
+          # ----------------------------------
+          # VERIFY VALIDATOR FILES
+          # ----------------------------------
+
+          echo "======================================"
+          echo "VERIFYING VALIDATOR RESULTS"
+          echo "======================================"
+
+          mkdir -p /tmp/titan_verify
+
+          (
+            cd VALIDATOR/results
+            find . -type f -print0 |
+              sort -z |
+              xargs -0 -r sha256sum
+          ) > /tmp/titan_verify/source.sha256
+
+          (
+            cd "$DEST/VALIDATOR/results"
+            find . -type f -print0 |
+              sort -z |
+              xargs -0 -r sha256sum
+          ) > /tmp/titan_verify/archive.sha256
+
+          SOURCE_COUNT=$(find VALIDATOR/results -type f | wc -l)
+          ARCHIVE_COUNT=$(find "$DEST/VALIDATOR/results" -type f | wc -l)
+
+          echo "SOURCE FILES: $SOURCE_COUNT"
+          echo "ARCHIVE FILES: $ARCHIVE_COUNT"
+
+          if [ "$SOURCE_COUNT" -ne "$ARCHIVE_COUNT" ]; then
+            echo "ERROR: FILE COUNT MISMATCH"
+            exit 1
+          fi
+
+          if ! diff -u \
+            /tmp/titan_verify/source.sha256 \
+            /tmp/titan_verify/archive.sha256; then
+
+            echo "ERROR: CHECKSUM MISMATCH"
+            exit 1
+          fi
+
+          echo "VALIDATOR RESULTS CHECKSUM VERIFIED"
+
+          # ----------------------------------
+          # TITAN LOGGER INVENTORY
+          # ----------------------------------
+
+          echo "======================================"
+          echo "TITAN LOGGER INVENTORY"
+          echo "======================================"
+
+          find "$DEST/TITAN" -type f -printf '%P\n' | sort
+
+          # ----------------------------------
+          # VALIDATOR INVENTORY
+          # ----------------------------------
+
+          echo "======================================"
+          echo "VALIDATOR ARCHIVE INVENTORY"
+          echo "======================================"
+
+          find "$DEST/VALIDATOR/results" \
+            -type f -printf '%P\n' | sort
 
           # ----------------------------------
           # EXIT STATUS FILES
@@ -258,6 +361,10 @@ jobs:
           VALIDATOR EXIT CODE: ${VALIDATOR_EXIT}
           LOGGER EXIT CODE: ${LOGGER_EXIT}
 
+          VALIDATOR SOURCE FILES: ${SOURCE_COUNT}
+          VALIDATOR ARCHIVE FILES: ${ARCHIVE_COUNT}
+          CHECKSUM VERIFICATION: PASSED
+
           CONTENTS:
           - TITAN/      LOGGER TELEMETRY
           - VALIDATOR/  VALIDATOR RESULTS
@@ -296,7 +403,7 @@ jobs:
           retention-days: 30
 
       # ==================================================
-      # 8. SAVE RESULTS INTO GITHUB REPOSITORY
+      # 8. SAVE RESULTS INTO CURRENT REPOSITORY
       # ==================================================
 
       - name: SAVE TITAN RESULTS TO REPOSITORY
@@ -306,14 +413,24 @@ jobs:
           set -e
 
           DEST="${{ steps.collect.outputs.archive_path }}"
+          RUN_ID="${{ steps.collect.outputs.run_id }}"
 
           echo "======================================"
           echo "SAVING TITAN RESULTS TO REPOSITORY"
+          echo "RUN NUMBER: $RUN_ID"
           echo "DESTINATION: $DEST"
           echo "======================================"
 
+          if [ ! -d "$DEST" ]; then
+            echo "ERROR: ARCHIVE DIRECTORY NOT FOUND"
+            exit 1
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          echo "FILES BEFORE GIT ADD:"
+          find "$DEST" -type f -printf '%P\n' | sort
 
           git add -- "$DEST"
 
@@ -322,9 +439,44 @@ jobs:
             exit 0
           fi
 
-          git commit -m "TITAN: archive run ${{ steps.collect.outputs.run_id }}"
+          git commit -m "TITAN: archive run $RUN_ID"
 
-          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          # ----------------------------------
+          # FETCH + REBASE + PUSH WITH RETRIES
+          # ----------------------------------
+
+          PUSH_SUCCESS=0
+
+          for ATTEMPT in 1 2 3; do
+
+            echo "======================================"
+            echo "GIT PUSH ATTEMPT: $ATTEMPT / 3"
+            echo "======================================"
+
+            git fetch origin "$GITHUB_REF_NAME"
+
+            if ! git rebase "origin/$GITHUB_REF_NAME"; then
+              echo "ERROR: REBASE FAILED"
+              git rebase --abort || true
+              exit 1
+            fi
+
+            if git push origin \
+              "HEAD:refs/heads/${GITHUB_REF_NAME}"; then
+
+              PUSH_SUCCESS=1
+              break
+            fi
+
+            echo "WARNING: PUSH FAILED — RETRYING"
+
+            sleep 3
+          done
+
+          if [ "$PUSH_SUCCESS" -ne 1 ]; then
+            echo "ERROR: TITAN ARCHIVE PUSH FAILED"
+            exit 1
+          fi
 
           echo "TITAN RESULTS SUCCESSFULLY SAVED"
 
@@ -370,6 +522,11 @@ jobs:
 
           if [ "${{ steps.archive_commit.outcome }}" != "success" ]; then
             echo "ERROR: REPOSITORY ARCHIVE FAILED"
+            exit 1
+          fi
+
+          if [ "$LOGGER_EXIT" != "0" ]; then
+            echo "ERROR: LOGGER FAILED OR EXIT CODE UNAVAILABLE"
             exit 1
           fi
 
