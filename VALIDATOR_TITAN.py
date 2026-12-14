@@ -57,6 +57,7 @@ import html
 import signal
 import atexit
 import traceback as traceback_mod
+import hashlib
 
 from pathlib import Path
 from collections import deque
@@ -262,31 +263,40 @@ POOL_CONFIG = {
     "ANALYSIS": 45,
     "HTTP_GET": 55,
     "HTTP_HEAD": 55,
-    "FFPROBE": 75,
+    "FFPROBE": 60,          # reduced: heavy decode moved to PLAYBACK
+    "PLAYBACK": 25,         # independent FFmpeg decode pool
+    "STABILITY": 20,        # independent stability pool
     "IMAGE_RECOVERY": 45,
 }
 
 TOTAL_WORKER_BUDGET = sum(POOL_CONFIG.values())
 
 # Capacity planning:
-# base = sum of all pool bases (465 with new stages)
-# max  = base + reserve 100 = 565
+# base = sum of all pool bases; max = base + reserve
 EXPECTED_V4_POOL_CONFIG = {
     "DOWNLOAD": 45,
     "PARSING": 45,
     "ANALYSIS": 45,
     "HTTP_GET": 55,
     "HTTP_HEAD": 55,
-    "FFPROBE": 75,
+    "FFPROBE": 60,
 }
 TITAN_ADDITIONAL_POOL_CONFIG = {
     "IMAGE_RECOVERY": 45,
     "EXACT_DEDUPLICATION": 50,
     "STRICT_18_PLUS": 50,
+    "PLAYBACK": 25,
+    "STABILITY": 20,
 }
 TITAN_ADDITIONAL_RESERVE_WORKERS = 100
-TITAN_EXPECTED_BASE_WORKERS = 465
-TITAN_EXPECTED_MAX_WORKERS = 565
+TITAN_EXPECTED_BASE_WORKERS = sum(POOL_CONFIG.values())  # 495
+TITAN_EXPECTED_MAX_WORKERS = TITAN_EXPECTED_BASE_WORKERS + TITAN_ADDITIONAL_RESERVE_WORKERS
+
+# Hard cap on concurrent FFmpeg/FFprobe child processes (independent of pool size)
+MAX_CONCURRENT_FFMPEG = 20
+MAX_CONCURRENT_FFPROBE = 40
+_FFMPEG_SEM = threading.Semaphore(MAX_CONCURRENT_FFMPEG)
+_FFPROBE_SEM = threading.Semaphore(MAX_CONCURRENT_FFPROBE)
 
 # Output for 18+ audit
 REMOVED_18_PLUS_FILE = OUTPUT_DIR / "REMOVED_18_PLUS.m3u"
@@ -340,10 +350,19 @@ PLAYBACK_TEST_ENABLED = True
 
 PLAYBACK_TEST_SECONDS = 5
 PLAYBACK_TIMEOUT = 25
+# FFmpeg protocol I/O timeout (microseconds) — abort hung network reads
+PLAYBACK_RW_TIMEOUT_US = 15_000_000
 
 STABILITY_CHECK_ENABLED = True
 STABILITY_PASSES = 2
 STABILITY_INTERVAL = 3
+
+# Heartbeat / telemetry schema
+TELEMETRY_SCHEMA_VERSION = "1.5.0"
+_HEARTBEAT_COUNTER = 0
+_PROGRESS_COUNTER = 0
+_LAST_PROGRESS_MONO = time.monotonic()
+_PEAK_RSS_BYTES = 0
 
 # ------------------------------------------------------------
 # FFPROBE
@@ -564,10 +583,12 @@ def close_telemetry_stage(ops_done: int | None = None, **extra) -> None:
             actual = entry.get("actual_seconds") or 0.0
             if actual > 0 and ops_done:
                 entry["ops_per_second"] = round(ops_done / actual, 6)
-            # Final ETA is zero when completed
             entry["eta_seconds"] = 0.0
             entry["estimated_total_seconds"] = actual
         entry.update(extra)
+        _TELEMETRY["last_successful_stage"] = name
+        _TELEMETRY["progress_counter"] = int(_TELEMETRY.get("progress_counter") or 0) + 1
+        _TELEMETRY["last_progress_utc"] = now_utc
 
 
 # Map stage names to pool names for live progress / ETA
@@ -580,10 +601,33 @@ _STAGE_POOL_HINTS = {
     "HTTP_HEAD": "HTTP_HEAD",
     "HTTP_GET": "HTTP_GET",
     "FFPROBE": "FFPROBE",
-    "PLAYBACK_TEST": "FFPROBE",
-    "STABILITY_CHECK": "FFPROBE",
+    "PLAYBACK_TEST": "PLAYBACK",
+    "STABILITY_CHECK": "STABILITY",
     "IMAGE_RECOVERY_POOL": "IMAGE_RECOVERY",
 }
+
+
+def assign_channel_id(channel: dict, index: int) -> dict:
+    """
+    Unique stable id per record. Same URL + different EXTINF remain distinct.
+    Used as key in result dicts so merge never collapses different channels.
+    """
+    if channel.get("channel_id"):
+        return channel
+    # Prefer raw pair for stability across rewrite
+    raw_ext = channel.get("raw_extinf") or channel.get("extinf") or ""
+    raw_url = channel.get("raw_url") or channel.get("original_url") or channel.get("url") or ""
+    digest = hashlib.sha1(
+        f"{index}\0{raw_ext}\0{raw_url}".encode("utf-8", errors="replace")
+    ).hexdigest()[:16]
+    channel["channel_id"] = f"ch_{index}_{digest}"
+    channel["channel_index"] = index
+    return channel
+
+
+def channel_key(channel: dict) -> str:
+    """Lookup key for result maps: channel_id if present, else url (legacy)."""
+    return channel.get("channel_id") or channel.get("url") or ""
 
 
 def _estimate_eta(entry: dict, pools: dict) -> None:
@@ -656,9 +700,44 @@ def write_live_state(force: bool = False) -> None:
                     _estimate_eta(item, pools)
                 stages_out[key] = item
             outcome = dict(_SESSION_OUTCOME)
+            global _HEARTBEAT_COUNTER, _PEAK_RSS_BYTES
+            _HEARTBEAT_COUNTER += 1
+            # Best-effort RSS of this process
+            rss = 0
+            try:
+                with open("/proc/self/status", "r", encoding="utf-8") as f:
+                    for line in f:
+                        if line.startswith("VmRSS:"):
+                            rss = int(line.split()[1]) * 1024
+                            break
+            except Exception:
+                pass
+            if rss > _PEAK_RSS_BYTES:
+                _PEAK_RSS_BYTES = rss
+
+            # Count active media children via /proc if possible
+            active_ffmpeg = 0
+            active_ffprobe = 0
+            try:
+                for entry in os.listdir("/proc"):
+                    if not entry.isdigit():
+                        continue
+                    try:
+                        with open(f"/proc/{entry}/comm", "r", encoding="utf-8") as cf:
+                            name = cf.read().strip().lower()
+                        if name == "ffmpeg":
+                            active_ffmpeg += 1
+                        elif name == "ffprobe":
+                            active_ffprobe += 1
+                    except Exception:
+                        continue
+            except Exception:
+                pass
+
             state = {
                 "utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                 "version": VERSION,
+                "telemetry_schema_version": TELEMETRY_SCHEMA_VERSION,
                 "pid": os.getpid(),
                 "run_id": RUN_ID,
                 "session_status": outcome.get("status", "RUNNING"),
@@ -667,11 +746,21 @@ def write_live_state(force: bool = False) -> None:
                 "exit_code": outcome.get("exit_code"),
                 "current_stage": _TELEMETRY.get("current_stage", "UNKNOWN"),
                 "stage_number": _TELEMETRY.get("stage_number", 0),
+                "last_successful_stage": _TELEMETRY.get("last_successful_stage"),
                 "channels_total": _TELEMETRY.get("channels_total", 0),
                 "raw_records": _TELEMETRY.get("raw_records", 0),
                 "exact_duplicates_removed": _TELEMETRY.get("exact_duplicates_removed", 0),
                 "adult_18_plus_removed": _TELEMETRY.get("adult_18_plus_removed", 0),
                 "records_retained": _TELEMETRY.get("records_retained", 0),
+                "heartbeat_timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                "heartbeat_counter": _HEARTBEAT_COUNTER,
+                "last_progress_timestamp": _TELEMETRY.get("last_progress_utc"),
+                "last_progress_counter": _TELEMETRY.get("progress_counter", 0),
+                "memory_usage_mb": round(rss / (1024 * 1024), 2) if rss else None,
+                "peak_memory_mb": round(_PEAK_RSS_BYTES / (1024 * 1024), 2) if _PEAK_RSS_BYTES else None,
+                "active_threads": threading.active_count(),
+                "active_ffmpeg": active_ffmpeg,
+                "active_ffprobe": active_ffprobe,
                 "extra": dict(_TELEMETRY.get("extra") or {}),
                 "stages": stages_out,
                 "pools": pools,
@@ -680,10 +769,21 @@ def write_live_state(force: bool = False) -> None:
             }
 
         _atomic_write_json(LIVE_STATE_FILE, state)
+        if not getattr(write_live_state, "_announced", False):
+            write_live_state._announced = True
+            try:
+                log.info(
+                    "LIVE_STATE path: %s (run_id=%s stage=%s)",
+                    LIVE_STATE_FILE.resolve(),
+                    RUN_ID,
+                    state.get("current_stage"),
+                )
+            except Exception:
+                pass
     except Exception as exc:
         # Telemetry must never break the validator.
         try:
-            log.debug("live state write failed: %s", exc)
+            log.warning("live state write failed: %s", exc)
         except Exception:
             pass
 
@@ -694,7 +794,7 @@ def _telemetry_loop(interval: float = 2.0) -> None:
         write_live_state()
 
 
-def start_telemetry_thread(interval: float = 2.0) -> threading.Thread:
+def start_telemetry_thread(interval: float = 1.0) -> threading.Thread:
     t = threading.Thread(
         target=_telemetry_loop,
         args=(interval,),
@@ -4090,6 +4190,10 @@ def playback_test(channel, ffmpeg_path, target_url=None):
     The test attempts to decode a short sample.
     It does not require both audio and video:
     audio-only and video-only streams are valid.
+
+    Uses -rw_timeout to abort hung network I/O and a process-group kill
+    on subprocess timeout so orphan FFmpeg processes do not accumulate.
+    Concurrent FFmpeg is capped by _FFMPEG_SEM.
     """
 
     url = target_url or channel["url"]
@@ -4099,81 +4203,91 @@ def playback_test(channel, ffmpeg_path, target_url=None):
     )
 
     command = [
-
         ffmpeg_path,
-
         "-nostdin",
-
         "-hide_banner",
-
         "-v", "error",
-
+        "-rw_timeout", str(PLAYBACK_RW_TIMEOUT_US),
         "-headers", headers,
-
         "-i", url,
-
         "-t", str(PLAYBACK_TEST_SECONDS),
-
         "-map", "0:v:0?",
         "-map", "0:a:0?",
-
         "-f", "null",
-
         "-",
-
     ]
 
+    acquired = _FFMPEG_SEM.acquire(timeout=PLAYBACK_TIMEOUT + 5)
+    if not acquired:
+        return {
+            "playback_status": "PLAYBACK_ERROR",
+            "playback_error": "FFMPEG_SLOT_TIMEOUT",
+            "playback_target": url,
+            "channel_id": channel.get("channel_id"),
+        }
+
+    proc = None
     try:
-
-        result = subprocess.run(
+        # start_new_session so timeout can kill the whole process group
+        proc = subprocess.Popen(
             command,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=PLAYBACK_TIMEOUT,
+            start_new_session=True,
         )
-
-        if result.returncode == 0:
-
+        try:
+            stdout, stderr = proc.communicate(timeout=PLAYBACK_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            try:
+                proc.communicate(timeout=2)
+            except Exception:
+                pass
             return {
+                "playback_status": "PLAYBACK_TIMEOUT",
+                "playback_error": "PLAYBACK_TIMEOUT",
+                "playback_target": url,
+                "channel_id": channel.get("channel_id"),
+            }
 
+        if proc.returncode == 0:
+            return {
                 "playback_status": "PLAYBACK_OK",
                 "playback_error": "",
                 "playback_target": url,
-
+                "channel_id": channel.get("channel_id"),
             }
 
         error = (
-            result.stderr.strip()[-1500:]
+            (stderr or "").strip()[-1500:]
             or "FFMPEG_DECODE_FAILED"
         )
-
         return {
-
             "playback_status": "PLAYBACK_ERROR",
             "playback_error": error,
             "playback_target": url,
-
-        }
-
-    except subprocess.TimeoutExpired:
-
-        return {
-
-            "playback_status": "PLAYBACK_TIMEOUT",
-            "playback_error": "PLAYBACK_TIMEOUT",
-            "playback_target": url,
-
+            "channel_id": channel.get("channel_id"),
         }
 
     except Exception as exc:
-
         return {
-
             "playback_status": "PLAYBACK_ERROR",
             "playback_error": str(exc),
             "playback_target": url,
-
+            "channel_id": channel.get("channel_id"),
         }
+    finally:
+        try:
+            _FFMPEG_SEM.release()
+        except Exception:
+            pass
 
 
 def playback_task(item):
@@ -4188,39 +4302,81 @@ def playback_task(item):
 
 
 def run_playback_stage(channels, get_results, ffmpeg_path):
-
+    """
+    STAGE 9: PLAYBACK TEST on independent PLAYBACK pool.
+    Only channels with analysis URL_VALID-like readiness and GET_OK are tested.
+    Others receive PLAYBACK_SKIPPED with an explicit reason.
+    """
     log.info("STAGE 9: PLAYBACK TEST")
 
+    if not PLAYBACK_TEST_ENABLED:
+        return {
+            channel_key(ch): {
+                "playback_status": "NOT_CHECKED",
+                "playback_error": "DISABLED",
+                "playback_target": ch.get("url"),
+                "channel_id": ch.get("channel_id"),
+            }
+            for ch in channels
+        }
+
     tasks = []
+    skipped = {}
 
     for channel in channels:
+        key = channel_key(channel)
+        get_result = get_results.get(key) or get_results.get(channel.get("url"), {})
 
-        get_result = get_results.get(
-            channel["url"],
-            {},
-        )
+        # Pre-filter: only GET_OK (or equivalent success) go to FFmpeg
+        get_status = (get_result.get("get_status") or "").upper()
+        if get_status and get_status not in ("GET_OK", "OK", "SUCCESS"):
+            skipped[key] = {
+                "playback_status": "PLAYBACK_SKIPPED",
+                "playback_error": f"PREFILTER_GET:{get_status or 'MISSING'}",
+                "playback_target": channel.get("url"),
+                "channel_id": channel.get("channel_id"),
+            }
+            continue
+
+        analysis = (channel.get("analysis_status") or channel.get("url_status") or "").upper()
+        if analysis and analysis in ("URL_INVALID", "INVALID", "REJECTED"):
+            skipped[key] = {
+                "playback_status": "PLAYBACK_SKIPPED",
+                "playback_error": f"PREFILTER_ANALYSIS:{analysis}",
+                "playback_target": channel.get("url"),
+                "channel_id": channel.get("channel_id"),
+            }
+            continue
 
         target_url = (
             get_result.get("get_final_url")
             or channel["url"]
         )
+        tasks.append((channel, ffmpeg_path, target_url))
 
-        tasks.append((
-            channel,
-            ffmpeg_path,
-            target_url,
-        ))
+    pool_name = "PLAYBACK" if "PLAYBACK" in POOL_CONFIG else "FFPROBE"
+    if tasks:
+        results_list = run_pool(pool_name, playback_task, tasks)
+        tested = {
+            channel_key(ch): res
+            for (ch, _, _), res in zip(tasks, results_list)
+        }
+    else:
+        tested = {}
 
-    results = run_pool(
-        "FFPROBE",
-        playback_task,
-        tasks,
-    )
-
-    return {
-        channel["url"]: result
-        for channel, result in zip(channels, results)
-    }
+    out = dict(skipped)
+    out.update(tested)
+    # Ensure every channel has an entry
+    for ch in channels:
+        k = channel_key(ch)
+        if k not in out:
+            out[k] = {
+                "playback_status": "NOT_CHECKED",
+                "playback_error": "NO_TASK",
+                "playback_target": ch.get("url"),
+                "channel_id": ch.get("channel_id"),
+            }
+    return out
 
 
 # ============================================================
@@ -4313,47 +4469,93 @@ def run_stability_stage(
     get_results,
     ffprobe_path,
     ffmpeg_path,
+    ffprobe_results=None,
+    playback_results=None,
 ):
+    """
+    STAGE 10: STABILITY CHECK on independent STABILITY pool.
+    Prefer channels that already passed GET_OK + FFPROBE_OK + PLAYBACK_OK.
+    Others get NOT_CHECKED / SKIPPED without launching another FFmpeg round-trip.
+    """
 
     if not STABILITY_CHECK_ENABLED or STABILITY_PASSES < 2:
 
         return {
-            channel["url"]: {
+            channel_key(channel): {
                 "stability_status": "NOT_CHECKED",
                 "stability_http_code": "",
-                "stability_error": "",
+                "stability_error": "DISABLED_OR_SINGLE_PASS",
+                "channel_id": channel.get("channel_id"),
             }
             for channel in channels
         }
 
     log.info("STAGE 10: STABILITY CHECK")
+    ffprobe_results = ffprobe_results or {}
+    playback_results = playback_results or {}
 
     tasks = []
+    skipped = {}
 
     for channel in channels:
-
-        get_result = get_results.get(
-            channel["url"],
-            {},
+        key = channel_key(channel)
+        get_result = (
+            get_results.get(key)
+            or get_results.get(channel.get("url"), {})
+        )
+        probe = (
+            ffprobe_results.get(key)
+            or ffprobe_results.get(channel.get("url"), {})
+        )
+        play = (
+            playback_results.get(key)
+            or playback_results.get(channel.get("url"), {})
         )
 
-        tasks.append((
-            channel,
-            ffprobe_path,
-            ffmpeg_path,
-            get_result,
-        ))
+        get_ok = (get_result.get("get_status") or "").upper() in ("GET_OK", "OK", "SUCCESS")
+        probe_ok = (probe.get("ffprobe_status") or "").upper() in ("FFPROBE_OK", "OK")
+        play_ok = (play.get("playback_status") or "").upper() in ("PLAYBACK_OK", "OK")
 
-    results = run_pool(
-        "FFPROBE",
-        stability_task,
-        tasks,
-    )
+        if not (get_ok and probe_ok and play_ok):
+            reason_parts = []
+            if not get_ok:
+                reason_parts.append(f"get={get_result.get('get_status') or 'MISSING'}")
+            if not probe_ok:
+                reason_parts.append(f"ffprobe={probe.get('ffprobe_status') or 'MISSING'}")
+            if not play_ok:
+                reason_parts.append(f"playback={play.get('playback_status') or 'MISSING'}")
+            skipped[key] = {
+                "stability_status": "NOT_CHECKED",
+                "stability_http_code": "",
+                "stability_error": "PREFILTER:" + ",".join(reason_parts),
+                "channel_id": channel.get("channel_id"),
+            }
+            continue
 
-    return {
-        channel["url"]: result
-        for channel, result in zip(channels, results)
-    }
+        tasks.append((channel, ffprobe_path, ffmpeg_path, get_result))
+
+    pool_name = "STABILITY" if "STABILITY" in POOL_CONFIG else "FFPROBE"
+    if tasks:
+        results_list = run_pool(pool_name, stability_task, tasks)
+        tested = {
+            channel_key(ch): res
+            for (ch, _, _, _), res in zip(tasks, results_list)
+        }
+    else:
+        tested = {}
+
+    out = dict(skipped)
+    out.update(tested)
+    for ch in channels:
+        k = channel_key(ch)
+        if k not in out:
+            out[k] = {
+                "stability_status": "NOT_CHECKED",
+                "stability_http_code": "",
+                "stability_error": "NO_TASK",
+                "channel_id": ch.get("channel_id"),
+            }
+    return out
 
 
 # ============================================================
@@ -4461,6 +4663,22 @@ def classify_channel(item):
 # MERGE RESULTS
 # ============================================================
 
+def _result_lookup(results: dict, channel: dict) -> dict:
+    """Look up stage results by channel_id first, then legacy url key."""
+    if not results:
+        return {}
+    cid = channel.get("channel_id")
+    if cid and cid in results:
+        return results[cid]
+    key = channel_key(channel)
+    if key in results:
+        return results[key]
+    url = channel.get("url")
+    if url and url in results:
+        return results[url]
+    return {}
+
+
 def merge_results(
     channels,
     head_results,
@@ -4469,23 +4687,23 @@ def merge_results(
     playback_results,
     stability_results,
 ):
+    """
+    Merge stage results onto channels.
+    Prefer channel_id keys so identical URLs with different EXTINF stay distinct.
+    Falls back to url for legacy result maps.
+    """
 
     merged = []
 
     for channel in channels:
 
-        url = channel["url"]
-
         item = {
-
             **channel,
-
-            **head_results.get(url, {}),
-            **get_results.get(url, {}),
-            **ffprobe_results.get(url, {}),
-            **playback_results.get(url, {}),
-            **stability_results.get(url, {}),
-
+            **_result_lookup(head_results, channel),
+            **_result_lookup(get_results, channel),
+            **_result_lookup(ffprobe_results, channel),
+            **_result_lookup(playback_results, channel),
+            **_result_lookup(stability_results, channel),
         }
 
         item = classify_channel(item)
@@ -5048,7 +5266,7 @@ def main():
     )
 
     # Background live-state writer for TITAN_for_TITAN monitor
-    start_telemetry_thread(interval=2.0)
+    start_telemetry_thread(interval=1.0)
     set_telemetry_stage(0, "INIT")
     write_live_state()
 
@@ -5107,6 +5325,9 @@ def main():
         channels, source_stats = collect_channels(
             parsed
         )
+        # Assign unique channel_id early (survives URL collisions across EXTINF)
+        for i, ch in enumerate(channels):
+            assign_channel_id(ch, i)
         log.info(
             "Channels collected (pre exact-dedup): %d",
             len(channels),
@@ -5115,6 +5336,13 @@ def main():
         write_live_state()
 
         if not channels:
+            # Controlled empty-source outcome — keep diagnostics, no fake channels
+            mark_session_outcome(
+                "FAILED",
+                exit_code=2,
+                error="NO_CHANNELS: no channels collected from sources",
+            )
+            write_live_state(force=True)
             raise RuntimeError("No channels collected from sources")
 
         # ----------------------------------------------------
@@ -5124,6 +5352,8 @@ def main():
         set_telemetry_stage(3, "EXACT_DEDUPLICATION", operations_planned=len(channels))
         write_live_state()
         channels, exact_removed = run_exact_deduplication_stage(channels)
+        for i, ch in enumerate(channels):
+            assign_channel_id(ch, i)
         update_telemetry(
             exact_duplicates_removed=exact_removed,
             records_retained=len(channels),
@@ -5246,6 +5476,8 @@ def main():
             get_results,
             ffprobe_path,
             ffmpeg_path,
+            ffprobe_results=ffprobe_results,
+            playback_results=playback_results,
         )
         close_telemetry_stage(ops_done=len(analyzed))
 
