@@ -7,7 +7,7 @@ on:
     - cron: "0 1 * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   TITAN-VALIDATION:
@@ -22,6 +22,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -109,7 +111,6 @@ jobs:
 
           echo "VALIDATOR EXIT CODE: $VALIDATOR_EXIT"
 
-          # Do not terminate the workflow here.
           # Logger must finalize the session first.
 
           exit 0
@@ -131,9 +132,6 @@ jobs:
 
           if [ -n "$LOGGER_PID" ]; then
 
-            # Give logger time to detect validator exit,
-            # collect final live-state and write reports.
-
             for i in $(seq 1 60); do
               if ! kill -0 "$LOGGER_PID" 2>/dev/null; then
                 echo "LOGGER FINISHED NATURALLY"
@@ -142,8 +140,6 @@ jobs:
 
               sleep 1
             done
-
-            # Emergency shutdown only if logger is still alive.
 
             if kill -0 "$LOGGER_PID" 2>/dev/null; then
               echo "WARNING: LOGGER DID NOT FINISH IN TIME"
@@ -160,8 +156,6 @@ jobs:
               done
             fi
 
-            # Last-resort protection against a stuck logger.
-
             if kill -0 "$LOGGER_PID" 2>/dev/null; then
               echo "LOGGER STUCK — LAST RESORT SIGKILL"
               kill -KILL "$LOGGER_PID" 2>/dev/null || true
@@ -173,7 +167,110 @@ jobs:
           echo "LOGGER FINALIZATION STEP COMPLETED"
 
       # ==================================================
-      # 5. UPLOAD TELEMETRY
+      # 5. COLLECT BOTH PROGRAMS INTO RESULTS ARCHIVE
+      # ==================================================
+
+      - name: COLLECT TITAN RUN RESULTS
+        id: collect
+        if: always()
+        env:
+          RUN_STARTED_AT: ${{ github.run_started_at }}
+        run: |
+          set -e
+
+          RUN_ID="${GITHUB_RUN_NUMBER}"
+
+          if [ "${GITHUB_RUN_ATTEMPT}" -gt 1 ]; then
+            RUN_ID="${RUN_ID}-attempt-${GITHUB_RUN_ATTEMPT}"
+          fi
+
+          DEST="results/TITAN/${RUN_ID}"
+
+          echo "======================================"
+          echo "COLLECTING TITAN RUN"
+          echo "RUN ID: $RUN_ID"
+          echo "DESTINATION: $DEST"
+          echo "======================================"
+
+          mkdir -p "$DEST/TITAN"
+          mkdir -p "$DEST/VALIDATOR/results"
+
+          # ----------------------------------
+          # TITAN LOGGER OUTPUT
+          # ----------------------------------
+
+          if [ -d TITAN ]; then
+            cp -a TITAN/. "$DEST/TITAN/"
+          else
+            echo "WARNING: TITAN DIRECTORY NOT FOUND"
+          fi
+
+          # ----------------------------------
+          # VALIDATOR OUTPUT
+          # ----------------------------------
+
+          if [ -d VALIDATOR/results ]; then
+            cp -a VALIDATOR/results/. "$DEST/VALIDATOR/results/"
+          else
+            echo "WARNING: VALIDATOR RESULTS NOT FOUND"
+          fi
+
+          # ----------------------------------
+          # EXIT STATUS FILES
+          # ----------------------------------
+
+          for FILE in validator.exit titan.exit; do
+            if [ -f "VALIDATOR/$FILE" ]; then
+              cp -a "VALIDATOR/$FILE" "$DEST/VALIDATOR/"
+            fi
+          done
+
+          # ----------------------------------
+          # RUN INFORMATION
+          # ----------------------------------
+
+          VALIDATOR_EXIT="NOT AVAILABLE"
+          LOGGER_EXIT="NOT AVAILABLE"
+
+          if [ -f VALIDATOR/validator.exit ]; then
+            VALIDATOR_EXIT=$(cat VALIDATOR/validator.exit)
+          fi
+
+          if [ -f VALIDATOR/titan.exit ]; then
+            LOGGER_EXIT=$(cat VALIDATOR/titan.exit)
+          fi
+
+          cat > "$DEST/RUN_INFO.txt" <<EOF
+          TITAN RUN ARCHIVE
+          ================================
+
+          RUN NUMBER: ${GITHUB_RUN_NUMBER}
+          RUN ATTEMPT: ${GITHUB_RUN_ATTEMPT}
+          ARCHIVE ID: ${RUN_ID}
+
+          WORKFLOW: ${GITHUB_WORKFLOW}
+          BRANCH: ${GITHUB_REF_NAME}
+          COMMIT SHA: ${GITHUB_SHA}
+
+          STARTED: ${RUN_STARTED_AT}
+          ARCHIVE TIME UTC: $(date -u +"%Y-%m-%d %H:%M:%S")
+
+          VALIDATOR EXIT CODE: ${VALIDATOR_EXIT}
+          LOGGER EXIT CODE: ${LOGGER_EXIT}
+
+          CONTENTS:
+          - TITAN/      LOGGER TELEMETRY
+          - VALIDATOR/  VALIDATOR RESULTS
+          ================================
+          EOF
+
+          echo "ARCHIVE COLLECTED: $DEST"
+
+          echo "archive_path=$DEST" >> "$GITHUB_OUTPUT"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      # ==================================================
+      # 6. UPLOAD ORIGINAL TITAN TELEMETRY ARTIFACT
       # ==================================================
 
       - name: UPLOAD TITAN TELEMETRY
@@ -186,7 +283,7 @@ jobs:
           retention-days: 30
 
       # ==================================================
-      # 6. UPLOAD VALIDATOR RESULTS
+      # 7. UPLOAD ORIGINAL VALIDATOR RESULTS ARTIFACT
       # ==================================================
 
       - name: UPLOAD VALIDATOR RESULTS
@@ -199,7 +296,40 @@ jobs:
           retention-days: 30
 
       # ==================================================
-      # 7. RESTORE VALIDATOR EXIT STATUS
+      # 8. SAVE RESULTS INTO GITHUB REPOSITORY
+      # ==================================================
+
+      - name: SAVE TITAN RESULTS TO REPOSITORY
+        id: archive_commit
+        if: always() && steps.collect.outcome == 'success'
+        run: |
+          set -e
+
+          DEST="${{ steps.collect.outputs.archive_path }}"
+
+          echo "======================================"
+          echo "SAVING TITAN RESULTS TO REPOSITORY"
+          echo "DESTINATION: $DEST"
+          echo "======================================"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- "$DEST"
+
+          if git diff --cached --quiet; then
+            echo "NO NEW FILES TO COMMIT"
+            exit 0
+          fi
+
+          git commit -m "TITAN: archive run ${{ steps.collect.outputs.run_id }}"
+
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+
+          echo "TITAN RESULTS SUCCESSFULLY SAVED"
+
+      # ==================================================
+      # 9. FINAL SESSION STATUS
       # ==================================================
 
       - name: FINAL SESSION STATUS
@@ -215,19 +345,32 @@ jobs:
             VALIDATOR_EXIT=1
           fi
 
-          echo "VALIDATOR EXIT CODE: $VALIDATOR_EXIT"
-
           if [ -f VALIDATOR/titan.exit ]; then
-            echo "LOGGER EXIT CODE:"
-            cat VALIDATOR/titan.exit
+            LOGGER_EXIT=$(cat VALIDATOR/titan.exit)
           else
-            echo "LOGGER EXIT CODE: NOT AVAILABLE"
+            LOGGER_EXIT="NOT AVAILABLE"
           fi
+
+          echo "VALIDATOR EXIT CODE: $VALIDATOR_EXIT"
+          echo "LOGGER EXIT CODE: $LOGGER_EXIT"
+
+          echo "COLLECTION STATUS: ${{ steps.collect.outcome }}"
+          echo "REPOSITORY SAVE STATUS: ${{ steps.archive_commit.outcome }}"
 
           if [ "$VALIDATOR_EXIT" -eq 0 ]; then
             echo "SESSION: VALIDATOR EXITED SUCCESSFULLY"
           else
             echo "SESSION: VALIDATOR FAILED OR WAS INTERRUPTED"
+          fi
+
+          if [ "${{ steps.collect.outcome }}" != "success" ]; then
+            echo "ERROR: RESULTS COLLECTION FAILED"
+            exit 1
+          fi
+
+          if [ "${{ steps.archive_commit.outcome }}" != "success" ]; then
+            echo "ERROR: REPOSITORY ARCHIVE FAILED"
+            exit 1
           fi
 
           exit "$VALIDATOR_EXIT"
