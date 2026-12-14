@@ -388,11 +388,10 @@ FFPROBE_READ_SECONDS = 5
 # cannot be guaranteed by this check alone.
 
 
+
 # ============================================================
 # REMOTE SOURCES (original + expansions + additional)
 # ============================================================
-
-
 
 SOURCES = [
 
@@ -462,17 +461,17 @@ SOURCES = [
     # IPTVru_Ver_2 — OWN REPOSITORY
     "https://raw.githubusercontent.com/findmydevice364-hub/IPTVru_Ver_2/gh-pages-2/mega_iptv_output%2Fmega_all_streams.m3u",
 
-    # DIMONOVICH
-    "https://raw.githubusercontent.com/Dimonovich/TV/Dimonovich/FREE/TV",
+    # DIMONOVICH — MIRRORED IN OWN M3U-TOOLS REPOSITORY
+    "https://raw.githubusercontent.com/findmydevice364-hub/M3U-Tools/main/Dimonovich%2Fmain%2FTV.m3u",
 
 ]
-
-
 
 
 # ============================================================
 # LOGGING
 # ============================================================
+
+
 
 # Console + file so TITAN_for_TITAN can follow the log without external redirect.
 _LOG_FORMAT = "%(asctime)s [%(levelname)-7s] %(message)s"
