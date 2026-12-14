@@ -866,23 +866,170 @@ class TitanMonitor:
     # DIRECT LIVE STATE (written by main TITAN)
     # --------------------------------------------------------
 
+    def _resolve_live_state_path(self) -> Path | None:
+        """
+        Prefer configured path; fall back to common locations so CI path
+        mismatches do not leave the monitor blind.
+        """
+        candidates = []
+        if self.live_state_path:
+            candidates.append(Path(self.live_state_path))
+        candidates.extend([
+            Path("results/TITAN_LIVE_STATE.json"),
+            Path("TITAN_LIVE_STATE.json"),
+            Path("results/runs") / "TITAN_LIVE_STATE.json",
+        ])
+        # Also scan results/runs/*/TITAN_LIVE_STATE.json (newest mtime)
+        runs = Path("results/runs")
+        if runs.is_dir():
+            try:
+                found = sorted(
+                    runs.glob("*/TITAN_LIVE_STATE.json"),
+                    key=lambda p: p.stat().st_mtime if p.exists() else 0,
+                    reverse=True,
+                )
+                candidates.extend(found[:5])
+            except OSError:
+                pass
+
+        best = None
+        best_mtime = -1.0
+        for path in candidates:
+            try:
+                if path.is_file():
+                    mt = path.stat().st_mtime
+                    if mt > best_mtime:
+                        best = path
+                        best_mtime = mt
+            except OSError:
+                continue
+        return best
+
+    @staticmethod
+    def _normalize_live_state(data: dict) -> dict:
+        """
+        Accept current and legacy field names so the monitor is not blind
+        when TITAN versions differ slightly.
+        """
+        if not isinstance(data, dict):
+            return {}
+        out = dict(data)
+
+        # Stage aliases
+        if out.get("current_stage") is None:
+            out["current_stage"] = (
+                out.get("stage")
+                or out.get("stage_name")
+                or (out.get("extra") or {}).get("stage")
+            )
+        if out.get("stage_number") is None:
+            sn = out.get("stage_num") or out.get("stage_id")
+            if sn is not None:
+                out["stage_number"] = sn
+
+        # Counters
+        if out.get("channels_total") is None:
+            out["channels_total"] = out.get("channels") or out.get("unique_channels")
+        if out.get("raw_records") is None:
+            out["raw_records"] = out.get("raw") or out.get("raw_count")
+
+        # Pools may be nested under resource_manager / pools_snapshot
+        if not out.get("pools"):
+            for key in ("pools_snapshot", "pool_stats", "resource_pools"):
+                if isinstance(out.get(key), dict):
+                    out["pools"] = out[key]
+                    break
+
+        return out
+
+    def _apply_pool_completed_to_works(self, data: dict) -> None:
+        """
+        Fill completed_tasks on works from pool completed counters so reports
+        stop showing UNKNOWN when LIVE_STATE carries pool stats.
+        """
+        pools = data.get("pools") or {}
+        if not isinstance(pools, dict):
+            return
+
+        # Map work/stage names → pool names
+        name_map = {
+            "DOWNLOAD": "DOWNLOAD",
+            "PARSING": "PARSING",
+            "EXACT_DEDUPLICATION": "EXACT_DEDUPLICATION",
+            "STRICT_18_PLUS_CLEANUP": "STRICT_18_PLUS",
+            "STRICT_18_PLUS": "STRICT_18_PLUS",
+            "ANALYSIS": "ANALYSIS",
+            "HTTP_HEAD": "HTTP_HEAD",
+            "HTTP HEAD": "HTTP_HEAD",
+            "HTTP_GET": "HTTP_GET",
+            "HTTP GET": "HTTP_GET",
+            "FFPROBE": "FFPROBE",
+            "PLAYBACK_TEST": "FFPROBE",
+            "PLAYBACK TEST": "FFPROBE",
+            "STABILITY_CHECK": "FFPROBE",
+            "STABILITY CHECK": "FFPROBE",
+            "IMAGE_RECOVERY_POOL": "IMAGE_RECOVERY",
+            "IMAGE_RECOVERY": "IMAGE_RECOVERY",
+        }
+
+        total_completed = 0
+        for name, p in pools.items():
+            if isinstance(p, dict):
+                try:
+                    total_completed += int(p.get("completed") or 0)
+                except (TypeError, ValueError):
+                    pass
+        if total_completed:
+            self.last_completed_tasks = total_completed
+
+        stage_name = str(data.get("current_stage") or "")
+        pool_name = name_map.get(stage_name) or name_map.get(stage_name.upper())
+        if pool_name and pool_name in pools and isinstance(pools[pool_name], dict):
+            completed = pools[pool_name].get("completed")
+            if completed is not None and self.current_work is not None:
+                self.current_work["completed_tasks"] = completed
+                self.current_work["pool_active"] = pools[pool_name].get("active")
+                self.current_work["pool_queued"] = pools[pool_name].get("queued")
+                self.current_work["pool_failed"] = pools[pool_name].get("failed")
+
+        # Backfill finished works from matching pools when still UNKNOWN
+        for work in self.works:
+            if work.get("completed_tasks") not in (None, "UNKNOWN"):
+                continue
+            wname = str(work.get("name") or "")
+            pname = name_map.get(wname) or name_map.get(wname.upper())
+            if pname and pname in pools and isinstance(pools[pname], dict):
+                c = pools[pname].get("completed")
+                if c is not None:
+                    work["completed_tasks"] = c
+
     def read_live_state(self, stale_after: float = 15.0):
         """
         Read TITAN_LIVE_STATE.json produced by the main validator.
         Tracks mtime_ns and age; emits LIVE_STATE_STALE when data is old.
+        Adaptive to legacy field names and alternate paths.
         """
-        path = self.live_state_path
-
-        if not path.exists():
+        path = self._resolve_live_state_path()
+        if path is None:
             self.live_state_status = "NONE"
             return None
+
+        # Remember resolved path for diagnostics
+        if path != self.live_state_path:
+            self.event(
+                "LIVE_STATE_PATH_RESOLVED",
+                {
+                    "configured": str(self.live_state_path),
+                    "resolved": str(path),
+                },
+            )
+            self.live_state_path = path
 
         try:
             stat = path.stat()
             mtime_ns = getattr(stat, "st_mtime_ns", int(stat.st_mtime * 1e9))
             age = time.time() - stat.st_mtime
 
-            # Unchanged content — still evaluate staleness
             if (
                 self.last_live_state_mtime_ns is not None
                 and mtime_ns == self.last_live_state_mtime_ns
@@ -902,7 +1049,8 @@ class TitanMonitor:
                 return self.last_live_state
 
             text = path.read_text(encoding="utf-8", errors="replace")
-            data = json.loads(text)
+            raw = json.loads(text)
+            data = self._normalize_live_state(raw)
 
             self.last_live_state = data
             self.last_live_state_mtime_ns = mtime_ns
@@ -913,25 +1061,29 @@ class TitanMonitor:
             else:
                 self.live_state_status = "FRESH"
 
-            # Adopt run_id from live state when available
             if data.get("run_id") and not self.run_id:
                 self.run_id = data["run_id"]
 
-            if "channels_total" in data:
+            if data.get("channels_total") is not None:
                 self.channels_total = data["channels_total"]
-            if "raw_records" in data:
+            if data.get("raw_records") is not None:
                 self.raw_records = data["raw_records"]
 
             stage_name = data.get("current_stage")
             stage_num = data.get("stage_number")
 
             if stage_name is not None and stage_num is not None:
-                self.start_work(
-                    int(stage_num),
-                    str(stage_name),
-                    data.get("utc", "UNKNOWN"),
-                    source="live_state",
-                )
+                try:
+                    self.start_work(
+                        int(stage_num),
+                        str(stage_name),
+                        data.get("utc", "UNKNOWN"),
+                        source="live_state",
+                    )
+                except Exception:
+                    pass
+
+            self._apply_pool_completed_to_works(data)
 
             self.event(
                 "LIVE_STATE",
@@ -942,8 +1094,10 @@ class TitanMonitor:
                     "raw_records": data.get("raw_records"),
                     "running": data.get("running"),
                     "run_id": data.get("run_id"),
+                    "session_status": data.get("session_status"),
                     "age_seconds": round(age, 3),
                     "status": self.live_state_status,
+                    "path": str(path),
                     "reserve": data.get("reserve"),
                     "pools": {
                         name: {
@@ -1869,9 +2023,16 @@ class TitanMonitor:
                 outcome = SESSION_FAILED
                 reason = f"exit_code={exit_code}"
         elif self.main_seen and self.main_process_status == "NOT_VISIBLE":
-            # Process gone, no exit code file → treat as CRASH
-            outcome = SESSION_CRASH
-            reason = "process disappeared without exit_code file"
+            # Process gone: classify by exit code when present
+            if exit_code == 137:
+                outcome = SESSION_CRASH
+                reason = "POSSIBLE_OOM_OR_SIGKILL (exit_code=137)"
+            elif exit_code is None or exit_code == "UNKNOWN":
+                outcome = SESSION_CRASH
+                reason = "UNEXPECTED_PROCESS_TERMINATION (no exit_code file)"
+            else:
+                outcome = SESSION_CRASH
+                reason = f"process disappeared exit_code={exit_code}"
         else:
             outcome = SESSION_FAILED
             reason = "outcome unresolved"
