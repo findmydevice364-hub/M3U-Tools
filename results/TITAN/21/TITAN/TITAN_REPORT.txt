@@ -1,0 +1,104 @@
+============================================================================
+TITAN MONITOR REPORT
+VERSION: 1.4.0
+============================================================================
+MONITOR START: 2026-12-14T14:09:43.621+00:00
+REPORT TIME:   2026-12-14T14:09:49.966+00:00
+MAIN PID:      2519
+PROCESS STATE: NOT_VISIBLE
+EXIT CODE:     1
+SIGNAL:        UNKNOWN
+RAW RECORDS:   0
+CHANNELS:      0
+
+RUN STATUS: FAILED
+
+============================================================================
+DIRECT LIVE STATE (from TITAN_LIVE_STATE.json)
+============================================================================
+STAGE:          FATAL_ERROR
+STAGE NUMBER:   -1
+RUNNING:        False
+STATE UTC:      2026-12-14T14:09:46.733+00:00
+CHANNELS:       0
+RAW RECORDS:    0
+BASE WORKERS:   495
+RESERVE ACTIVE: 0
+RESERVE LIMIT:  100
+TOTAL WORKERS:  495
+
+POOLS (active / queued / allocation / borrowed / completed / failed):
+  DOWNLOAD          act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  PARSING           act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  EXACT_DEDUPLICATION  act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  STRICT_18_PLUS    act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  ANALYSIS          act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  HTTP_GET          act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  HTTP_HEAD         act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  FFPROBE           act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  PLAYBACK          act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  STABILITY         act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+  IMAGE_RECOVERY    act=  0  q=   0  alloc=  0  brw=  0  ok=    0  fail=   0
+
+============================================================================
+WORK REPORTS
+============================================================================
+
+WORK 0 — INIT
+START:             2026-12-14T14:09:44.806+00:00
+START OBSERVED:    2026-12-14T14:09:45.126+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     0
+STATUS:            NEXT_STAGE_OBSERVED
+FINISH:            UNKNOWN
+TRANSITION:        2026-12-14T14:09:45.805+00:00
+DURATION OBSERVED: 00:00:00.807
+
+WORK 0 — MEDIA_BINARIES
+START:             2026-12-14T14:09:45.805+00:00
+START OBSERVED:    2026-12-14T14:09:45.933+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     0
+STATUS:            NEXT_STAGE_OBSERVED
+FINISH:            UNKNOWN
+TRANSITION:        2026-12-14T14:09:46.733+00:00
+DURATION OBSERVED: 00:00:00.806
+
+WORK -1 — FATAL_ERROR
+START:             2026-12-14T14:09:46.733+00:00
+START OBSERVED:    2026-12-14T14:09:46.740+00:00
+COMPLETED TASKS:   UNKNOWN
+RESERVE ADDED:     0
+STATUS:            INTERRUPTED_OR_FINISH_UNKNOWN
+FINISH:            UNKNOWN
+TRANSITION:        UNKNOWN
+DURATION OBSERVED: 00:00:03.225
+
+============================================================================
+PROCESS TELEMETRY (/proc)
+============================================================================
+PROCESS STATUS: NOT_VISIBLE
+PROCESS COUNT:  0
+CHILD COUNT:    0
+THREAD COUNT:   0
+CPU HOST:            None%
+TREE_RSS_SUM_BYTES:  None
+FFPROBE:             0
+FFMPEG:              0
+
+RUN ID:              1797257384-2098265934af
+LIVE STATE STATUS:   FRESH
+
+============================================================================
+DATA RELIABILITY
+============================================================================
+Primary source: TITAN_LIVE_STATE.json (written by main TITAN every ~2s).
+Fallback: log parsing (STAGE / RESERVE / recovery) + /proc process tree.
+TREE_RSS_SUM_BYTES: sum of VmRSS over process tree; shared pages may be counted more than once.
+CPU HOST: process CPU ticks / host ticks (guest/guest_nice excluded from host total).
+PID identity: pid + start_ticks + cmdline; protects against PID reuse.
+Stages: deduplicated across log and live-state sources.
+Exit code: written by main TITAN to --exit-code-file (default titan.exit).
+
+END OF REPORT
+============================================================================

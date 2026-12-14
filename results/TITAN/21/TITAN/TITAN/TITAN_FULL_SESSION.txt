@@ -1,0 +1,79 @@
+==============================================================================
+TITAN FULL SESSION REPORT
+MONITOR VERSION: 1.4.0
+RUN ID:          1797257384-2098265934af
+MONITOR START:   2026-12-14T14:09:43.621+00:00
+REPORT TIME:     2026-12-14T14:09:49.967+00:00
+SESSION ELAPSED: 00 ч. 00 м. 06 с. 345 мс.
+SESSION OUTCOME: CRASH
+OUTCOME REASON:  CalledProcessError(1, ['/opt/hostedtoolcache/Python/3.11.18/x64/bin/ffdl', 'install'])
+MAIN PID:        2519
+PROCESS STATE:   NOT_VISIBLE
+EXIT CODE:       1
+SIGNAL:          None
+VALIDATOR STATUS:CRASH
+
+COUNTERS
+------------------------------------------------------------------------------
+RAW RECORDS:               0
+EXACT DUPLICATES REMOVED:  0
+18+ RECORDS REMOVED:       0
+RECORDS RETAINED:          0
+
+STAGE CHRONOLOGY (millisecond precision)
+------------------------------------------------------------------------------
+
+ЭТАП -1: FATAL_ERROR
+  1. Запуск этапа:                    => [ 2026-12-14T14:09:46.727+00:00 ]
+  2. Статус / worker (из live state):  => [ RUNNING ]
+  3. Количество операций:             => [ None ]
+  4. Расчётное время выполнения:      => [ __ ч. __ м. __ с. ___ мс. ]  (ETA remaining: __ ч. __ м. __ с. ___ мс.; rate=None ops/s)
+  5. Фактическое время выполнения:    => [ 00 ч. 00 м. 00 с. 005 мс. ]
+  6. Переход к этапу 0:           => [ 2026-12-14T14:09:44.804+00:00 ]
+
+ЭТАП 0: INIT
+  1. Запуск этапа:                    => [ 2026-12-14T14:09:44.804+00:00 ]
+  2. Статус / worker (из live state):  => [ COMPLETED ]
+  3. Количество операций:             => [ None ]
+  4. Расчётное время выполнения:      => [ __ ч. __ м. __ с. ___ мс. ]  (ETA remaining: __ ч. __ м. __ с. ___ мс.; rate=None ops/s)
+  5. Фактическое время выполнения:    => [ 00 ч. 00 м. 00 с. 003 мс. ]
+  6. Переход к этапу 0:           => [ 2026-12-14T14:09:44.806+00:00 ]
+
+ЭТАП 0: MEDIA_BINARIES
+  1. Запуск этапа:                    => [ 2026-12-14T14:09:44.806+00:00 ]
+  2. Статус / worker (из live state):  => [ COMPLETED ]
+  3. Количество операций:             => [ None ]
+  4. Расчётное время выполнения:      => [ __ ч. __ м. __ с. ___ мс. ]  (ETA remaining: __ ч. __ м. __ с. ___ мс.; rate=None ops/s)
+  5. Фактическое время выполнения:    => [ 00 ч. 00 м. 01 с. 921 мс. ]
+  6. Завершение последнего этапа:     => [ 2026-12-14T14:09:46.727+00:00 ]
+
+PROCESS / RESOURCE SNAPSHOT
+------------------------------------------------------------------------------
+CPU HOST %:           None
+TREE_RSS_SUM_BYTES:   None
+THREADS:              0
+PROCESSES:            0
+FFPROBE:              0
+FFMPEG:               0
+
+POOLS (last live state)
+------------------------------------------------------------------------------
+  DOWNLOAD             act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  PARSING              act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  EXACT_DEDUPLICATION  act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  STRICT_18_PLUS       act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  ANALYSIS             act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  HTTP_GET             act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  HTTP_HEAD            act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  FFPROBE              act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  PLAYBACK             act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  STABILITY            act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+  IMAGE_RECOVERY       act=0 q=0 alloc=0 brw=0 ok=0 fail=0
+
+ИТОГОВЫЙ ОТЧЁТ ВРЕМЕНИ СЕССИИ
+------------------------------------------------------------------------------
+Общее время выполнения: 00 ч. 00 м. 06 с. 345 мс.
+LIVE_STATE status:      FRESH
+
+END OF TITAN FULL SESSION REPORT
+==============================================================================
