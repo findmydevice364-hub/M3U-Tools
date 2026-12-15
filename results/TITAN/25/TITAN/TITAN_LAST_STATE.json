@@ -1,0 +1,206 @@
+{
+  "version": "1.4.0",
+  "saved_utc": "2026-12-15T20:03:02.570+00:00",
+  "monitor_pid": 2357,
+  "main_pid": 2365,
+  "run_id": "1797364981-0cdc95bfc82c",
+  "main_identity": {
+    "pid": 2365,
+    "start_ticks": 5793,
+    "name": "python",
+    "cmdline": "python ../VALIDATOR_TITAN.py"
+  },
+  "main_process_status": "RUNNING",
+  "main_seen": true,
+  "main_missing_seconds": null,
+  "last_process_snapshot": {
+    "status": "RUNNING",
+    "pid": 2365,
+    "process_count": 1,
+    "child_count": 0,
+    "thread_count": 497,
+    "cpu_percent_host": null,
+    "tree_rss_sum_bytes": 50262016,
+    "ffprobe_count": 0,
+    "ffmpeg_count": 0,
+    "cpu_ticks": 16,
+    "system_cpu": {
+      "total": 23529,
+      "idle": 21562
+    },
+    "processes": [
+      {
+        "pid": 2365,
+        "ppid": 2364,
+        "name": "python",
+        "state": "S",
+        "threads": 497
+      }
+    ]
+  },
+  "last_completed_tasks": "UNKNOWN",
+  "raw_records": 0,
+  "channels_total": 0,
+  "recovery_stats": {},
+  "live_state_status": "FRESH",
+  "live_state": {
+    "current_stage": "MEDIA_BINARIES",
+    "stage_number": 0,
+    "channels_total": 0,
+    "raw_records": 0,
+    "running": true,
+    "run_id": "1797364981-0cdc95bfc82c",
+    "reserve": {
+      "base_workers": 495,
+      "reserve_active": 0,
+      "reserve_limit": 100,
+      "total_workers": 495
+    },
+    "pools": {
+      "DOWNLOAD": {
+        "base": 45,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "PARSING": {
+        "base": 45,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "EXACT_DEDUPLICATION": {
+        "base": 50,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "STRICT_18_PLUS": {
+        "base": 50,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "ANALYSIS": {
+        "base": 45,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "HTTP_GET": {
+        "base": 55,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "HTTP_HEAD": {
+        "base": 55,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "FFPROBE": {
+        "base": 60,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "PLAYBACK": {
+        "base": 25,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "STABILITY": {
+        "base": 20,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      },
+      "IMAGE_RECOVERY": {
+        "base": 45,
+        "active": 0,
+        "queued": 0,
+        "allocation": 0,
+        "borrowed": 0,
+        "borrowed_peak": 0,
+        "completed": 0,
+        "failed": 0
+      }
+    },
+    "extra": {},
+    "utc": "2026-12-15T20:03:02.239+00:00"
+  },
+  "current_work": 0,
+  "works": [
+    {
+      "number": 0,
+      "name": "INIT",
+      "status": "NEXT_STAGE_OBSERVED",
+      "start_timestamp": "2026-12-15T20:03:01.239+00:00",
+      "start_observed_utc": "2026-12-15T20:03:01.557+00:00",
+      "finish_timestamp": "UNKNOWN",
+      "transition_timestamp": "2026-12-15T20:03:02.239+00:00",
+      "completed_tasks": "UNKNOWN",
+      "reserve_added": 0,
+      "duration_seconds_observed": 0.8076381340000012,
+      "source": "live_state",
+      "transition_observed_utc": "2026-12-15T20:03:02.364+00:00"
+    },
+    {
+      "number": 0,
+      "name": "MEDIA_BINARIES",
+      "status": "RUNNING",
+      "start_timestamp": "2026-12-15T20:03:02.239+00:00",
+      "start_observed_utc": "2026-12-15T20:03:02.364+00:00",
+      "finish_timestamp": "UNKNOWN",
+      "transition_timestamp": "UNKNOWN",
+      "completed_tasks": "UNKNOWN",
+      "reserve_added": 0,
+      "duration_seconds_observed": null,
+      "source": "live_state"
+    }
+  ],
+  "received_signal": null,
+  "exit_code": "UNKNOWN"
+}

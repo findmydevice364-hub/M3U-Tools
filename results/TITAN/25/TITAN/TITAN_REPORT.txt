@@ -1,0 +1,58 @@
+============================================================================
+TITAN MONITOR REPORT
+VERSION: 1.4.0
+============================================================================
+MONITOR START: 2026-12-15T20:03:00.053+00:00
+REPORT TIME:   2026-12-15T20:03:00.054+00:00
+MAIN PID:      UNKNOWN
+PROCESS STATE: UNKNOWN
+EXIT CODE:     UNKNOWN
+SIGNAL:        UNKNOWN
+RAW RECORDS:   UNKNOWN
+CHANNELS:      UNKNOWN
+
+RUN STATUS: UNKNOWN
+
+============================================================================
+DIRECT LIVE STATE (from TITAN_LIVE_STATE.json)
+============================================================================
+STAGE:          UNKNOWN
+STAGE NUMBER:   UNKNOWN
+RUNNING:        UNKNOWN
+STATE UTC:      UNKNOWN
+CHANNELS:       UNKNOWN
+RAW RECORDS:    UNKNOWN
+
+============================================================================
+WORK REPORTS
+============================================================================
+WORK DATA: UNKNOWN
+
+============================================================================
+PROCESS TELEMETRY (/proc)
+============================================================================
+PROCESS STATUS: UNKNOWN
+PROCESS COUNT:  UNKNOWN
+CHILD COUNT:    UNKNOWN
+THREAD COUNT:   UNKNOWN
+CPU HOST:            UNKNOWN%
+TREE_RSS_SUM_BYTES:  UNKNOWN
+FFPROBE:             UNKNOWN
+FFMPEG:              UNKNOWN
+
+RUN ID:              UNKNOWN
+LIVE STATE STATUS:   NONE
+
+============================================================================
+DATA RELIABILITY
+============================================================================
+Primary source: TITAN_LIVE_STATE.json (written by main TITAN every ~2s).
+Fallback: log parsing (STAGE / RESERVE / recovery) + /proc process tree.
+TREE_RSS_SUM_BYTES: sum of VmRSS over process tree; shared pages may be counted more than once.
+CPU HOST: process CPU ticks / host ticks (guest/guest_nice excluded from host total).
+PID identity: pid + start_ticks + cmdline; protects against PID reuse.
+Stages: deduplicated across log and live-state sources.
+Exit code: written by main TITAN to --exit-code-file (default titan.exit).
+
+END OF REPORT
+============================================================================

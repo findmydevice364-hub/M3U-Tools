@@ -1,0 +1,178 @@
+{
+  "utc": "2026-12-15T20:03:03.247+00:00",
+  "version": "4.4.2 TITAN",
+  "telemetry_schema_version": "1.5.0",
+  "pid": 2365,
+  "run_id": "1797364981-0cdc95bfc82c",
+  "session_status": "CRASH",
+  "session_error": "CalledProcessError(1, ['/opt/hostedtoolcache/Python/3.11.18/x64/bin/ffdl', 'install'])",
+  "session_traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/M3U-Tools/M3U-Tools/VALIDATOR/../VALIDATOR_TITAN.py\", line 5912, in <module>\n    main()\n  File \"/home/runner/work/M3U-Tools/M3U-Tools/VALIDATOR/../VALIDATOR_TITAN.py\", line 5273, in main\n    ffmpeg_path, ffprobe_path = ensure_media_binaries()\n                                ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/M3U-Tools/M3U-Tools/VALIDATOR/../VALIDATOR_TITAN.py\", line 2740, in ensure_media_binaries\n    subprocess.run(\n  File \"/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['/opt/hostedtoolcache/Python/3.11.18/x64/bin/ffdl', 'install']' returned non-zero exit status 1.\n",
+  "exit_code": 1,
+  "current_stage": "FATAL_ERROR",
+  "stage_number": -1,
+  "last_successful_stage": null,
+  "channels_total": 0,
+  "raw_records": 0,
+  "exact_duplicates_removed": 0,
+  "adult_18_plus_removed": 0,
+  "records_retained": 0,
+  "heartbeat_timestamp": "2026-12-15T20:03:03.247+00:00",
+  "heartbeat_counter": 8,
+  "last_progress_timestamp": null,
+  "last_progress_counter": 0,
+  "memory_usage_mb": 42.56,
+  "peak_memory_mb": 48.74,
+  "active_threads": 1,
+  "active_ffmpeg": 0,
+  "active_ffprobe": 0,
+  "extra": {},
+  "stages": {
+    "0:INIT": {
+      "number": 0,
+      "name": "INIT",
+      "start_mono": 58.135810695,
+      "start_utc": "2026-12-15T20:03:01.237+00:00",
+      "status": "COMPLETED",
+      "end_mono": 58.138591268,
+      "end_utc": "2026-12-15T20:03:01.239+00:00",
+      "actual_seconds": 0.002781
+    },
+    "0:MEDIA_BINARIES": {
+      "number": 0,
+      "name": "MEDIA_BINARIES",
+      "start_mono": 58.138591268,
+      "start_utc": "2026-12-15T20:03:01.239+00:00",
+      "status": "COMPLETED",
+      "end_mono": 60.139803618,
+      "end_utc": "2026-12-15T20:03:03.241+00:00",
+      "actual_seconds": 2.001212
+    },
+    "-1:FATAL_ERROR": {
+      "number": -1,
+      "name": "FATAL_ERROR",
+      "start_mono": 60.139803618,
+      "start_utc": "2026-12-15T20:03:03.241+00:00",
+      "status": "RUNNING",
+      "elapsed_seconds": 0.004737
+    }
+  },
+  "pools": {
+    "DOWNLOAD": {
+      "base": 45,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "PARSING": {
+      "base": 45,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "EXACT_DEDUPLICATION": {
+      "base": 50,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "STRICT_18_PLUS": {
+      "base": 50,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "ANALYSIS": {
+      "base": 45,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "HTTP_GET": {
+      "base": 55,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "HTTP_HEAD": {
+      "base": 55,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "FFPROBE": {
+      "base": 60,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "PLAYBACK": {
+      "base": 25,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "STABILITY": {
+      "base": 20,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    },
+    "IMAGE_RECOVERY": {
+      "base": 45,
+      "active": 0,
+      "queued": 0,
+      "allocation": 0,
+      "borrowed": 0,
+      "borrowed_peak": 0,
+      "completed": 0,
+      "failed": 0
+    }
+  },
+  "reserve": {
+    "base_workers": 495,
+    "reserve_active": 0,
+    "reserve_limit": 100,
+    "total_workers": 495
+  },
+  "running": false
+}
