@@ -1,0 +1,37 @@
+==============================================================================
+IPTV SERVER HUNTER v2.1
+REPORT: 2026-12-16T11:36:59+00:00
+==============================================================================
+
+SOURCES CHECKED: 2
+PLAYLISTS FOUND: 2
+DISCOVERED URLS: 34
+OBSERVED PLAY IDS: 17
+OFFLINE ID HYPOTHESES: 100
+
+STATUS COUNTS:
+  MASTER_FOUND: 17
+  MEDIA_PLAYLIST_FOUND: 17
+
+BALKAN CANDIDATES:
+
+SOURCE DETAILS:
+  URL: http://185.249.173.133:3333/playlist.m3u8
+  STATUS: PLAYLIST_FOUND
+  HTTP: 200
+  CHANNELS: 16
+  ERROR: -
+
+  URL: http://45.195.139.56:8000/playlist.m3u8
+  STATUS: PLAYLIST_FOUND
+  HTTP: 200
+  CHANNELS: 1
+  ERROR: -
+
+NOTES:
+- Variants, audio and subtitle playlists are recorded when declared by HLS master playlists.
+- HLS media playlist retrieval does not guarantee every media segment plays.
+- Balkan labels are heuristic name/group/URL matches and require manual review.
+- Only URLs linked from the two supplied playlists are followed; no IP-range scan is performed.
+- ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.
+==============================================================================

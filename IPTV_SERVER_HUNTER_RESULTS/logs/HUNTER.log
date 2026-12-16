@@ -1,0 +1,13 @@
+2026-12-16 11:36:57,972 [INFO] ======================================================================
+2026-12-16 11:36:57,972 [INFO] IPTV SERVER HUNTER v2.1
+2026-12-16 11:36:57,972 [INFO] Sources: 2 | workers: 30 | HLS depth: 6
+2026-12-16 11:36:57,972 [INFO] ======================================================================
+2026-12-16 11:36:57,972 [INFO] [SOURCE] http://185.249.173.133:3333/playlist.m3u8
+2026-12-16 11:36:57,986 [INFO] [SOURCE] http://45.195.139.56:8000/playlist.m3u8
+2026-12-16 11:36:58,313 [INFO] [SOURCE OK] entries=1
+2026-12-16 11:36:58,429 [INFO] [SOURCE OK] entries=16
+2026-12-16 11:36:58,430 [INFO] [START] Deep HLS discovery
+2026-12-16 11:36:58,896 [INFO] [DEEP SCAN] processed=17 discovered=34 queue=17
+2026-12-16 11:36:59,367 [INFO] [DEEP SCAN] processed=34 discovered=34 queue=0
+2026-12-16 11:36:59,370 [INFO] [FINISHED] discovered=34 statuses={'MASTER_FOUND': 17, 'MEDIA_PLAYLIST_FOUND': 17}
+2026-12-16 11:36:59,370 [INFO] [REPORTS] /home/runner/work/M3U-Tools/M3U-Tools/IPTV_SERVER_HUNTER_RESULTS
