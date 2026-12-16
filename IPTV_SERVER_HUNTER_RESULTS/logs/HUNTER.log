@@ -11,3 +11,24 @@
 2026-12-16 11:36:59,367 [INFO] [DEEP SCAN] processed=34 discovered=34 queue=0
 2026-12-16 11:36:59,370 [INFO] [FINISHED] discovered=34 statuses={'MASTER_FOUND': 17, 'MEDIA_PLAYLIST_FOUND': 17}
 2026-12-16 11:36:59,370 [INFO] [REPORTS] /home/runner/work/M3U-Tools/M3U-Tools/IPTV_SERVER_HUNTER_RESULTS
+2026-12-16 12:00:54,066 [INFO] ======================================================================
+2026-12-16 12:00:54,066 [INFO] IPTV SERVER HUNTER v2.2
+2026-12-16 12:00:54,066 [INFO] Sources: 2 | workers: 30 | HLS depth: 10
+2026-12-16 12:00:54,066 [INFO] ======================================================================
+2026-12-16 12:00:54,066 [INFO] [SOURCE] http://185.249.173.133:3333/playlist.m3u8
+2026-12-16 12:00:54,101 [INFO] [SOURCE] http://45.195.139.56:8000/playlist.m3u8
+2026-12-16 12:00:54,324 [INFO] [SOURCE OK] entries=1
+2026-12-16 12:00:54,470 [INFO] [SOURCE OK] entries=50
+2026-12-16 12:00:54,470 [INFO] [START] Deep HLS discovery
+2026-12-16 12:00:54,852 [INFO] [DEEP SCAN] processed=30 discovered=79 queue=49
+2026-12-16 12:00:56,870 [INFO] [DEEP SCAN] processed=60 discovered=134 queue=74
+2026-12-16 12:00:57,257 [INFO] [DEEP SCAN] processed=90 discovered=254 queue=164
+2026-12-16 12:00:57,629 [INFO] [DEEP SCAN] processed=120 discovered=286 queue=166
+2026-12-16 12:00:58,009 [INFO] [DEEP SCAN] processed=150 discovered=286 queue=136
+2026-12-16 12:00:58,388 [INFO] [DEEP SCAN] processed=180 discovered=286 queue=106
+2026-12-16 12:00:58,772 [INFO] [DEEP SCAN] processed=210 discovered=286 queue=76
+2026-12-16 12:00:59,144 [INFO] [DEEP SCAN] processed=240 discovered=286 queue=46
+2026-12-16 12:00:59,528 [INFO] [DEEP SCAN] processed=270 discovered=286 queue=16
+2026-12-16 12:00:59,906 [INFO] [DEEP SCAN] processed=286 discovered=286 queue=0
+2026-12-16 12:00:59,919 [INFO] [FINISHED] discovered=286 statuses={'MASTER_FOUND': 47, 'HTTP_ERROR': 3, 'UNREACHABLE': 1, 'M3U_INDEX_FOUND': 47, 'HTTP_RESPONDS': 188}
+2026-12-16 12:00:59,919 [INFO] [REPORTS] /home/runner/work/M3U-Tools/M3U-Tools/IPTV_SERVER_HUNTER_RESULTS

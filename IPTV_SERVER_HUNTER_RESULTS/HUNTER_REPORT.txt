@@ -1,17 +1,20 @@
 ==============================================================================
-IPTV SERVER HUNTER v2.1
-REPORT: 2026-12-16T11:36:59+00:00
+IPTV SERVER HUNTER v2.2
+REPORT: 2026-12-16T12:00:59+00:00
 ==============================================================================
 
 SOURCES CHECKED: 2
 PLAYLISTS FOUND: 2
-DISCOVERED URLS: 34
-OBSERVED PLAY IDS: 17
-OFFLINE ID HYPOTHESES: 100
+DISCOVERED URLS: 286
+OBSERVED PLAY IDS: 50
+OFFLINE ID HYPOTHESES: 240
 
 STATUS COUNTS:
-  MASTER_FOUND: 17
-  MEDIA_PLAYLIST_FOUND: 17
+  HTTP_ERROR: 3
+  HTTP_RESPONDS: 188
+  M3U_INDEX_FOUND: 47
+  MASTER_FOUND: 47
+  UNREACHABLE: 1
 
 BALKAN CANDIDATES:
 
@@ -19,7 +22,7 @@ SOURCE DETAILS:
   URL: http://185.249.173.133:3333/playlist.m3u8
   STATUS: PLAYLIST_FOUND
   HTTP: 200
-  CHANNELS: 16
+  CHANNELS: 50
   ERROR: -
 
   URL: http://45.195.139.56:8000/playlist.m3u8
@@ -29,9 +32,11 @@ SOURCE DETAILS:
   ERROR: -
 
 NOTES:
-- Variants, audio and subtitle playlists are recorded when declared by HLS master playlists.
+- Recursively follows linked nested M3U indexes and HLS variants, including external audio/subtitle playlists.
+- HUNTER_ALL_CHANNELS_AND_VARIANTS.m3u contains discovered channel entries and declared video variants.
 - HLS media playlist retrieval does not guarantee every media segment plays.
 - Balkan labels are heuristic name/group/URL matches and require manual review.
-- Only URLs linked from the two supplied playlists are followed; no IP-range scan is performed.
+- Discovery follows URLs explicitly exposed by the two configured sources and their nested playlists; no ID brute-force or IP-range scan is performed.
+- No scanner can guarantee every channel on a server unless the server exposes a complete catalogue/index.
 - ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.
 ==============================================================================

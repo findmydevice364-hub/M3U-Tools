@@ -1,20 +1,28 @@
 {
-  "version": "2.1",
-  "generated_at": "2026-12-16T11:36:59+00:00",
+  "version": "2.2",
+  "generated_at": "2026-12-16T12:00:59+00:00",
   "sources_checked": 2,
   "playlists_found": 2,
-  "total_discovered_urls": 34,
-  "unique_urls_seen": 34,
+  "total_discovered_urls": 286,
+  "unique_urls_seen": 286,
+  "nested_m3u_indexes_found": 47,
+  "hls_masters_found": 47,
+  "hls_media_playlists_found": 0,
+  "discovery_limits_reached": false,
+  "coverage_note": "Exhaustive only within URLs exposed by the configured source playlists and their linked nested M3U/HLS documents. Unlisted server-side channels cannot be proven discovered.",
   "status_counts": {
-    "MASTER_FOUND": 17,
-    "MEDIA_PLAYLIST_FOUND": 17
+    "MASTER_FOUND": 47,
+    "HTTP_ERROR": 3,
+    "UNREACHABLE": 1,
+    "M3U_INDEX_FOUND": 47,
+    "HTTP_RESPONDS": 188
   },
   "balkan_category_counts": {},
   "limits": {
     "workers": 30,
-    "max_hls_depth": 6,
-    "max_discovered_urls": 30000,
-    "max_hls_children_per_master": 2000
+    "max_hls_depth": 10,
+    "max_discovered_urls": 100000,
+    "max_hls_children_per_master": 5000
   },
   "note": "MEDIA_PLAYLIST_FOUND confirms an HLS media playlist was retrieved. It does not prove continuous playback or availability of every segment."
 }

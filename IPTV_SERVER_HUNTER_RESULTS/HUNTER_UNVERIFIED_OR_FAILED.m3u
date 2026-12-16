@@ -1,35 +1,9 @@
 #EXTM3U
-#EXTINF:-1 group-title="-",Test
-http://45.195.139.56:8000/play/a001/index.m3u8
-#EXTINF:-1 group-title="-",24h
-http://185.249.173.133:3333/play/a0br/index.m3u8
-#EXTINF:-1 group-title="-",31 канал
-http://185.249.173.133:3333/play/a0b8/index.m3u8
-#EXTINF:-1 group-title="-",7 Channel
-http://185.249.173.133:3333/play/a03u/index.m3u8
-#EXTINF:-1 group-title="-",ABAI TV
-http://185.249.173.133:3333/play/a03l/index.m3u8
-#EXTINF:-1 group-title="-",ARIRANG HD
-http://185.249.173.133:3333/play/a06l/index.m3u8
-#EXTINF:-1 group-title="-",ASTANA TV
-http://185.249.173.133:3333/play/a03t/index.m3u8
-#EXTINF:-1 group-title="-",ATAMEKEN BUSINESS
-http://185.249.173.133:3333/play/a03v/index.m3u8
-#EXTINF:-1 group-title="-",Al Jazeera English HD
-http://185.249.173.133:3333/play/a05i/index.m3u8
-#EXTINF:-1 group-title="-",Almaty
-http://185.249.173.133:3333/play/a03d/index.m3u8
-#EXTINF:-1 group-title="-",Amedia 1
-http://185.249.173.133:3333/play/a07i/index.m3u8
-#EXTINF:-1 group-title="-",Armenia 1 TV
-http://185.249.173.133:3333/play/a05j/index.m3u8
-#EXTINF:-1 group-title="-",BALAPAN
-http://185.249.173.133:3333/play/a03f/index.m3u8
-#EXTINF:-1 group-title="-",BBC Arabic HD
-http://185.249.173.133:3333/play/a04i/index.m3u8
-#EXTINF:-1 group-title="-",BBC News Europe
-http://185.249.173.133:3333/play/a0c5/index.m3u8
-#EXTINF:-1 group-title="-",BRIDGE TV
-http://185.249.173.133:3333/play/a07l/index.m3u8
-#EXTINF:-1 group-title="-",BRIDGE TV Classic
-http://185.249.173.133:3333/play/a0ag/index.m3u8
+#EXTINF:-1 group-title="-",France 24 HD (en Francais)
+http://185.249.173.133:3333/play/a04q/index.m3u8
+#EXTINF:-1 group-title="-",France 24 HD (in English)
+http://185.249.173.133:3333/play/a04r/index.m3u8
+#EXTINF:-1 group-title="-",TRT Arabi HD
+http://185.249.173.133:3333/play/a06n/index.m3u8
+#EXTINF:-1 group-title="-",TRT World HD
+http://1
