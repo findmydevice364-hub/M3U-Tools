@@ -1,26 +1,27 @@
 {
   "version": "2.3",
-  "generated_at": "2026-12-16T12:26:57+00:00",
+  "generated_at": "2026-12-16T12:28:27+00:00",
   "sources_checked": 2,
   "playlists_found": 2,
-  "total_discovered_urls": 102,
-  "learned_channel_name_mappings": 17,
+  "total_discovered_urls": 188,
+  "learned_channel_name_mappings": 33,
   "channel_name_learning_stats": {
-    "learned_from_extinf": 17,
+    "learned_from_extinf": 33,
     "learned_from_stream_metadata": 0,
-    "name_reused_by_id": 68
+    "name_reused_by_id": 124
   },
   "streams_without_reliable_names": 0,
-  "unique_urls_seen": 102,
-  "nested_m3u_indexes_found": 17,
-  "hls_masters_found": 17,
+  "unique_urls_seen": 188,
+  "nested_m3u_indexes_found": 31,
+  "hls_masters_found": 31,
   "hls_media_playlists_found": 0,
   "discovery_limits_reached": false,
   "coverage_note": "Exhaustive only within URLs exposed by the configured source playlists and their linked nested M3U/HLS documents. Unlisted server-side channels cannot be proven discovered.",
   "status_counts": {
-    "MASTER_FOUND": 17,
-    "M3U_INDEX_FOUND": 17,
-    "HTTP_RESPONDS": 68
+    "MASTER_FOUND": 31,
+    "HTTP_ERROR": 2,
+    "M3U_INDEX_FOUND": 31,
+    "HTTP_RESPONDS": 124
   },
   "balkan_category_counts": {},
   "limits": {

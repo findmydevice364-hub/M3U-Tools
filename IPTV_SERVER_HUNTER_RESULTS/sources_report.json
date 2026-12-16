@@ -4,10 +4,10 @@
     "final_url": "http://185.249.173.133:3333/playlist.m3u8",
     "status": "PLAYLIST_FOUND",
     "http_status": 200,
-    "bytes_received": 1428,
-    "channels_found": 16,
+    "bytes_received": 2856,
+    "channels_found": 32,
     "error": "",
-    "checked_at": "2026-12-16T12:26:55+00:00"
+    "checked_at": "2026-12-16T12:28:24+00:00"
   },
   {
     "source_url": "http://45.195.139.56:8000/playlist.m3u8",
@@ -17,6 +17,6 @@
     "bytes_received": 87,
     "channels_found": 1,
     "error": "",
-    "checked_at": "2026-12-16T12:26:55+00:00"
+    "checked_at": "2026-12-16T12:28:24+00:00"
   }
 ]

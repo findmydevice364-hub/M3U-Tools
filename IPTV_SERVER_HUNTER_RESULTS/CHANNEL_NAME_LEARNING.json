@@ -1,30 +1,46 @@
 {
   "version": "2.3",
-  "generated_at": "2026-12-16T12:26:57+00:00",
-  "mapping_count": 17,
+  "generated_at": "2026-12-16T12:28:27+00:00",
+  "mapping_count": 33,
   "learning_stats": {
-    "learned_from_extinf": 17,
+    "learned_from_extinf": 33,
     "learned_from_stream_metadata": 0,
-    "name_reused_by_id": 68
+    "name_reused_by_id": 124
   },
   "mapping": {
     "a001": "Test",
     "a03d": "Almaty",
     "a03f": "BALAPAN",
+    "a03g": "Jibek joly",
     "a03l": "ABAI TV",
+    "a03n": "KTK",
     "a03t": "ASTANA TV",
     "a03u": "7 Channel",
     "a03v": "ATAMEKEN BUSINESS",
+    "a03y": "Canal 24 Horas",
+    "a04h": "DW English HD",
     "a04i": "BBC Arabic HD",
+    "a04q": "France 24 HD (en Francais)",
+    "a04r": "France 24 HD (in English)",
+    "a05h": "Bloomberg European TV",
     "a05i": "Al Jazeera English HD",
     "a05j": "Armenia 1 TV",
+    "a066": "CGTN",
     "a06l": "ARIRANG HD",
     "a07i": "Amedia 1",
+    "a07j": "KHL",
     "a07l": "BRIDGE TV",
+    "a08o": "DocuBox",
+    "a08s": "FilmBox",
+    "a08v": "Gulli Girl",
+    "a0aa": "Kazakh",
     "a0ag": "BRIDGE TV Classic",
+    "a0az": "Da Vinci",
     "a0b8": "31 канал",
     "a0br": "24h",
-    "a0c5": "BBC News Europe"
+    "a0c5": "BBC News Europe",
+    "a0c8": "KBS WORLD",
+    "a0c9": "CNBC HD"
   },
   "limitations": "Names are learned from explicit M3U EXTINF labels and provider-supplied HLS session metadata. If a stream exposes no title metadata and its ID was never labelled in a playlist, the channel name cannot be reliably recovered from media segments alone."
 }
