@@ -1,34 +1,30 @@
 {
-  "version": "2.3",
-  "generated_at": "2026-12-16T12:28:27+00:00",
-  "sources_checked": 2,
-  "playlists_found": 2,
-  "total_discovered_urls": 188,
-  "learned_channel_name_mappings": 33,
-  "channel_name_learning_stats": {
-    "learned_from_extinf": 33,
-    "learned_from_stream_metadata": 0,
-    "name_reused_by_id": 124
+  "version": "2.4",
+  "generated_at": "2026-12-16T12:52:01+00:00",
+  "sources_checked": 4,
+  "source_playlists_found": 2,
+  "total_discovered_urls": 120,
+  "unique_urls": 120,
+  "udp_proxy_urls": 6,
+  "udp_proxy_data_received": 6,
+  "learned_url_names": 111,
+  "learned_play_ids": 17,
+  "learning_stats": {
+    "learned_from_extinf": 17,
+    "learned_from_seed": 0,
+    "learned_from_id": 68
   },
-  "streams_without_reliable_names": 0,
-  "unique_urls_seen": 188,
-  "nested_m3u_indexes_found": 31,
-  "hls_masters_found": 31,
-  "hls_media_playlists_found": 0,
-  "discovery_limits_reached": false,
-  "coverage_note": "Exhaustive only within URLs exposed by the configured source playlists and their linked nested M3U/HLS documents. Unlisted server-side channels cannot be proven discovered.",
   "status_counts": {
-    "MASTER_FOUND": 31,
-    "HTTP_ERROR": 2,
-    "M3U_INDEX_FOUND": 31,
-    "HTTP_RESPONDS": 124
+    "MASTER_FOUND": 19,
+    "UDP_PROXY_DATA_RECEIVED": 6,
+    "M3U_INDEX_FOUND": 19,
+    "HTTP_STREAM_RESPONDS": 76
   },
-  "balkan_category_counts": {},
-  "limits": {
-    "workers": 30,
-    "max_hls_depth": 10,
-    "max_discovered_urls": 100000,
-    "max_hls_children_per_master": 5000
-  },
-  "note": "MEDIA_PLAYLIST_FOUND confirms an HLS media playlist was retrieved. It does not prove continuous playback or availability of every segment."
+  "limitations": [
+    "UDP proxy HTTP response does not by itself prove successful playback in Televizo.",
+    "Native UDP multicast is not directly tested by this HTTP-based GitHub Actions scanner.",
+    "A failed multicast test from GitHub Actions must not be interpreted as a dead channel.",
+    "Discovery is limited to supplied playlists and explicitly linked child playlists.",
+    "The scanner does not brute-force unknown IDs or scan arbitrary IP ranges."
+  ]
 }

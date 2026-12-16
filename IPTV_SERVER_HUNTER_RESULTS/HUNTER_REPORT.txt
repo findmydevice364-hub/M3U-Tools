@@ -1,45 +1,32 @@
-==============================================================================
-IPTV SERVER HUNTER v2.3
-REPORT: 2026-12-16T12:28:27+00:00
-==============================================================================
+======================================================================
+IPTV SERVER HUNTER v2.4
+REPORT: 2026-12-16T12:52:01+00:00
+======================================================================
 
-SOURCES CHECKED: 2
-PLAYLISTS FOUND: 2
-DISCOVERED URLS: 188
-LEARNED CHANNEL NAMES: 33
-STREAMS WITH WEAK/UNKNOWN NAMES: 0
-OBSERVED PLAY IDS: 33
-OFFLINE ID HYPOTHESES: 197
+SOURCES CHECKED: 4
+DISCOVERED URLS: 120
+UDP PROXY URLS: 6
+UDP DATA RECEIVED: 6
+LEARNED URL NAMES: 111
+LEARNED PLAY IDs: 17
 
 STATUS COUNTS:
-  HTTP_ERROR: 2
-  HTTP_RESPONDS: 124
-  M3U_INDEX_FOUND: 31
-  MASTER_FOUND: 31
-
-BALKAN CANDIDATES:
+HTTP_STREAM_RESPONDS: 76
+M3U_INDEX_FOUND: 19
+MASTER_FOUND: 19
+UDP_PROXY_DATA_RECEIVED: 6
 
 SOURCE DETAILS:
-  URL: http://185.249.173.133:3333/playlist.m3u8
-  STATUS: PLAYLIST_FOUND
-  HTTP: 200
-  CHANNELS: 32
-  ERROR: -
+http://185.188.188.234:80/playlist.m3u8 | HTTP_ERROR | channels=0
+http://45.195.139.56:8000/playlist.m3u8 | PLAYLIST_FOUND | channels=1
+http://185.249.173.133:3333/playlist.m3u8 | PLAYLIST_FOUND | channels=16
+http://178.63.98.119:8000/playlist.m3u8 | HTTP_ERROR | channels=0
 
-  URL: http://45.195.139.56:8000/playlist.m3u8
-  STATUS: PLAYLIST_FOUND
-  HTTP: 200
-  CHANNELS: 1
-  ERROR: -
+UDP NOTES:
+- UDP proxy URLs are tested over HTTP.
+- HTTP response is not a guarantee of playable video.
+- Native multicast is not tested from GitHub Actions.
+- Unknown channel names are not invented.
+- UDP results are stored separately from HLS.
 
-NOTES:
-- Recursively follows linked nested M3U indexes and HLS variants, including external audio/subtitle playlists.
-- HUNTER_ALL_CHANNELS_AND_VARIANTS.m3u contains discovered channel entries and declared video variants.
-- HLS media playlist retrieval does not guarantee every media segment plays.
-- Balkan labels are heuristic name/group/URL matches and require manual review.
-- Discovery follows URLs explicitly exposed by the two configured sources and their nested playlists; no ID brute-force or IP-range scan is performed.
-- No scanner can guarantee every channel on a server unless the server exposes a complete catalogue/index.
-- ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.
-- Channel names are learned from M3U EXTINF labels and explicit HLS session metadata, then reused for matching IDs.
-- HLS media segments normally do not carry a reliable human-readable channel name; unknown names are left marked rather than guessed.
-==============================================================================
+======================================================================

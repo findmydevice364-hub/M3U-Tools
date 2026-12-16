@@ -66,3 +66,21 @@
 2026-12-16 12:28:27,831 [INFO] [DEEP SCAN] processed=188 discovered=188 queue=0
 2026-12-16 12:28:27,840 [INFO] [FINISHED] discovered=188 statuses={'MASTER_FOUND': 31, 'HTTP_ERROR': 2, 'M3U_INDEX_FOUND': 31, 'HTTP_RESPONDS': 124}
 2026-12-16 12:28:27,840 [INFO] [REPORTS] /home/runner/work/M3U-Tools/M3U-Tools/IPTV_SERVER_HUNTER_RESULTS
+2026-12-16 12:51:57,009 [INFO] ======================================================================
+2026-12-16 12:51:57,010 [INFO] IPTV SERVER HUNTER v2.4
+2026-12-16 12:51:57,010 [INFO] Sources: 4
+2026-12-16 12:51:57,010 [INFO] Workers: 30
+2026-12-16 12:51:57,010 [INFO] ======================================================================
+2026-12-16 12:51:57,010 [INFO] [SOURCE] http://185.249.173.133:3333/playlist.m3u8
+2026-12-16 12:51:57,022 [INFO] [SOURCE] http://45.195.139.56:8000/playlist.m3u8
+2026-12-16 12:51:57,023 [INFO] [SOURCE] http://178.63.98.119:8000/playlist.m3u8
+2026-12-16 12:51:57,023 [INFO] [SOURCE] http://185.188.188.234:80/playlist.m3u8
+2026-12-16 12:51:57,386 [INFO] [SOURCE OK] http://45.195.139.56:8000/playlist.m3u8 | entries=1
+2026-12-16 12:51:57,484 [INFO] [SOURCE OK] http://185.249.173.133:3333/playlist.m3u8 | entries=16
+2026-12-16 12:51:59,511 [INFO] [START] Recursive discovery
+2026-12-16 12:51:59,988 [INFO] [DEEP SCAN] processed=25 discovered=44 queue=19
+2026-12-16 12:52:00,471 [INFO] [DEEP SCAN] processed=44 discovered=120 queue=76
+2026-12-16 12:52:00,957 [INFO] [DEEP SCAN] processed=74 discovered=120 queue=46
+2026-12-16 12:52:01,447 [INFO] [DEEP SCAN] processed=104 discovered=120 queue=16
+2026-12-16 12:52:01,932 [INFO] [DEEP SCAN] processed=120 discovered=120 queue=0
+2026-12-16 12:52:01,935 [INFO] [FINISHED] discovered=120 statuses={'MASTER_FOUND': 19, 'UDP_PROXY_DATA_RECEIVED': 6, 'M3U_INDEX_FOUND': 19, 'HTTP_STREAM_RESPONDS': 76}
