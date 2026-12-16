@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import itertools
 import logging
 import re
 from collections import deque
@@ -30,7 +31,7 @@ SOURCES = (
 )
 
 APP_NAME = "IPTV SERVER HUNTER"
-VERSION = "2.0"
+VERSION = "2.1"
 
 OUTPUT_DIR = Path("IPTV_SERVER_HUNTER_RESULTS")
 LOG_DIR = OUTPUT_DIR / "logs"
@@ -45,6 +46,9 @@ MAX_URLS_PER_SOURCE = 20000
 MAX_DISCOVERED_URLS = 30000
 MAX_HLS_DEPTH = 6
 MAX_HLS_CHILDREN_PER_MASTER = 2000
+
+# Offline ID-pattern analysis only; generated candidates are never requested.
+MAX_OFFLINE_ID_CANDIDATES = 5000
 
 USER_AGENT = f"IPTV-Server-Hunter/{VERSION}"
 BALKAN_TERMS = {
@@ -277,6 +281,90 @@ def count_segments(body: str) -> int:
     )
 
 
+
+
+# ------------------------- ID PATTERN ANALYSIS --------------------------
+
+def extract_play_ids(urls: list[str]) -> list[str]:
+    """Extract IDs from observed paths such as /play/a0br/index.m3u8."""
+    found = []
+    for url in urls:
+        parts = [part for part in urlparse(url).path.split("/") if part]
+        for index, part in enumerate(parts[:-1]):
+            if part.casefold() == "play":
+                candidate = parts[index + 1]
+                if re.fullmatch(r"[A-Za-z0-9]{2,16}", candidate):
+                    found.append(candidate)
+                break
+    return sorted(set(found))
+
+
+def analyze_id_patterns(urls: list[str]) -> dict:
+    """Analyze observed IDs and generate bounded offline hypotheses; never probe them."""
+    ids = extract_play_ids(urls)
+    by_length: dict[int, list[str]] = {}
+    for value in ids:
+        by_length.setdefault(len(value), []).append(value)
+
+    analyses = []
+    offline_candidates = []
+
+    for length, samples in sorted(by_length.items()):
+        positions = []
+        for pos in range(length):
+            chars = sorted({sample[pos] for sample in samples})
+            positions.append({
+                "position_1_based": pos + 1,
+                "observed_characters": chars,
+                "observed_count": len(chars),
+            })
+
+        alphabets = [item["observed_characters"] for item in positions]
+        product_size = 1
+        for alphabet in alphabets:
+            product_size *= max(1, len(alphabet))
+
+        generated_here = []
+        if product_size <= MAX_OFFLINE_ID_CANDIDATES * 4:
+            known = set(samples)
+            for combo in itertools.product(*alphabets):
+                candidate = "".join(combo)
+                if candidate not in known:
+                    generated_here.append(candidate)
+                if len(generated_here) >= MAX_OFFLINE_ID_CANDIDATES:
+                    break
+
+        remaining = MAX_OFFLINE_ID_CANDIDATES - len(offline_candidates)
+        offline_candidates.extend(generated_here[:max(0, remaining)])
+        analyses.append({
+            "length": length,
+            "observed_ids": samples,
+            "observed_count": len(samples),
+            "position_profiles": positions,
+            "cartesian_space_size": product_size,
+            "offline_candidate_count": len(generated_here),
+            "candidate_generation_note": (
+                "Locally generated hypotheses only. They have NOT been requested "
+                "from any server and are not confirmed stream IDs."
+            ),
+        })
+        if len(offline_candidates) >= MAX_OFFLINE_ID_CANDIDATES:
+            break
+
+    return {
+        "observed_id_count": len(ids),
+        "observed_ids": ids,
+        "length_groups": analyses,
+        "offline_candidate_count": len(offline_candidates),
+        "offline_candidates": offline_candidates,
+        "network_probing_performed": False,
+        "note": (
+            "Analysis uses IDs already present in supplied playlists and discovered "
+            "HLS links. Unknown candidates are not tested against remote servers."
+        ),
+    }
+
+
 # ------------------------------- HUNTER ----------------------------------
 
 class IPTVServerHunter:
@@ -478,6 +566,13 @@ class IPTVServerHunter:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
 
         data = [asdict(item) for item in self.streams]
+        id_analysis = analyze_id_patterns([item.url for item in self.streams])
+        (OUTPUT_DIR / "ID_PATTERN_ANALYSIS.json").write_text(
+            json.dumps(id_analysis, ensure_ascii=False, indent=2), encoding="utf-8")
+        (OUTPUT_DIR / "ID_CANDIDATES_OFFLINE.txt").write_text(
+            "# Offline hypotheses only; NOT tested against any server.\\n"
+            + "\\n".join(id_analysis["offline_candidates"]) + "\\n",
+            encoding="utf-8")
         (OUTPUT_DIR / "streams_report.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         (OUTPUT_DIR / "sources_report.json").write_text(
@@ -534,6 +629,8 @@ class IPTVServerHunter:
             f"SOURCES CHECKED: {len(self.sources)}",
             f"PLAYLISTS FOUND: {summary['playlists_found']}",
             f"DISCOVERED URLS: {len(self.streams)}",
+            f"OBSERVED PLAY IDS: {id_analysis['observed_id_count']}",
+            f"OFFLINE ID HYPOTHESES: {id_analysis['offline_candidate_count']}",
             "",
             "STATUS COUNTS:",
         ]
@@ -553,6 +650,7 @@ class IPTVServerHunter:
             "- HLS media playlist retrieval does not guarantee every media segment plays.",
             "- Balkan labels are heuristic name/group/URL matches and require manual review.",
             "- Only URLs linked from the two supplied playlists are followed; no IP-range scan is performed.",
+            "- ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.",
             "=" * 78,
         ])
         (OUTPUT_DIR / "HUNTER_REPORT.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
