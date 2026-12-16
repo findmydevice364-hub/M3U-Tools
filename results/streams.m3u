@@ -1,235 +1,203 @@
 #EXTM3U
-#EXTINF:-1 group-title="DISCOVERED",24h.tv
-https://24h.tv/assets/.m3u8.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Радио онлайн - слушай бесплатно в хорошем качестве - SMARTTV  - Файлы EDEM TV - GEDEM TV
 https://edemtv.my1.ru/RADIO/channels-hq.m3u
 #EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
 https://gtrktuva.ru/live-proxy/sib/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
-https://gtrktuva.ru/live-proxy/r24/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
 https://gtrktuva.ru/live-proxy/r1/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
+https://gtrktuva.ru/live-proxy/r24/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
 http://gtrktuva.ru/live-proxy/r1/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
 http://gtrktuva.ru/live-proxy/r24/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",ГТРК Тыва — новости Республики Тыва, видео, радио
 http://gtrktuva.ru/live-proxy/sib/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Рен ТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/live/rentv.stream/playlist.m3u8?e=
-#EXTINF:-1 group-title="DISCOVERED",Рен ТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/rentv.stream/playlist.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Рен ТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/rentv-hq.stream/playlist.m3u8?wmsAuthSign=
-#EXTINF:-1 group-title="DISCOVERED",Комедия ТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/komediya-hq.stream/playlist.m3u8?wmsAuthSign=
-#EXTINF:-1 group-title="DISCOVERED",Комедия ТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/online-tv/komediya.stream/playlist.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Комедия ТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/live/komediya.stream/playlist.m3u8?e=
-#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
-https://glaz.tv/live/ntv.stream/playlist.m3u8?e=
 #EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
 https://glaz.tv/online-tv/ntv.stream/playlist.m3u8
 #EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://glaz.tv/live/ntv.stream/playlist.m3u8?e=
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
 https://glaz.tv/online-tv/ntv-hq.stream/playlist.m3u8?wmsAuthSign=
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982389833728\u002F16982389833728.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982775709696\u002F16982775709696.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1076118328918700032\u002F1076118328918700032.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1047559111001796608\u002F1047559111001796608.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982373056512\u002F16982373056512.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1047559095868747776\u002F1047559095868747776.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1047559051207798784\u002F1047559051207798784.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982658269184\u002F16982658269184.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982792486912\u002F16982792486912.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982389833729\u002F16982389833729.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1047559066407956480\u002F1047559066407956480.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982758932480\u002F16982758932480.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1047559080769253376\u002F1047559080769253376.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1048590051815747584\u002F1048590051815747584.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Сергий против нечисти» (сериал 2022–2026, все 4 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F16982641491971\u002F16982641491971.mpd
-#EXTINF:-1 group-title="DISCOVERED",Чернобыль (фильм 2020) смотреть онлайн бесплатно в хорошем HD качестве
-https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1281925847162056704\u002F1281925847162056704.mpd
-#EXTINF:-1 group-title="DISCOVERED",Навар (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
-https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1545788899920211968\u002F1545788899920211968.mpd
-#EXTINF:-1 group-title="DISCOVERED",Пастбища богов (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
-https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1493878696467787776\u002F1493878696467787776.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1441529825876275200\u002F1441529825876275200.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1386455388768727040\u002F1386455388768727040.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1498114221902950400\u002F1498114221902950400.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1517198088072884224\u002F1517198088072884224.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1443033212891459584\u002F1443033212891459584.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1497384108349485056\u002F1497384108349485056.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1527822397476728832\u002F1527822397476728832.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1443033213998755840\u002F1443033213998755840.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1507531075926913024\u002F1507531075926913024.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1547754295158140928\u002F1547754295158140928.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Красота» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1537969293750988800\u002F1537969293750988800.mpd
-#EXTINF:-1 group-title="DISCOVERED",«Страх над Невой» (сериал 2026, все 2 сезонов) смотреть онлайн бесплатно в хорошем качестве
-https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1386452664836714496\u002F1386452664836714496.mpd
-#EXTINF:-1 group-title="DISCOVERED",Семь вёрст до рассвета (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
-https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1300975923549204480\u002F1300975923549204480.mpd
-#EXTINF:-1 group-title="DISCOVERED",Майкл (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
-https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1454776888533479424\u002F1454776888533479424.mpd
-#EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
-https://online.glaz.tv/online-tv/pyatyi-hq.stream/playlist.m3u8?wmsAuthSign=
+#EXTINF:-1 group-title="DISCOVERED",Горничная (фильм 2025) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1131351058371342336\u002F1131351058371342336.mpd
+#EXTINF:-1 group-title="DISCOVERED",Как Иван в сказку попал (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1487959700098805760\u002F1487959700098805760.mpd
+#EXTINF:-1 group-title="DISCOVERED",Мятежник (фильм 2019) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F16687563816961\u002F16687563816961.mpd
+#EXTINF:-1 group-title="DISCOVERED",Между нами, девочками (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1473705806661447680\u002F1473705806661447680.mpd
+#EXTINF:-1 group-title="DISCOVERED",Заманчивое предложение (фильм 2024) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1432798767567630336\u002F1432798767567630336.mpd
+#EXTINF:-1 group-title="DISCOVERED",Отец (фильм 2026) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1274990416415715328\u002F1274990416415715328.mpd
+#EXTINF:-1 group-title="DISCOVERED",Сезон охоты (фильм 2025) смотреть онлайн бесплатно в хорошем HD качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1488080529004457984\u002F1488080529004457984.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362295839584256\u002F1444362295839584256.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362315821248512\u002F1444362315821248512.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362298557493248\u002F1444362298557493248.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444483768453459968\u002F1444483768453459968.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362303271890944\u002F1444362303271890944.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362296896548864\u002F1444362296896548864.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362299530571776\u002F1444362299530571776.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362304093974528\u002F1444362304093974528.mpd
+#EXTINF:-1 group-title="DISCOVERED",«Отряд 731» (сериал 2026, весь сезон) смотреть онлайн бесплатно в хорошем качестве
+https://kion.ru/serial/\u002Fmts\u002Foffline\u002Fvod\u002F1444362300939857920\u002F1444362300939857920.mpd
+#EXTINF:-1 group-title="DISCOVERED",По щучьему велению, фильм 2023 смотреть онлайн в хорошем качестве
+https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F1538573079884361728\u002F1538573079884361728.mpd
+#EXTINF:-1 group-title="DISCOVERED",Телеканал Звезда — смотреть онлайн
+https://tvchannelstream1.tvzvezda.ru/cdn/tvzvezda/playlist_hdhigh.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
 https://online.glaz.tv/online-tv/pyatyi.stream/playlist.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
 https://online.glaz.tv/live/pyatyi.stream/playlist.m3u8?e=
-#EXTINF:-1 group-title="DISCOVERED",Балканский рубеж (фильм 2019) смотреть онлайн бесплатно в хорошем HD качестве
-https://kion.ru/film/\u002Fmts\u002Foffline\u002Fvod\u002F16038365095804928\u002F16038365095804928.mpd
-#EXTINF:-1 group-title="DISCOVERED",ontvtime.online
+#EXTINF:-1 group-title="DISCOVERED",Пятый канал онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/online-tv/pyatyi-hq.stream/playlist.m3u8?wmsAuthSign=
+#EXTINF:-1 group-title="DISCOVERED",Russia Today Documentary (RTД) — смотреть онлайн бесплатно
+https://rtmp.api.rt.com/hls/rtdru.m3u8
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/online-tv/ntv.stream/playlist.m3u8
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/live/ntv.stream/playlist.m3u8?e=
+#EXTINF:-1 group-title="DISCOVERED",НТВ онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/online-tv/ntv-hq.stream/playlist.m3u8?wmsAuthSign=
+#EXTINF:-1 group-title="DISCOVERED",Соловьев Live онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/live/sollive.stream/playlist.m3u8?e=
+#EXTINF:-1 group-title="DISCOVERED",Соловьев Live онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/online-tv/sollive.stream/playlist.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Соловьев Live онлайн — Смотреть прямой эфир бесплатно
+https://online.glaz.tv/online-tv/sollive-hq.stream/playlist.m3u8?wmsAuthSign=
+#EXTINF:-1 group-title="DISCOVERED",rus24tv.net
 https://cdn.ntv.ru/ntv-msk_hd/tracks-v2a1/rewind-7150.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Карусель онлайн — Смотреть прямой эфир бесплатно
-https://online.glaz.tv/online-tv/karusel.stream/playlist.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Карусель онлайн — Смотреть прямой эфир бесплатно
-https://online.glaz.tv/live/karusel.stream/playlist.m3u8?e=
-#EXTINF:-1 group-title="DISCOVERED",Карусель онлайн — Смотреть прямой эфир бесплатно
-https://online.glaz.tv/online-tv/karusel-hq.stream/playlist.m3u8?wmsAuthSign=
-#EXTINF:-1 group-title="DISCOVERED",Прямой эфир канала Тайны Галактики HD смотреть бесплатно в хорошем качестве.
-https://tvzavr.ru/smotret/\u002F\u002Fstream12.sputnik24.tv\u002Ftayny_galaktiki_hd\u002Findex.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Смотреть канал "РТР-Планета" онлайн (online) бесплатно
+http://seelisten.eu/\\ottlinks.club\high\vfkxs9nh4z\780.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/07/17/08b25ba2941e46909c7bbc3ea0c66e8b.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/dc41735fe6e24c37bb02e36f137ac59e.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/07/0f8ad934fde54fdfb73110d75a4f9882.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/84d127106533493f9714a20476a3d134.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/b5e1f6429a3d4a3fa3aaf875e8ba1ff5.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/09c61c50f513491dbe9aa1fab2ca5caf.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/04/25/564cd198f46741f89620bd800204f662.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/14/c563bdc0b76f429d9932f1db92dc69d7.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/afeb585968ba490b8d95d59a4ec3ed7f.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/a3673251b762489c83225573b168fa6c.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/01/28/007cc95916614f68a1860a128285ca44.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/edd5b72824b44df8afed45a8f4a9ea53.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/04/27/42cee93efe8b4620a0feaaaea31abcd7.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/b6c98b4e2a3744b58e69f85712c15ab9.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/08/24/863eac42743b48cd9d89c76ceb38576f.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/74c94273fe9e4370944eef2154bf7f8a.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/08/31/c77d70e98fec452ca7107b7a6a9a2d90.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/f2070193cb5b429b83f92210f455fa9b.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/aac4826c8a6f4bd388a84d9df4e53f20.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/7e9d283d51f5466e987cc4b2053062b8.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/c6a2902e2b9a41da9e89b00e5e0bafef.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/3863a00505584b48a1485f1bf5c2048d.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/5495f9fb8c6f44009529e2da882ece59.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/10/a500ee8591934e7c9f71cbd8378e7053.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/d36a2c0646e44d158003e33e7d092b94.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/815e2319621d44e3b1c6a5b13dc8ef26.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/a5db5ad08f5b4fbd8f5e75b90c5530e0.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/f3c83a4b9add4c7bb052f946089f288f.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/16/017a5709f8a04a08acb63698630fadc5.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/03/07/7f2ec38836974e4aab155d29f9b938e9.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/88001a1798534436a26364a4b8ae8068.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/16/e0956a8e240e408ab302af72840b2e2d.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/c3e9f8acba634a1cadcece130913f26e.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/2eb3360280a04e5e8ac82dbd10aa8635.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/e969680d05254890bd6f9d7bc530b160.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/02/07/3c41182c8950488da7440793e6f9024c.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/03/30/b563c6186dcd4fdb959458d76209c0f8.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/28dfd412d3db4775b4316a90a7d3ec17.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/8154ea3e41a04f3691eaf39ed3541490.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/bb680e5133514c04b9f54d0e17b01b04.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/1e3d1a2311d14cd4bcfbc7b6ae2e6a38.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/01/28/007cc95916614f68a1860a128285ca44.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/12/44415b7947754226b201bf868c635b5f.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/527f16a772d649e4982133ba46b302f4.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/18/61bf55d3c2ae42f4a80399b907e6fc5c.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/48d4de67c061430dae70724e3a84ee60.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/09/215ca9be2d5746f79b6c46270cddc8ab.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/07/17/08b25ba2941e46909c7bbc3ea0c66e8b.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/11/49bd0a9944f14fc68064e6646ea1199f.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/14/2a75734056d54681addf94890df80b12.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/04/46a9ad1ea74d48e8942501e8488df04b.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/02/24/1a82f9aab3c4411bb6f4796979603510.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/16/ae56dc9a9ee342bd91db411eb9393458.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/02/06/20da796b786d4ebcacf3a450cff13aa9.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/14/f23da39fd92746f98b6e07ca00903964.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/05/10/8179c7ce332c4e7fbe4c3b27eca1ed45.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/11/21/8989990ae1954adc8ce34939caf8fa48.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/14/e72ef5c81e1144d69003229b5f95122c.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/16/0e2edd9fb4f340f783c477041e8e2dfe.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/10/a154c34b1a6b4326ab33a5ab19b83e5f.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/a8ae17b98c0440598bf9809772824fe1.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/04/aeda846dbbc44d4484aae2ba02bad7bf.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/08/16/388501cd88084a27ab868ba00c87a135.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/11db5e9131f642bc9aeaca0d4c3b38b6.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/05/03/d922736b31044bb2b94b9266ea179b50.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/d33a9bfbec42445eba3fb6fb79077437.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/26/5b650cfda7aa470bb8eb5a499ca08fe4.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/12/44415b7947754226b201bf868c635b5f.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/05/2172d17211904be58f69a8bab84547b7.mp4/index.m3u8
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/02/24/1a82f9aab3c4411bb6f4796979603510.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/22/e9e726b9a2a240c58d4f465aadff7dda.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/06/1d389d191bfc47888f120ef30ebff748.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/7819f18aad87469e9b508664378055df.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Телеканал «Звезда»
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/395fc647c8d94e2c8889ad43ffa29ebf.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/29/50363aa6581f41729b0ce6b3615d6f74.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/09fc1176bec24cc3a16f2dd8f6815ce9.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/13/4c118dbc362943449cf704fc9d07ce50.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/22/805045035cd140458a7a6ae7c0683fdb.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/16/414e7ef8b7f448e99d6c65747306be67.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/06/d76cbf35f87340228fcd52201a019ee5.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/25/02162bfc7d50418891a3a9bee389ae54.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/01/f3f801e569a44b2d8c5a683dbed6559b.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",СВР РФ: Евросоюз хочет сменить власть в Белоруссии для противостояния с Россией
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/22/805045035cd140458a7a6ae7c0683fdb.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/25/02162bfc7d50418891a3a9bee389ae54.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/06/d76cbf35f87340228fcd52201a019ee5.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/16/414e7ef8b7f448e99d6c65747306be67.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/11/1479e666e1d2477c9a9c0c813fe1cffc.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/09fc1176bec24cc3a16f2dd8f6815ce9.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/13/4c118dbc362943449cf704fc9d07ce50.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Российские саперы рассказали о работе по заявкам жителей Димитрова
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/06/1d389d191bfc47888f120ef30ebff748.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Главная страница
+https://tvchannelstream1.tvzvezda.ru/cdn/tvzvezda/playlist.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Прямой эфир канала Сапфир смотреть бесплатно в хорошем качестве.
+https://tvzavr.ru/smotret/\u002F\u002Fstream18.sputnik24.tv\u002Fsapfir\u002Findex.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Лицензии
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/26/b19c7fdc0fd34db38d6da0c9898a1874.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Лицензии
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/27/c075dc3c5e28459598dd3fa95842104c.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Лицензии
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/25/61e57303c64842689ff3a2dd7914c17c.mp4/index.m3u8
 #EXTINF:-1 group-title="DISCOVERED",Лицензии
+https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/27/c075dc3c5e28459598dd3fa95842104c.mp4/index.m3u8
+#EXTINF:-1 group-title="DISCOVERED",Лицензии
 https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/28/ffae976aaa504fbb97a40ce9826b5076.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/10/e5745c39e6d0420eb3ba1de43ab935fe.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/01/fd5f66aa11c5472686dfe6747993e5c6.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/04/135d4667ebe8408bad33f9716148ced6.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/12/ccfd3dc7a0c849598c5fcdef4be3e7ca.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/08/f1fa1372b7244f9c94cc5787c5774e5b.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/08/715af43e8aad41df8ea371aa107adf00.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/14/b13bd881db2d459c8a54d903a8b458e9.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Мероприятия
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/07/10/8b09ebb789bf4591b0dc9c4d6345d151.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/27/6d4c6b6088924d08bec30114c46e8fc6.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/26/ce8768ab620243f28a30304e167f8ef9.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/d8879a3598e848c2abc314a52c84ba4d.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/26/500ed66937ae4ec39220108cceb75250.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/09/93f11d378a5f4525ac3143c53fc28cb8.mp4/index.m3u8
-#EXTINF:-1 group-title="DISCOVERED",Новости. Телеканал «Звезда»
-https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/14/b230cbec274a46939f1fc7148624af4b.mp4/index.m3u8
