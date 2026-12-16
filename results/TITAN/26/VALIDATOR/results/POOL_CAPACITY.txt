@@ -1,0 +1,28 @@
+TITAN POOL CAPACITY — 4.4.2 TITAN
+Generated: 2026-12-16T13:12:35.753508+00:00
+==============================================================================
+Legacy workers:     305
+Additional workers: 190
+Base workers:       495
+Reserve limit:      100
+Maximum workers:    595
+
+Pool base capacities:
+  DOWNLOAD         45
+  PARSING          45
+  EXACT_DEDUPLICATION 50
+  STRICT_18_PLUS   50
+  ANALYSIS         45
+  HTTP_GET         55
+  HTTP_HEAD        55
+  FFPROBE          60
+  PLAYBACK         25
+  STABILITY        20
+  IMAGE_RECOVERY   45
+
+Architecture notes:
+  * Freed workers from finished stages return to the shared budget.
+  * DYNAMIC_BORROWING assigns spare capacity to overloaded queues.
+  * Reserve workers spawn only when base capacity is fully saturated
+    and pending demand still exceeds idle capacity.
+  * No single pool may starve others: base shares are reserved first.

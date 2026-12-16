@@ -1,0 +1,23 @@
+TITAN RECOVERY AUDIT — 4.4.2 TITAN
+Generated: 2026-12-16T13:12:35.753432+00:00
+==============================================================================
+Image detections: 1
+Recovered:         0
+Unresolved:        1
+Audit events:      1
+
+------------------------------------------------------------------------------
+[2026-12-16T13:12:34.237324+00:00] UNRESOLVED
+  Source:            https://raw.githubusercontent.com/findmydevice364-hub/zala/refs/heads/main/donors_uz.m3u
+  Record index:      44687
+  Channel:           Нове тв
+  tvg-id:            
+  Original URL:      http://novoe.top/nove_tv.m3u8.jpg?m3u8
+  Replacement URL:   
+  Candidate source:  
+  Match score:       0
+  Rationale:         no sufficiently matching donor record
+  Validation:        
+  Image evidence:    {"is_image": true, "image_type": "JPG", "url_extension": ".jpg", "content_type": "", "magic_type": "", "ffprobe_format": "", "ffprobe_video_streams": 0, "signals": {"url_extension": true, "mime_type": false, "magic_signature": false, "ffprobe_image_format": false}, "reason": "url_extension"}
+  Rollback:          restore original URL: http://novoe.top/nove_tv.m3u8.jpg?m3u8
+
