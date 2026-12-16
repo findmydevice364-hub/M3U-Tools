@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-IPTV SERVER HUNTER 2.2
+IPTV SERVER HUNTER 2.3
 Recursive discovery of explicitly linked M3U and HLS playlists, with coverage reporting.
 
 Python 3.11+
@@ -31,7 +31,7 @@ SOURCES = (
 )
 
 APP_NAME = "IPTV SERVER HUNTER"
-VERSION = "2.2"
+VERSION = "2.3"
 
 OUTPUT_DIR = Path("IPTV_SERVER_HUNTER_RESULTS")
 LOG_DIR = OUTPUT_DIR / "logs"
@@ -382,6 +382,48 @@ def analyze_id_patterns(urls: list[str]) -> dict:
     }
 
 
+
+
+# ----------------------- CHANNEL NAME LEARNING ---------------------------
+
+def extract_channel_key(url: str) -> str:
+    """Stable key for known /play/<id>/ stream paths."""
+    parts = [part for part in urlparse(url).path.split("/") if part]
+    for index, part in enumerate(parts[:-1]):
+        if part.casefold() == "play":
+            candidate = parts[index + 1]
+            if re.fullmatch(r"[A-Za-z0-9]{2,24}", candidate):
+                return candidate.casefold()
+    return ""
+
+
+def extract_name_from_stream_metadata(body: str) -> str:
+    """
+    Read explicit title/name/channel hints when a provider includes them in
+    HLS session metadata. Most HLS media playlists do not contain a channel name.
+    """
+    preferred = ("channel-name", "channel_name", "channel", "title", "name")
+    for raw in body.splitlines():
+        line = raw.strip()
+        upper = line.upper()
+        if upper.startswith("#EXT-X-SESSION-DATA:"):
+            attrs = parse_attributes(line)
+            data_id = attrs.get("DATA-ID", "").casefold()
+            value = clean(attrs.get("VALUE", ""))
+            if value and any(token in data_id for token in preferred):
+                if len(value) <= 120 and not value.startswith("http"):
+                    return value
+        elif upper.startswith("#EXT-X-SESSION-KEY:"):
+            continue
+    return ""
+
+
+def is_weak_channel_name(name: str) -> bool:
+    value = clean(name).casefold()
+    return not value or value in {"unknown", "unnamed stream", "stream", "index.m3u8"}
+
+
+
 # ------------------------------- HUNTER ----------------------------------
 
 class IPTVServerHunter:
@@ -393,6 +435,8 @@ class IPTVServerHunter:
         self.streams: list[StreamResult] = []
         self.visited: set[str] = set()
         self.fetch_cache: dict[str, dict] = {}
+        self.name_registry: dict[str, str] = {}
+        self.name_learning_stats = {"learned_from_extinf": 0, "learned_from_stream_metadata": 0, "name_reused_by_id": 0}
 
     async def __aenter__(self):
         self.session = aiohttp.ClientSession(
@@ -406,6 +450,27 @@ class IPTVServerHunter:
     async def __aexit__(self, exc_type, exc_value, traceback):
         if self.session:
             await self.session.close()
+
+    def learn_channel_name(self, url: str, name: str, origin_type: str):
+        key = extract_channel_key(url)
+        clean_name = clean(name)
+        if not key or is_weak_channel_name(clean_name):
+            return
+        previous = self.name_registry.get(key)
+        # Prefer an explicit playlist/metadata title; keep first non-empty mapping
+        # unless the existing value is only a weak placeholder.
+        if not previous or is_weak_channel_name(previous):
+            self.name_registry[key] = clean_name
+            stat_key = "learned_from_extinf" if origin_type == "EXTINF" else "learned_from_stream_metadata"
+            self.name_learning_stats[stat_key] += 1
+
+    def resolve_channel_name(self, url: str, current_name: str) -> str:
+        key = extract_channel_key(url)
+        learned = self.name_registry.get(key) if key else None
+        if learned and (is_weak_channel_name(current_name) or current_name.casefold() == key):
+            self.name_learning_stats["name_reused_by_id"] += 1
+            return learned
+        return current_name
 
     async def fetch(self, url: str, byte_limit: int) -> dict:
         if url in self.fetch_cache:
@@ -465,12 +530,16 @@ class IPTVServerHunter:
             return
 
         entries = parse_source_m3u(response["body"], response["final_url"])
+        # Learn the provider's ID -> channel-name mapping from every explicit EXTINF entry.
+        for learned_name, _learned_group, learned_url in entries:
+            self.learn_channel_name(learned_url, learned_name, "EXTINF")
         result.status = "PLAYLIST_FOUND"
         result.channels_found = len(entries)
         for name, group, url in entries:
             if url in self.visited:
                 continue
             self.visited.add(url)
+            name = self.resolve_channel_name(url, name)
             self.streams.append(StreamResult(
                 source_url=source_url, name=name, group=group, url=url,
                 balkan_category=classify_balkan(name, group, url),
@@ -494,6 +563,13 @@ class IPTVServerHunter:
             return []
 
         body = response["body"]
+        metadata_name = extract_name_from_stream_metadata(body)
+        if metadata_name:
+            stream.name = metadata_name
+            self.learn_channel_name(stream.url, metadata_name, "STREAM_METADATA")
+        else:
+            stream.name = self.resolve_channel_name(stream.url, stream.name)
+
         if "#EXTM3U" not in body.lstrip("\ufeff \r\n\t")[:32768].upper():
             stream.hls_type = "NON_HLS"
             stream.status = "HTTP_RESPONDS"
@@ -540,6 +616,8 @@ class IPTVServerHunter:
                     continue
                 for child in children:
                     child_url = child["url"]
+                    child_name = self.resolve_channel_name(child_url, child["name"])
+                    self.learn_channel_name(child_url, child_name, "EXTINF")
                     if child_url in self.visited:
                         continue
                     if len(self.visited) >= MAX_DISCOVERED_URLS:
@@ -548,7 +626,7 @@ class IPTVServerHunter:
                     self.visited.add(child_url)
                     item = StreamResult(
                         source_url=parent.source_url,
-                        name=clean(child["name"]),
+                        name=clean(child_name),
                         group=clean(child["group"]),
                         url=child_url,
                         parent_url=parent.url,
@@ -593,6 +671,23 @@ class IPTVServerHunter:
 
         data = [asdict(item) for item in self.streams]
         id_analysis = analyze_id_patterns([item.url for item in self.streams])
+        name_map = {
+            "version": VERSION,
+            "generated_at": timestamp(),
+            "mapping_count": len(self.name_registry),
+            "learning_stats": self.name_learning_stats,
+            "mapping": dict(sorted(self.name_registry.items())),
+            "limitations": (
+                "Names are learned from explicit M3U EXTINF labels and provider-supplied HLS session metadata. "
+                "If a stream exposes no title metadata and its ID was never labelled in a playlist, "
+                "the channel name cannot be reliably recovered from media segments alone."
+            ),
+        }
+        (OUTPUT_DIR / "CHANNEL_NAME_LEARNING.json").write_text(
+            json.dumps(name_map, ensure_ascii=False, indent=2), encoding="utf-8")
+        (OUTPUT_DIR / "CHANNEL_NAME_MAP.txt").write_text(
+            "\n".join(f"{key} = {value}" for key, value in sorted(self.name_registry.items())) + "\n",
+            encoding="utf-8")
         (OUTPUT_DIR / "ID_PATTERN_ANALYSIS.json").write_text(
             json.dumps(id_analysis, ensure_ascii=False, indent=2), encoding="utf-8")
         (OUTPUT_DIR / "ID_CANDIDATES_OFFLINE.txt").write_text(
@@ -640,6 +735,9 @@ class IPTVServerHunter:
             "sources_checked": len(self.sources),
             "playlists_found": sum(s.status == "PLAYLIST_FOUND" for s in self.sources),
             "total_discovered_urls": len(self.streams),
+            "learned_channel_name_mappings": len(self.name_registry),
+            "channel_name_learning_stats": self.name_learning_stats,
+            "streams_without_reliable_names": sum(is_weak_channel_name(x.name) for x in self.streams),
             "unique_urls_seen": len(self.visited),
             "nested_m3u_indexes_found": sum(x.status == "M3U_INDEX_FOUND" for x in self.streams),
             "hls_masters_found": sum(x.status == "MASTER_FOUND" for x in self.streams),
@@ -672,6 +770,8 @@ class IPTVServerHunter:
             f"SOURCES CHECKED: {len(self.sources)}",
             f"PLAYLISTS FOUND: {summary['playlists_found']}",
             f"DISCOVERED URLS: {len(self.streams)}",
+            f"LEARNED CHANNEL NAMES: {len(self.name_registry)}",
+            f"STREAMS WITH WEAK/UNKNOWN NAMES: {summary['streams_without_reliable_names']}",
             f"OBSERVED PLAY IDS: {id_analysis['observed_id_count']}",
             f"OFFLINE ID HYPOTHESES: {id_analysis['offline_candidate_count']}",
             "",
@@ -696,6 +796,8 @@ class IPTVServerHunter:
             "- Discovery follows URLs explicitly exposed by the two configured sources and their nested playlists; no ID brute-force or IP-range scan is performed.",
             "- No scanner can guarantee every channel on a server unless the server exposes a complete catalogue/index.",
             "- ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.",
+            "- Channel names are learned from M3U EXTINF labels and explicit HLS session metadata, then reused for matching IDs.",
+            "- HLS media segments normally do not carry a reliable human-readable channel name; unknown names are left marked rather than guessed.",
             "=" * 78,
         ])
         (OUTPUT_DIR / "HUNTER_REPORT.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
