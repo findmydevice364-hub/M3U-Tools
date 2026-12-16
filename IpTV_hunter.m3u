@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-IPTV SERVER HUNTER 2.0
-Deep inspection of two supplied IPTV playlists and all HLS variants discovered in them.
+IPTV SERVER HUNTER 2.2
+Recursive discovery of explicitly linked M3U and HLS playlists, with coverage reporting.
 
 Python 3.11+
 Install: pip install -r requirements-iptv-server-hunter.txt
@@ -31,21 +31,21 @@ SOURCES = (
 )
 
 APP_NAME = "IPTV SERVER HUNTER"
-VERSION = "2.1"
+VERSION = "2.2"
 
 OUTPUT_DIR = Path("IPTV_SERVER_HUNTER_RESULTS")
 LOG_DIR = OUTPUT_DIR / "logs"
 
 WORKERS = 30
 TIMEOUT = aiohttp.ClientTimeout(total=22, connect=8, sock_read=15)
-RETRIES = 1
+RETRIES = 2
 
-MAX_SOURCE_PLAYLIST_BYTES = 24 * 1024 * 1024
-MAX_STREAM_PLAYLIST_BYTES = 2 * 1024 * 1024
-MAX_URLS_PER_SOURCE = 20000
-MAX_DISCOVERED_URLS = 30000
-MAX_HLS_DEPTH = 6
-MAX_HLS_CHILDREN_PER_MASTER = 2000
+MAX_SOURCE_PLAYLIST_BYTES = 64 * 1024 * 1024
+MAX_STREAM_PLAYLIST_BYTES = 4 * 1024 * 1024
+MAX_URLS_PER_SOURCE = 100000
+MAX_DISCOVERED_URLS = 100000
+MAX_HLS_DEPTH = 10
+MAX_HLS_CHILDREN_PER_MASTER = 5000
 
 # Offline ID-pattern analysis only; generated candidates are never requested.
 MAX_OFFLINE_ID_CANDIDATES = 5000
@@ -274,6 +274,23 @@ def parse_hls_children(body: str, base_url: str, parent_name: str, parent_group:
     return children
 
 
+def parse_nested_m3u_children(body: str, base_url: str, parent_name: str, parent_group: str):
+    """Extract channel entries from a nested M3U playlist already linked by a source."""
+    entries = parse_source_m3u(body, base_url)
+    return [
+        {
+            "name": name,
+            "group": group or parent_group,
+            "url": url,
+            "kind": "CHANNEL_ENTRY",
+            "bandwidth": "", "average_bandwidth": "", "resolution": "",
+            "codecs": "", "frame_rate": "", "language": "",
+            "default_track": "", "autoselect": "",
+        }
+        for name, group, url in entries
+    ]
+
+
 def count_segments(body: str) -> int:
     return sum(
         1 for line in body.splitlines()
@@ -483,11 +500,20 @@ class IPTVServerHunter:
             stream.error = "HTTP endpoint responds, but content is not an HLS playlist"
             return []
 
-        if "#EXT-X-STREAM-INF" in body.upper() or "#EXT-X-I-FRAME-STREAM-INF" in body.upper():
+        if ("#EXT-X-STREAM-INF" in body.upper()
+                or "#EXT-X-I-FRAME-STREAM-INF" in body.upper()
+                or "#EXT-X-MEDIA:" in body.upper()):
             stream.hls_type = "HLS_MASTER"
             children = parse_hls_children(body, response["final_url"], stream.name, stream.group)
             stream.child_count = len(children)
             stream.status = "MASTER_FOUND" if children else "MASTER_WITHOUT_CHILDREN"
+            return children
+
+        if "#EXTINF" in body.upper():
+            children = parse_nested_m3u_children(body, response["final_url"], stream.name, stream.group)
+            stream.hls_type = "NESTED_M3U"
+            stream.child_count = len(children)
+            stream.status = "M3U_INDEX_FOUND" if children else "M3U_INDEX_EMPTY"
             return children
 
         stream.hls_type = "HLS_MEDIA_PLAYLIST"
@@ -580,11 +606,18 @@ class IPTVServerHunter:
             encoding="utf-8")
 
         self._write_m3u("HUNTER_ALL_DISCOVERED.m3u", self.streams)
+        self._write_m3u("HUNTER_ALL_CHANNELS_AND_VARIANTS.m3u", [
+            s for s in self.streams
+            if s.stream_kind in ("CHANNEL", "CHANNEL_ENTRY", "VARIANT")
+        ])
+        self._write_m3u("HUNTER_CHANNEL_ENTRIES_ONLY.m3u", [
+            s for s in self.streams if s.stream_kind in ("CHANNEL", "CHANNEL_ENTRY")
+        ])
         self._write_m3u("HUNTER_RESPONDING.m3u", [
-            s for s in self.streams if s.status in ("MEDIA_PLAYLIST_FOUND", "HTTP_RESPONDS")
+            s for s in self.streams if s.status in ("MEDIA_PLAYLIST_FOUND", "HTTP_RESPONDS", "MASTER_FOUND", "M3U_INDEX_FOUND")
         ])
         self._write_m3u("HUNTER_UNVERIFIED_OR_FAILED.m3u", [
-            s for s in self.streams if s.status not in ("MEDIA_PLAYLIST_FOUND", "HTTP_RESPONDS")
+            s for s in self.streams if s.status not in ("MEDIA_PLAYLIST_FOUND", "HTTP_RESPONDS", "MASTER_FOUND", "M3U_INDEX_FOUND")
         ])
         self._write_m3u("HUNTER_HLS_VARIANTS.m3u", [
             s for s in self.streams if s.stream_kind in ("VARIANT", "I_FRAME")
@@ -608,6 +641,16 @@ class IPTVServerHunter:
             "playlists_found": sum(s.status == "PLAYLIST_FOUND" for s in self.sources),
             "total_discovered_urls": len(self.streams),
             "unique_urls_seen": len(self.visited),
+            "nested_m3u_indexes_found": sum(x.status == "M3U_INDEX_FOUND" for x in self.streams),
+            "hls_masters_found": sum(x.status == "MASTER_FOUND" for x in self.streams),
+            "hls_media_playlists_found": sum(x.status == "MEDIA_PLAYLIST_FOUND" for x in self.streams),
+            "discovery_limits_reached": any(
+                "limit reached" in (x.error or "").casefold() for x in self.streams
+            ),
+            "coverage_note": (
+                "Exhaustive only within URLs exposed by the configured source playlists and their "
+                "linked nested M3U/HLS documents. Unlisted server-side channels cannot be proven discovered."
+            ),
             "status_counts": counts,
             "balkan_category_counts": balkan_counts,
             "limits": {
@@ -646,10 +689,12 @@ class IPTVServerHunter:
             ])
         report.extend([
             "NOTES:",
-            "- Variants, audio and subtitle playlists are recorded when declared by HLS master playlists.",
+            "- Recursively follows linked nested M3U indexes and HLS variants, including external audio/subtitle playlists.",
+            "- HUNTER_ALL_CHANNELS_AND_VARIANTS.m3u contains discovered channel entries and declared video variants.",
             "- HLS media playlist retrieval does not guarantee every media segment plays.",
             "- Balkan labels are heuristic name/group/URL matches and require manual review.",
-            "- Only URLs linked from the two supplied playlists are followed; no IP-range scan is performed.",
+            "- Discovery follows URLs explicitly exposed by the two configured sources and their nested playlists; no ID brute-force or IP-range scan is performed.",
+            "- No scanner can guarantee every channel on a server unless the server exposes a complete catalogue/index.",
             "- ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.",
             "=" * 78,
         ])
