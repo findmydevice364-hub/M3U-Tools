@@ -1,173 +1,270 @@
 
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
 """
-IPTV SERVER HUNTER 2.5
-Recursive IPTV discovery, playlist parsing, HLS inspection,
-UDP proxy classification, Balkan channel detection and build history.
+IPTV SERVER HUNTER
+Unified edition: v1.2 + available v2.3 functionality
 
 Python 3.11+
-Install: python -m pip install aiohttp
-Run:     python IPTV_SERVER_HUNTER.py
+Dependency: aiohttp
 
-The hunter follows URLs explicitly supplied in seed playlists and
-playlists discovered from those URLs. It does not scan arbitrary IP
-ranges, guess channel IDs or bypass access controls.
+The scanner follows URLs published by the supplied playlists.
+It does NOT brute-force server IDs or scan arbitrary IP ranges.
 """
 
-from __future__ import annotations
-
 import asyncio
-import hashlib
+import aiohttp
 import json
-import logging
 import os
 import re
-from collections import deque
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+import hashlib
+import shutil
+import time
 from pathlib import Path
+from datetime import datetime, timezone
 from urllib.parse import urljoin, urlparse
+from collections import Counter
+from dataclasses import dataclass, asdict
 
-import aiohttp
 
-
-# ======================================================================
+# ============================================================
 # CONFIGURATION
-# ======================================================================
+# ============================================================
 
-APP_NAME = "IPTV SERVER HUNTER"
-VERSION = "2.5"
-REVISION = "RECURSIVE-DISCOVERY-BUILD-CONTROL"
+VERSION = "3.0.0-UNIFIED"
+REVISION = "V1.2-V2.3-UNIFIED"
 
-OUTPUT_DIR = Path("IPTV_SERVER_HUNTER_RESULTS")
-LOG_DIR = OUTPUT_DIR / "logs"
-BUILDS_DIR = OUTPUT_DIR / "BUILDS"
-LATEST_DIR = OUTPUT_DIR / "LATEST"
-HISTORY_DIR = OUTPUT_DIR / "HISTORY"
+WORKERS = 30
+RETRIES = 2
 
-# Initial entry points. These are starting points, not the complete
-# list of streams. The hunter follows links found inside accessible files.
-SOURCES = [
+CONNECT_TIMEOUT = 8
+TOTAL_TIMEOUT = 22
+
+MAX_SOURCE_PLAYLIST_BYTES = 64 * 1024 * 1024
+MAX_STREAM_PLAYLIST_BYTES = 4 * 1024 * 1024
+
+MAX_DISCOVERED_URLS = 100000
+MAX_URLS_PER_SOURCE = 100000
+MAX_HLS_DEPTH = 10
+MAX_HLS_CHILDREN_PER_MASTER = 5000
+
+OUTPUT_ROOT = Path("IPTV_SERVER_HUNTER_RESULTS")
+
+USER_AGENT = "IPTV-SERVER-HUNTER/3.0"
+
+SOURCE_URLS = [
     "http://185.249.173.133:3333/playlist.m3u8",
     "http://45.195.139.56:8000/playlist.m3u8",
     "http://178.63.98.119:8000/playlist.m3u8",
     "http://185.188.188.234:80/playlist.m3u8",
 ]
 
-# Explicitly supplied individual streams and HTTP UDP-proxy endpoints.
-SEED_STREAMS = [
-    ("M5", "http://185.188.188.234:80/M5/index.m3u8"),
-    ("NovaSport5", "http://185.188.188.234:80/NovaSport5/index.m3u8"),
+DIRECT_STREAMS = [
+    {
+        "name": "M5",
+        "url": "http://185.188.188.234:80/M5/index.m3u8",
+        "group": "Direct streams",
+    },
+    {
+        "name": "NovaSport5",
+        "url": "http://185.188.188.234:80/NovaSport5/index.m3u8",
+        "group": "Direct streams",
+    },
 
-    ("Kinowood HD",
-     "http://194.213.121.1:4321/udp/228.0.3.239:1234"),
-    ("chan1 HD",
-     "http://194.213.121.1:4321/udp/228.0.4.21:1234"),
-    ("N/A HD",
-     "http://194.213.121.1:4321/udp/228.0.4.26:1234"),
-    ("Suspilne:Sport HD",
-     "http://194.213.121.1:4321/udp/228.0.4.116:1234"),
-    ("We-Ukraine HD",
-     "http://194.213.121.1:4321/udp/228.0.4.126:1234"),
-    ("Unknown UDP channel",
-     "http://194.213.121.1:4321/udp/228.0.4.158:1234"),
+    # HTTP UDP-proxy endpoints.
+    # These test the HTTP proxy, not native multicast reception.
+    {
+        "name": "Kinowood HD",
+        "url": "http://194.213.121.1:4321/udp/228.0.3.239:1234",
+        "group": "UDP proxy",
+    },
+    {
+        "name": "Channel 1 HD",
+        "url": "http://194.213.121.1:4321/udp/228.0.4.21:1234",
+        "group": "UDP proxy",
+    },
+    {
+        "name": "Unknown HD 1",
+        "url": "http://194.213.121.1:4321/udp/228.0.4.26:1234",
+        "group": "UDP proxy",
+    },
+    {
+        "name": "Suspilne Sport HD",
+        "url": "http://194.213.121.1:4321/udp/228.0.4.116:1234",
+        "group": "UDP proxy",
+    },
+    {
+        "name": "We-Ukraine HD",
+        "url": "http://194.213.121.1:4321/udp/228.0.4.126:1234",
+        "group": "UDP proxy",
+    },
+    {
+        "name": "Unknown HD 2",
+        "url": "http://194.213.121.1:4321/udp/228.0.4.158:1234",
+        "group": "UDP proxy",
+    },
 ]
 
-# Optional local M3U files placed next to the script.
+
+# Optional local playlist.
 LOCAL_PLAYLISTS = [
     Path("SK1.m3u"),
+    Path("SK1.m3u8"),
 ]
 
-WORKERS = 30
-TIMEOUT = aiohttp.ClientTimeout(
-    total=22,
-    connect=8,
-    sock_read=15,
-)
-RETRIES = 2
 
-MAX_SOURCE_PLAYLIST_BYTES = 64 * 1024 * 1024
-MAX_STREAM_RESPONSE_BYTES = 4 * 1024 * 1024
-MAX_DISCOVERED_URLS = 100000
-MAX_ENTRIES_PER_PLAYLIST = 100000
-MAX_HLS_DEPTH = 10
-MAX_HLS_CHILDREN_PER_MASTER = 5000
-
-# Only a small response sample is needed to classify a stream.
-USER_AGENT = f"IPTV-Server-Hunter/{VERSION}"
-
-BALKAN_TERMS = {
-    "Serbia": (
-        "serbia", "serbian", "srb", "srbija", "rts", "pink",
-        "prva", "happy tv", "b92", "kurir", "arena sport",
-        "zvezda", "partizan", "novi sad", "beograd",
-    ),
-    "Bosnia and Herzegovina": (
-        "bosnia", "bosnian", "bih", "bosna", "hercegovina",
-        "federalna", "hayat", "face tv", "bn tv", "obn",
-        "ftv", "sarajevo", "bhrt",
-    ),
-    "Croatia": (
-        "croatia", "croatian", "hrvatska", "hrt",
-        "rtl hrvatska", "nova tv", "doma tv", "z1",
-        "osjecka", "zagreb",
-    ),
-    "Montenegro": (
-        "montenegro", "montenegrin", "crna gora",
-        "rtcg", "prva cg", "atlas", "budva",
-    ),
-    "North Macedonia": (
-        "north macedonia", "macedonia", "makedonija",
-        "sitel", "kanal 5", "alsat", "telma", "mtv mk",
-    ),
-    "Slovenia": (
-        "slovenia", "slovenian", "slovenija",
-        "rtv slo", "pop tv", "kanal a", "planet tv",
-    ),
-    "Other former Yugoslavia": (
-        "ex yu", "ex-yu", "balkan", "balkans",
-        "jugoslav", "yu music", "yugoslavia",
-    ),
+# Known IDs from the supplied 185.249.173.133 playlist.
+# EXTINF titles always take priority over this fallback map.
+KNOWN_IDS = {
+    "a0br": "24h",
+    "a0b8": "31 канал",
+    "a03u": "7 Channel",
+    "a03l": "ABAI TV",
+    "a06l": "ARIRANG HD",
+    "a03t": "ASTANA TV",
+    "a03v": "ATAMEKEN BUSINESS",
+    "a05i": "Al Jazeera English HD",
+    "a03d": "Almaty",
+    "a07i": "Amedia 1",
+    "a05j": "Armenia 1 TV",
+    "a03f": "BALAPAN",
+    "a04i": "BBC Arabic HD",
+    "a0c5": "BBC News Europe",
+    "a07l": "BRIDGE TV",
+    "a0ag": "BRIDGE TV Classic",
+    "a05h": "Bloomberg European TV",
+    "a066": "CGTN",
+    "a0c9": "CNBC HD",
+    "a03y": "Canal 24 Horas",
+    "a04h": "DW English HD",
+    "a0az": "Da Vinci",
+    "a08o": "DocuBox",
+    "a08s": "FilmBox",
+    "a04q": "France 24 Français",
+    "a04r": "France 24 English",
+    "a0c8": "KBS WORLD",
+    "a07j": "KHL",
+    "a03n": "KTK",
+    "a03k": "Khabar",
+    "a03h": "Khabar 24",
+    "a03c": "MIR",
+    "a03s": "MIR 24",
+    "a044": "NHK WORLD-JAPAN",
+    "a03e": "QAZAQSTAN",
+    "a03j": "QAZSPORT HD",
+    "a07k": "RTG TV",
+    "a041": "Rai Gulp HD",
+    "a040": "Rai News 24 HD",
+    "a0as": "Матч ТВ",
+    "a07d": "Москва 24",
+    "a09m": "Моя Планета",
+    "a07p": "Мужской",
+    "a09o": "Мульт",
+    "a0ae": "Мультиландия",
+    "a07g": "НТВ",
+    "a09l": "Наука",
+    "a0aq": "Первый канал",
+    "a08i": "Пятница",
+    "a07f": "РБК",
+    "a0ar": "Россия 1",
+    "a0aw": "СТС",
+    "a0cm": "ТНТ",
+    "a09t": "Звезда",
+    "a09p": "Кино 24",
+    "a07a": "Кино ТВ HD",
+    "a0cl": "Европа Плюс",
+    "a0ac": "Жара",
+    "a07w": "Детский Мир",
+    "a0ak": "Дикий",
+    "a0bu": "Первый канал Евразия",
+    "a08n": "TiJi",
+    "a0bs": "Turkistan",
+    "a08y": "Zee Russia",
+    "a0b3": "viju Explore",
+    "a0b5": "viju Nature",
+    "a0b2": "viju TV1000",
+    "a0b1": "viju TV1000 Action",
+    "a0b0": "viju TV1000 Русское",
 }
 
 
-# ======================================================================
-# DATA
-# ======================================================================
+# ============================================================
+# BALKAN CLASSIFICATION
+# ============================================================
 
-@dataclass
-class SourceResult:
-    source_url: str
-    final_url: str = ""
-    status: str = "PENDING"
-    http_status: int | None = None
-    content_type: str = ""
-    bytes_received: int = 0
-    entries_found: int = 0
-    error: str = ""
-    checked_at: str = ""
+BALKAN_TERMS = {
+    "Serbia": [
+        "serbia", "serbian", "srb", "srbija", "rts",
+        "pink", "prva", "happy tv", "b92", "kurir",
+        "arena sport", "zvezda", "partizan", "beograd",
+        "novi sad", "vojvodina",
+    ],
+    "Bosnia and Herzegovina": [
+        "bosnia", "bosnian", "bih", "bosna",
+        "hercegovina", "federalna", "hayat",
+        "face tv", "bn tv", "obn", "ftv",
+        "sarajevo", "bhrt",
+    ],
+    "Croatia": [
+        "croatia", "croatian", "hrvatska", "hrt",
+        "rtl hrvatska", "nova tv", "doma tv",
+        "z1", "zagreb",
+    ],
+    "Montenegro": [
+        "montenegro", "montenegrin", "crna gora",
+        "rtcg", "prva cg", "atlas", "budva",
+    ],
+    "North Macedonia": [
+        "north macedonia", "macedonia", "makedonija",
+        "sitel", "kanal 5", "alsat", "telma", "mtv mk",
+    ],
+    "Slovenia": [
+        "slovenia", "slovenian", "slovenija",
+        "rtv slo", "pop tv", "kanal a", "planet tv",
+    ],
+    "Other former Yugoslavia": [
+        "ex yu", "ex-yu", "balkan", "balkans",
+        "jugoslav", "yu music", "yugoslavia",
+    ],
+}
 
+
+def classify_balkan(text):
+    value = (text or "").lower()
+
+    for country, terms in BALKAN_TERMS.items():
+        for term in terms:
+            if term in value:
+                return country
+
+    return ""
+
+
+# ============================================================
+# DATA STRUCTURES
+# ============================================================
 
 @dataclass
 class StreamResult:
-    source_url: str
-    parent_url: str
     name: str
-    group: str
     url: str
+    group: str = "Uncategorized"
 
-    stream_kind: str = "CHANNEL"
-    protocol: str = "HTTP"
+    source_url: str = ""
+    parent_url: str = ""
+
+    stream_kind: str = "HTTP"
     balkan_category: str = ""
 
     depth: int = 0
-    status: str = "PENDING"
-    http_status: int | None = None
+
+    status: str = "UNVERIFIED"
+    http_status: int = 0
     content_type: str = ""
     bytes_received: int = 0
 
-    hls_type: str = "UNKNOWN"
+    hls_type: str = ""
     child_count: int = 0
     segment_count: int = 0
 
@@ -176,902 +273,642 @@ class StreamResult:
     resolution: str = ""
     codecs: str = ""
     frame_rate: str = ""
-    language: str = ""
 
     error: str = ""
     checked_at: str = ""
 
 
-# ======================================================================
+@dataclass
+class SourceResult:
+    source_url: str
+    final_url: str = ""
+    status: str = "UNVERIFIED"
+    http_status: int = 0
+    bytes_received: int = 0
+    channels_found: int = 0
+    error: str = ""
+    checked_at: str = ""
+
+
+# ============================================================
 # HELPERS
-# ======================================================================
+# ============================================================
 
-def timestamp() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def clean(value: str) -> str:
-    return re.sub(r"[\r\n\t]+", " ", str(value or "")).strip()
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
 
 
-def valid_http_url(url: str) -> bool:
-    try:
-        parsed = urlparse(url)
-        return (
-            parsed.scheme.lower() in ("http", "https")
-            and bool(parsed.netloc)
-        )
-    except ValueError:
-        return False
+def normalize_url(url):
+    url = (url or "").strip()
+
+    if not url or url.startswith("#"):
+        return ""
+
+    if url.startswith("//"):
+        return "http:" + url
+
+    if not re.match(r"^https?://", url, re.I):
+        url = "http://" + url
+
+    return url
 
 
-def normalize_url(url: str) -> str:
-    return url.strip().replace(" ", "%20")
+def is_udp_proxy(url):
+    return "/udp/" in urlparse(url).path.lower()
 
 
-def origin(url: str) -> str:
-    parsed = urlparse(url)
-    return f"{parsed.scheme}://{parsed.netloc}"
+def extract_play_id(url):
+    match = re.search(r"/play/([^/?]+)/", url)
+    return match.group(1) if match else ""
 
 
-def protocol_for(url: str) -> str:
-    path = urlparse(url).path.lower()
+def fallback_name(url):
+    play_id = extract_play_id(url)
 
-    if "/udp/" in path:
-        return "HTTP_UDP_PROXY"
+    if play_id and play_id in KNOWN_IDS:
+        return KNOWN_IDS[play_id]
 
-    if url.lower().startswith("udp://"):
-        return "UDP_MULTICAST"
+    if play_id:
+        return f"Channel {play_id}"
 
-    return "HTTP"
+    path = urlparse(url).path.rstrip("/")
+    name = path.split("/")[-1] if path else ""
+
+    if name.lower() in ("index.m3u8", "playlist.m3u8", "playlist.m3u"):
+        name = urlparse(url).netloc
+
+    return name or urlparse(url).netloc or "Unknown channel"
 
 
-def is_m3u(body: str) -> bool:
-    head = body.lstrip("\ufeff \t\r\n")[:32768].upper()
-    return "#EXTM3U" in head
-
-
-def parse_attributes(line: str) -> dict[str, str]:
-    payload = line.split(":", 1)[1] if ":" in line else ""
+def parse_attributes(line):
     result = {}
 
-    pattern = r'([A-Z0-9-]+)=("[^"]*"|[^,]*)'
+    pattern = r'([\w-]+)=("[^"]*"|[^,\s]*)'
 
-    for match in re.finditer(pattern, payload, re.I):
-        result[match.group(1).upper()] = (
-            match.group(2).strip().strip('"')
-        )
+    for match in re.finditer(pattern, line):
+        key = match.group(1).lower()
+        value = match.group(2).strip('"')
+        result[key] = value
 
     return result
 
 
-def parse_extinf(line: str) -> tuple[str, str]:
-    name = line.split(",", 1)[1].strip() if "," in line else "Unknown"
+def parse_m3u(text, base_url):
+    """
+    Parse regular M3U entries.
+    HLS master variants and EXT-X-MEDIA are handled separately.
+    """
 
-    match = re.search(
-        r'group-title\s*=\s*"([^"]*)"',
-        line,
-        re.I,
-    )
-
-    group = match.group(1) if match else ""
-
-    return clean(name or "Unknown"), clean(group)
-
-
-def classify_balkan(name: str, group: str, url: str) -> str:
-    haystack = f"{name} {group} {url}".casefold()
-
-    for country, terms in BALKAN_TERMS.items():
-        for term in terms:
-            needle = term.casefold()
-
-            if len(needle) <= 2:
-                if re.search(
-                    rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])",
-                    haystack,
-                ):
-                    return country
-            elif needle in haystack:
-                return country
-
-    return ""
-
-
-def parse_m3u_entries(
-    body: str,
-    playlist_url: str,
-) -> list[tuple[str, str, str]]:
     entries = []
-    pending_name = "Unknown"
+    pending_name = ""
     pending_group = ""
-    have_extinf = False
+    pending_extinf = False
 
-    for raw in body.replace("\ufeff", "").splitlines():
+    for raw in text.splitlines():
         line = raw.strip()
 
         if not line:
             continue
 
-        if line.upper().startswith("#EXTINF"):
-            pending_name, pending_group = parse_extinf(line)
-            have_extinf = True
+        if line.startswith("#EXTINF"):
+            pending_extinf = True
+
+            attrs = parse_attributes(line)
+
+            pending_group = (
+                attrs.get("group-title")
+                or attrs.get("group")
+                or "Uncategorized"
+            )
+
+            if "," in line:
+                pending_name = line.rsplit(",", 1)[-1].strip()
+            else:
+                pending_name = ""
+
             continue
 
         if line.startswith("#"):
             continue
 
-        absolute_url = normalize_url(urljoin(playlist_url, line))
+        if pending_extinf:
+            url = normalize_url(urljoin(base_url, line))
 
-        if not valid_http_url(absolute_url):
-            pending_name = "Unknown"
+            entries.append({
+                "name": pending_name or fallback_name(url),
+                "group": pending_group,
+                "url": url,
+            })
+
+            pending_name = ""
             pending_group = ""
-            have_extinf = False
-            continue
-
-        if not have_extinf:
-            pending_name = (
-                urlparse(absolute_url).path.rsplit("/", 1)[-1]
-                or "Unnamed stream"
-            )
-
-        entries.append((
-            clean(pending_name),
-            clean(pending_group),
-            absolute_url,
-        ))
-
-        pending_name = "Unknown"
-        pending_group = ""
-        have_extinf = False
-
-        if len(entries) >= MAX_ENTRIES_PER_PLAYLIST:
-            break
+            pending_extinf = False
 
     return entries
 
 
-def parse_hls_children(
-    body: str,
-    base_url: str,
-    parent_name: str,
-    parent_group: str,
-) -> list[dict]:
-    lines = [
-        line.strip()
-        for line in body.replace("\ufeff", "").splitlines()
-    ]
+def parse_hls_children(text, base_url):
+    """
+    Extract HLS master variants, I-frame variants,
+    and audio/subtitle/media playlists.
+    """
 
     children = []
+    lines = [x.strip() for x in text.splitlines() if x.strip()]
+
     pending_variant = None
+    pending_iframe = None
 
     for line in lines:
-        upper = line.upper()
 
-        if upper.startswith("#EXT-X-STREAM-INF:"):
+        if line.startswith("#EXT-X-STREAM-INF:"):
             pending_variant = parse_attributes(line)
             continue
 
-        if upper.startswith("#EXT-X-I-FRAME-STREAM-INF:"):
+        if line.startswith("#EXT-X-I-FRAME-STREAM-INF:"):
             attrs = parse_attributes(line)
-            uri = urljoin(base_url, attrs.get("URI", ""))
+            uri = attrs.get("uri")
 
-            if valid_http_url(uri):
+            if uri:
                 children.append({
-                    "name": f"{parent_name} [I-FRAME]",
-                    "group": parent_group,
-                    "url": uri,
-                    "kind": "I_FRAME",
-                    "bandwidth": attrs.get("BANDWIDTH", ""),
-                    "average_bandwidth": attrs.get(
-                        "AVERAGE-BANDWIDTH", ""
-                    ),
-                    "resolution": attrs.get("RESOLUTION", ""),
-                    "codecs": attrs.get("CODECS", ""),
-                    "frame_rate": "",
-                    "language": "",
+                    "name": "HLS I-frame",
+                    "group": "HLS variants",
+                    "url": normalize_url(urljoin(base_url, uri)),
+                    "metadata": attrs,
                 })
 
             continue
 
-        if upper.startswith("#EXT-X-MEDIA:"):
+        if line.startswith("#EXT-X-MEDIA:"):
             attrs = parse_attributes(line)
-            media_type = attrs.get("TYPE", "").upper()
-            uri_value = attrs.get("URI", "")
+            uri = attrs.get("uri")
 
-            if media_type in (
-                "AUDIO",
-                "SUBTITLES",
-                "VIDEO",
-                "CLOSED-CAPTIONS",
-            ) and uri_value:
-                uri = urljoin(base_url, uri_value)
+            if uri:
+                media_type = attrs.get("type", "MEDIA")
+                media_name = attrs.get("name", media_type)
 
-                if valid_http_url(uri):
-                    label = attrs.get("NAME", media_type.title())
-
-                    children.append({
-                        "name": f"{parent_name} [{media_type}: {label}]",
-                        "group": parent_group,
-                        "url": uri,
-                        "kind": media_type,
-                        "bandwidth": "",
-                        "average_bandwidth": "",
-                        "resolution": "",
-                        "codecs": "",
-                        "frame_rate": "",
-                        "language": attrs.get("LANGUAGE", ""),
-                    })
+                children.append({
+                    "name": f"HLS {media_type}: {media_name}",
+                    "group": f"HLS {media_type}",
+                    "url": normalize_url(urljoin(base_url, uri)),
+                    "metadata": attrs,
+                })
 
             continue
 
-        if pending_variant is not None and line and not line.startswith("#"):
-            uri = urljoin(base_url, line)
+        if line.startswith("#"):
+            continue
 
-            if valid_http_url(uri):
-                attrs = pending_variant
-                resolution = attrs.get("RESOLUTION", "")
+        if pending_variant is not None:
+            url = normalize_url(urljoin(base_url, line))
 
-                label = (
-                    f"{parent_name} [{resolution}]"
-                    if resolution
-                    else f"{parent_name} [variant]"
-                )
+            children.append({
+                "name": "HLS variant",
+                "group": "HLS variants",
+                "url": url,
+                "metadata": pending_variant,
+            })
 
-                children.append({
-                    "name": label,
-                    "group": parent_group,
-                    "url": uri,
-                    "kind": "VARIANT",
-                    "bandwidth": attrs.get("BANDWIDTH", ""),
-                    "average_bandwidth": attrs.get(
-                        "AVERAGE-BANDWIDTH", ""
-                    ),
-                    "resolution": resolution,
-                    "codecs": attrs.get("CODECS", ""),
-                    "frame_rate": attrs.get("FRAME-RATE", ""),
-                    "language": "",
-                })
+            pending_variant = None
 
-                pending_variant = None
-
-        if len(children) >= MAX_HLS_CHILDREN_PER_MASTER:
-            break
-
-    return children
+    return children[:MAX_HLS_CHILDREN_PER_MASTER]
 
 
-def count_segments(body: str) -> int:
+def count_hls_segments(text):
     return sum(
-        1
-        for line in body.splitlines()
-        if line.strip() and not line.strip().startswith("#")
+        1 for line in text.splitlines()
+        if line.strip()
+        and not line.strip().startswith("#")
     )
 
 
-def extract_explicit_urls(body: str, base_url: str) -> list[str]:
-    """Find explicit HTTP URLs embedded in playlist text or metadata."""
-    found = set()
+def detect_hls_type(text):
+    if "#EXT-X-STREAM-INF" in text:
+        return "MASTER"
 
-    for match in re.findall(r"https?://[^\s\"'<>]+", body, re.I):
-        candidate = match.rstrip("),];}")
+    if "#EXT-X-TARGETDURATION" in text or "#EXTINF:" in text:
+        return "MEDIA"
 
-        if valid_http_url(candidate):
-            found.add(candidate)
-
-    # Resolve relative playlist references are handled by M3U/HLS parsers.
-    return sorted(found)
+    return ""
 
 
-def sha256_text(value: str) -> str:
-    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+def is_playlist_response(url, content_type, body):
+    sample = body[:2048].lstrip()
+
+    return (
+        "#EXTM3U" in sample
+        or "mpegurl" in (content_type or "").lower()
+        or urlparse(url).path.lower().endswith((".m3u", ".m3u8"))
+    )
 
 
-# ======================================================================
-# HUNTER
-# ======================================================================
+# ============================================================
+# HTTP CLIENT
+# ============================================================
 
-class IPTVServerHunter:
+async def fetch_url(session, url, max_bytes):
+    last_error = ""
+
+    for attempt in range(RETRIES + 1):
+        try:
+            async with session.get(
+                url,
+                allow_redirects=True,
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept": "*/*",
+                },
+            ) as response:
+
+                body = await response.content.read(max_bytes + 1)
+
+                if len(body) > max_bytes:
+                    body = body[:max_bytes]
+
+                return {
+                    "status": response.status,
+                    "url": str(response.url),
+                    "content_type": response.headers.get(
+                        "Content-Type", ""
+                    ),
+                    "body": body,
+                    "error": "",
+                }
+
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+
+            if attempt < RETRIES:
+                await asyncio.sleep(0.5 * (attempt + 1))
+
+    return {
+        "status": 0,
+        "url": url,
+        "content_type": "",
+        "body": b"",
+        "error": last_error,
+    }
+
+
+# ============================================================
+# SCANNER
+# ============================================================
+
+class IPTVScanner:
 
     def __init__(self):
-        self.semaphore = asyncio.Semaphore(WORKERS)
+        self.queue = asyncio.Queue()
 
-        self.connector = aiohttp.TCPConnector(
-            limit=WORKERS,
+        self.streams = {}
+        self.sources = {}
+
+        self.seen = set()
+        self.lock = asyncio.Lock()
+
+        self.processed = 0
+        self.discovered = 0
+
+        self.session = None
+
+    async def add_url(
+        self,
+        url,
+        name="",
+        group="Uncategorized",
+        source_url="",
+        parent_url="",
+        depth=0,
+        metadata=None,
+        is_source=False,
+    ):
+        url = normalize_url(url)
+
+        if not url:
+            return
+
+        async with self.lock:
+            if url in self.seen:
+                return
+
+            if len(self.seen) >= MAX_DISCOVERED_URLS:
+                return
+
+            if depth > MAX_HLS_DEPTH:
+                return
+
+            self.seen.add(url)
+            self.discovered += 1
+
+            await self.queue.put({
+                "url": url,
+                "name": name or fallback_name(url),
+                "group": group,
+                "source_url": source_url or url,
+                "parent_url": parent_url,
+                "depth": depth,
+                "metadata": metadata or {},
+                "is_source": is_source,
+            })
+
+    async def process_item(self, item):
+        url = item["url"]
+        name = item["name"]
+
+        max_bytes = (
+            MAX_SOURCE_PLAYLIST_BYTES
+            if item["is_source"]
+            else MAX_STREAM_PLAYLIST_BYTES
+        )
+
+        response = await fetch_url(
+            self.session,
+            url,
+            max_bytes,
+        )
+
+        body = response["body"]
+        status_code = response["status"]
+        content_type = response["content_type"]
+
+        text_body = body.decode("utf-8", errors="replace")
+
+        result = StreamResult(
+            name=name,
+            url=url,
+            group=item["group"],
+            source_url=item["source_url"],
+            parent_url=item["parent_url"],
+            stream_kind="UDP_PROXY" if is_udp_proxy(url) else "HTTP",
+            balkan_category=classify_balkan(
+                name + " " + item["group"] + " " + url
+            ),
+            depth=item["depth"],
+            http_status=status_code,
+            content_type=content_type,
+            bytes_received=len(body),
+            error=response["error"],
+            checked_at=utc_now(),
+        )
+
+        if status_code in (200, 206) and body:
+            result.status = "RESPONDING"
+        elif status_code:
+            result.status = "HTTP_ERROR"
+            result.error = f"HTTP {status_code}"
+        else:
+            result.status = "UNVERIFIED"
+
+        if is_playlist_response(url, content_type, body):
+            result.hls_type = detect_hls_type(text_body)
+
+            hls_children = parse_hls_children(
+                text_body,
+                response["url"],
+            )
+
+            regular_entries = parse_m3u(
+                text_body,
+                response["url"],
+            )
+
+            # HLS variants, I-frame, audio and subtitle playlists.
+            children = hls_children
+
+            # Regular M3U channel entries.
+            if regular_entries:
+                children.extend(regular_entries)
+
+            result.child_count = len(children)
+
+            if result.hls_type == "MEDIA":
+                result.segment_count = count_hls_segments(text_body)
+
+            # A media playlist with segments is a responding HLS endpoint.
+            if result.hls_type == "MEDIA" and result.segment_count:
+                result.status = "RESPONDING"
+
+            # A master playlist with variants is also responding.
+            if result.hls_type == "MASTER" and hls_children:
+                result.status = "RESPONDING"
+
+            # Follow only published playlist/variant URLs.
+            for child in children[:MAX_URLS_PER_SOURCE]:
+
+                child_url = child.get("url", "")
+
+                if not child_url:
+                    continue
+
+                child_name = child.get("name") or fallback_name(child_url)
+                child_group = child.get("group", item["group"])
+                child_meta = child.get("metadata", {})
+
+                # Keep useful HLS metadata.
+                if child_meta:
+                    child_name = (
+                        f"{child_name} "
+                        f"[{child_meta.get('resolution', '')}]"
+                    ).strip()
+
+                await self.add_url(
+                    child_url,
+                    name=child_name,
+                    group=child_group,
+                    source_url=item["source_url"],
+                    parent_url=url,
+                    depth=item["depth"] + 1,
+                    metadata=child_meta,
+                    is_source=False,
+                )
+
+        self.streams[url] = result
+
+        if item["is_source"]:
+            self.sources[url] = SourceResult(
+                source_url=url,
+                final_url=response["url"],
+                status=result.status,
+                http_status=status_code,
+                bytes_received=len(body),
+                channels_found=result.child_count,
+                error=result.error,
+                checked_at=utc_now(),
+            )
+
+        self.processed += 1
+
+        if self.processed % 100 == 0:
+            print(
+                f"[HUNTER] Checked: {self.processed} | "
+                f"Discovered: {self.discovered} | "
+                f"Responding: {self.count_status('RESPONDING')}"
+            )
+
+    def count_status(self, status):
+        return sum(
+            1 for item in self.streams.values()
+            if item.status == status
+        )
+
+    async def worker(self):
+        while True:
+            item = await self.queue.get()
+
+            try:
+                await self.process_item(item)
+            except Exception as exc:
+                print(
+                    f"[ERROR] {item.get('url', '')}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+            finally:
+                self.queue.task_done()
+
+    async def run(self):
+        timeout = aiohttp.ClientTimeout(
+            total=TOTAL_TIMEOUT,
+            connect=CONNECT_TIMEOUT,
+        )
+
+        connector = aiohttp.TCPConnector(
+            limit=WORKERS * 2,
+            ssl=False,
             ttl_dns_cache=300,
         )
 
-        self.session: aiohttp.ClientSession | None = None
-
-        self.sources: list[SourceResult] = []
-        self.streams: list[StreamResult] = []
-
-        self.visited_playlists: set[str] = set()
-        self.visited_streams: set[str] = set()
-
-        self.fetch_cache: dict[str, dict] = {}
-
-        self.playlist_queue = deque()
-        self.stream_queue = deque()
-
-        self.discovery_truncated = False
-
-    async def __aenter__(self):
-        self.session = aiohttp.ClientSession(
-            connector=self.connector,
-            timeout=TIMEOUT,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "*/*",
-            },
+        async with aiohttp.ClientSession(
+            timeout=timeout,
+            connector=connector,
             trust_env=True,
-        )
-        return self
+        ) as session:
 
-    async def __aexit__(self, exc_type, exc_value, traceback):
-        if self.session:
-            await self.session.close()
+            self.session = session
 
-    async def fetch(self, url: str, byte_limit: int) -> dict:
-        if url in self.fetch_cache:
-            return self.fetch_cache[url]
-
-        if not valid_http_url(url):
-            return {
-                "status": None,
-                "final_url": url,
-                "body": "",
-                "content_type": "",
-                "bytes": 0,
-                "truncated": False,
-                "error": "Unsupported or invalid URL",
-            }
-
-        assert self.session is not None
-        last_error = ""
-
-        for attempt in range(RETRIES + 1):
-            try:
-                async with self.semaphore:
-                    async with self.session.get(
-                        url,
-                        allow_redirects=True,
-                    ) as response:
-
-                        data = await response.content.read(byte_limit + 1)
-                        truncated = len(data) > byte_limit
-                        data = data[:byte_limit]
-
-                        encoding = response.charset or "utf-8"
-
-                        result = {
-                            "status": response.status,
-                            "final_url": str(response.url),
-                            "body": data.decode(
-                                encoding,
-                                errors="replace",
-                            ),
-                            "content_type": response.headers.get(
-                                "Content-Type", ""
-                            ),
-                            "bytes": len(data),
-                            "truncated": truncated,
-                            "error": "",
-                        }
-
-                        self.fetch_cache[url] = result
-                        return result
-
-            except (
-                aiohttp.ClientError,
-                asyncio.TimeoutError,
-                OSError,
-            ) as exc:
-                last_error = f"{type(exc).__name__}: {exc}"
-
-                if attempt < RETRIES:
-                    await asyncio.sleep(1)
-
-        result = {
-            "status": None,
-            "final_url": url,
-            "body": "",
-            "content_type": "",
-            "bytes": 0,
-            "truncated": False,
-            "error": last_error,
-        }
-
-        self.fetch_cache[url] = result
-        return result
-
-    # ------------------------------------------------------------------
-    # DISCOVERY QUEUES
-    # ------------------------------------------------------------------
-
-    def enqueue_playlist(
-        self,
-        url: str,
-        source_url: str,
-        parent_url: str = "",
-        depth: int = 0,
-    ):
-        url = normalize_url(url)
-
-        if not valid_http_url(url):
-            return
-
-        if url in self.visited_playlists:
-            return
-
-        if len(self.visited_playlists) >= MAX_DISCOVERED_URLS:
-            self.discovery_truncated = True
-            return
-
-        self.visited_playlists.add(url)
-
-        self.playlist_queue.append({
-            "url": url,
-            "source_url": source_url,
-            "parent_url": parent_url,
-            "depth": depth,
-        })
-
-    def enqueue_stream(
-        self,
-        name: str,
-        group: str,
-        url: str,
-        source_url: str,
-        parent_url: str = "",
-        depth: int = 0,
-        kind: str = "CHANNEL",
-        metadata: dict | None = None,
-    ):
-        url = normalize_url(url)
-
-        if not valid_http_url(url):
-            return
-
-        if url in self.visited_streams:
-            return
-
-        if len(self.visited_streams) >= MAX_DISCOVERED_URLS:
-            self.discovery_truncated = True
-            return
-
-        self.visited_streams.add(url)
-
-        metadata = metadata or {}
-
-        self.stream_queue.append(
-            StreamResult(
-                source_url=source_url,
-                parent_url=parent_url,
-                name=clean(name) or "Unknown",
-                group=clean(group),
-                url=url,
-                stream_kind=kind,
-                protocol=protocol_for(url),
-                balkan_category=classify_balkan(name, group, url),
-                depth=depth,
-                bandwidth=metadata.get("bandwidth", ""),
-                average_bandwidth=metadata.get(
-                    "average_bandwidth", ""
-                ),
-                resolution=metadata.get("resolution", ""),
-                codecs=metadata.get("codecs", ""),
-                frame_rate=metadata.get("frame_rate", ""),
-                language=metadata.get("language", ""),
-            )
-        )
-
-    # ------------------------------------------------------------------
-    # INPUTS
-    # ------------------------------------------------------------------
-
-    def load_inputs(self):
-        for url in SOURCES:
-            self.enqueue_playlist(
-                url=url,
-                source_url=url,
-                parent_url="",
-                depth=0,
-            )
-
-        for name, url in SEED_STREAMS:
-            self.enqueue_stream(
-                name=name,
-                group="",
-                url=url,
-                source_url=url,
-                parent_url="EXPLICIT_SEED",
-                depth=0,
-            )
-
-        for local_file in LOCAL_PLAYLISTS:
-            if not local_file.exists():
-                logging.info(
-                    "[LOCAL FILE NOT FOUND] %s",
-                    local_file,
-                )
-                continue
-
-            try:
-                body = local_file.read_text(
-                    encoding="utf-8",
-                    errors="replace",
+            # Main source playlists.
+            for url in SOURCE_URLS:
+                await self.add_url(
+                    url,
+                    name=f"Source: {urlparse(url).netloc}",
+                    group="SOURCE PLAYLISTS",
+                    is_source=True,
                 )
 
-                if not is_m3u(body):
-                    logging.warning(
-                        "[LOCAL NOT M3U] %s",
-                        local_file,
-                    )
+            # Direct streams and HTTP UDP proxy endpoints.
+            for stream in DIRECT_STREAMS:
+                await self.add_url(
+                    stream["url"],
+                    name=stream["name"],
+                    group=stream["group"],
+                )
+
+            # Optional local playlist.
+            for local_file in LOCAL_PLAYLISTS:
+                if not local_file.exists():
                     continue
 
-                entries = parse_m3u_entries(
-                    body,
-                    local_file.resolve().as_uri(),
-                )
-
-                local_source = f"LOCAL:{local_file.name}"
-
-                for name, group, url in entries:
-                    self.enqueue_stream(
-                        name=name,
-                        group=group,
-                        url=url,
-                        source_url=local_source,
-                        parent_url=local_source,
+                try:
+                    content = local_file.read_text(
+                        encoding="utf-8",
+                        errors="replace",
                     )
 
-                logging.info(
-                    "[LOCAL PLAYLIST] %s | entries=%d",
-                    local_file,
-                    len(entries),
-                )
-
-            except OSError as exc:
-                logging.warning(
-                    "[LOCAL FILE ERROR] %s | %s",
-                    local_file,
-                    exc,
-                )
-
-    # ------------------------------------------------------------------
-    # PLAYLIST DISCOVERY
-    # ------------------------------------------------------------------
-
-    async def inspect_playlist(self, item: dict):
-        url = item["url"]
-        source_url = item["source_url"]
-        parent_url = item["parent_url"]
-        depth = item["depth"]
-
-        result = SourceResult(
-            source_url=url,
-            checked_at=timestamp(),
-        )
-
-        self.sources.append(result)
-
-        logging.info(
-            "[PLAYLIST] depth=%d | %s",
-            depth,
-            url,
-        )
-
-        response = await self.fetch(
-            url,
-            MAX_SOURCE_PLAYLIST_BYTES,
-        )
-
-        result.final_url = response["final_url"]
-        result.http_status = response["status"]
-        result.content_type = response["content_type"]
-        result.bytes_received = response["bytes"]
-        result.error = response["error"]
-
-        if response["status"] is None:
-            result.status = "UNREACHABLE"
-            return
-
-        if response["status"] != 200:
-            result.status = "HTTP_ERROR"
-            result.error = f"HTTP {response['status']}"
-            return
-
-        body = response["body"]
-        final_url = response["final_url"] or url
-
-        if response["truncated"]:
-            result.status = "TRUNCATED"
-            result.error = "Playlist exceeded configured byte limit"
-
-        if not is_m3u(body):
-            result.status = (
-                "NOT_M3U_TRUNCATED"
-                if response["truncated"]
-                else "NOT_M3U"
-            )
-
-            # The response may still contain explicit URLs.
-            for discovered_url in extract_explicit_urls(body, final_url):
-                if discovered_url not in self.visited_playlists:
-                    self.enqueue_playlist(
-                        discovered_url,
-                        source_url,
-                        parent_url=url,
-                        depth=depth + 1,
+                    entries = parse_m3u(
+                        content,
+                        "http://local.invalid/",
                     )
 
-            return
+                    for entry in entries:
+                        await self.add_url(
+                            entry["url"],
+                            name=entry["name"],
+                            group=entry["group"],
+                            source_url=str(local_file),
+                        )
 
-        entries = parse_m3u_entries(body, final_url)
-        result.entries_found = len(entries)
+                    self.sources[str(local_file)] = SourceResult(
+                        source_url=str(local_file),
+                        final_url=str(local_file),
+                        status="LOCAL_READ",
+                        channels_found=len(entries),
+                        checked_at=utc_now(),
+                    )
 
-        if not response["truncated"]:
-            result.status = "PLAYLIST_FOUND"
+                except Exception as exc:
+                    print(f"[LOCAL PLAYLIST ERROR] {exc}")
 
-        # Regular M3U channel entries.
-        for name, group, child_url in entries:
-            child_path = urlparse(child_url).path.lower()
+            workers = [
+                asyncio.create_task(self.worker())
+                for _ in range(WORKERS)
+            ]
 
-            looks_like_playlist = (
-                child_path.endswith(".m3u")
-                or child_path.endswith(".m3u8")
-            )
+            await self.queue.join()
 
-            if looks_like_playlist and depth < MAX_HLS_DEPTH:
-                self.enqueue_playlist(
-                    child_url,
-                    source_url,
-                    parent_url=url,
-                    depth=depth + 1,
-                )
-            else:
-                self.enqueue_stream(
-                    name=name,
-                    group=group,
-                    url=child_url,
-                    source_url=source_url,
-                    parent_url=url,
-                    depth=depth + 1,
-                )
-
-        # HLS references: variants, audio, subtitles and iframe playlists.
-        hls_children = parse_hls_children(
-            body,
-            final_url,
-            Path(urlparse(final_url).path).name or "HLS",
-            "",
-        )
-
-        for child in hls_children:
-            self.enqueue_playlist(
-                child["url"],
-                source_url,
-                parent_url=url,
-                depth=depth + 1,
-            )
-
-        # Explicit URLs in metadata/comments are also collected.
-        for discovered_url in extract_explicit_urls(body, final_url):
-            if discovered_url in self.visited_playlists:
-                continue
-
-            self.enqueue_playlist(
-                discovered_url,
-                source_url,
-                parent_url=url,
-                depth=depth + 1,
-            )
-
-        logging.info(
-            "[PLAYLIST FOUND] %s | entries=%d | hls_children=%d",
-            url,
-            len(entries),
-            len(hls_children),
-        )
-
-    async def run_playlist_discovery(self):
-        while self.playlist_queue:
-            batch = []
-
-            while self.playlist_queue and len(batch) < WORKERS:
-                batch.append(self.playlist_queue.popleft())
+            for task in workers:
+                task.cancel()
 
             await asyncio.gather(
-                *(self.inspect_playlist(item) for item in batch)
+                *workers,
+                return_exceptions=True,
             )
 
-    # ------------------------------------------------------------------
-    # STREAM VALIDATION
-    # ------------------------------------------------------------------
-
-    async def inspect_stream(self, stream: StreamResult):
-        response = await self.fetch(
-            stream.url,
-            MAX_STREAM_RESPONSE_BYTES,
-        )
-
-        stream.http_status = response["status"]
-        stream.content_type = response["content_type"]
-        stream.bytes_received = response["bytes"]
-        stream.error = response["error"]
-        stream.checked_at = timestamp()
-
-        status = response["status"]
-        body = response["body"]
-
-        if status is None:
-            stream.status = "UNREACHABLE"
-            return
-
-        if status not in (200, 206):
-            stream.status = "HTTP_ERROR"
-            stream.error = f"HTTP {status}"
-            return
-
-        if not body:
-            stream.status = "EMPTY_RESPONSE"
-            return
-
-        if is_m3u(body):
-            if "#EXT-X-STREAM-INF" in body.upper():
-                stream.hls_type = "HLS_MASTER"
-                stream.status = "RESPONDS"
-
-                children = parse_hls_children(
-                    body,
-                    response["final_url"],
-                    stream.name,
-                    stream.group,
-                )
-
-                stream.child_count = len(children)
-
-                for child in children:
-                    self.enqueue_stream(
-                        name=child["name"],
-                        group=child["group"],
-                        url=child["url"],
-                        source_url=stream.source_url,
-                        parent_url=stream.url,
-                        depth=stream.depth + 1,
-                        kind=child["kind"],
-                        metadata=child,
-                    )
-
-            else:
-                stream.hls_type = "HLS_MEDIA_PLAYLIST"
-                stream.segment_count = count_segments(body)
-                stream.status = "RESPONDS"
-
-                # A media playlist may itself contain a nested M3U reference
-                # only if the server explicitly exposes one.
-                for name, group, child_url in parse_m3u_entries(
-                    body,
-                    response["final_url"],
-                ):
-                    self.enqueue_stream(
-                        name=name,
-                        group=group or stream.group,
-                        url=child_url,
-                        source_url=stream.source_url,
-                        parent_url=stream.url,
-                        depth=stream.depth + 1,
-                    )
-
-        else:
-            stream.hls_type = "NON_M3U_HTTP_RESPONSE"
-            stream.status = "RESPONDS"
-
-            # A non-M3U response is not automatically a valid video stream.
-            stream.error = (
-                "HTTP response received; media playback not independently verified"
-            )
-
-        if response["truncated"]:
-            stream.error = (
-                (stream.error + "; ") if stream.error else ""
-            ) + "Response sample truncated"
-
-    async def run_stream_validation(self):
-        while self.stream_queue:
-            batch = []
-
-            while self.stream_queue and len(batch) < WORKERS:
-                batch.append(self.stream_queue.popleft())
-
-            await asyncio.gather(
-                *(self.inspect_stream(stream) for stream in batch)
-            )
-
-            self.streams.extend(batch)
-
-            logging.info(
-                "[STREAM BATCH] checked=%d | total=%d | pending=%d",
-                len(batch),
-                len(self.streams),
-                len(self.stream_queue),
-            )
-
-    # ------------------------------------------------------------------
-    # MAIN DISCOVERY
-    # ------------------------------------------------------------------
-
-    async def run(self):
-        self.load_inputs()
-
-        logging.info(
-            "[START] playlist entry points=%d | explicit streams=%d",
-            len(self.playlist_queue),
-            len(self.stream_queue),
-        )
-
-        # Process all known playlist URLs. Newly discovered playlists
-        # are added to the same queue and processed recursively.
-        await self.run_playlist_discovery()
-
-        # Validate all explicitly supplied and discovered streams.
-        await self.run_stream_validation()
-
-        # HLS masters may have added further stream records.
-        # Those are processed by run_stream_validation's dynamic queue.
-
-        logging.info(
-            "[DISCOVERY FINISHED] playlists=%d streams=%d",
-            len(self.sources),
-            len(self.streams),
-        )
+        return self.streams, self.sources
 
 
-# ======================================================================
-# BUILD VERSIONING AND REPORTS
-# ======================================================================
+# ============================================================
+# OFFLINE ID ANALYSIS
+# ============================================================
 
-def build_identifier() -> str:
-    now = datetime.now(timezone.utc)
-    date_part = now.strftime("%Y%m%d")
+def analyze_id_patterns(streams):
+    """
+    Analyze only IDs already discovered in published URLs.
+    No generated IDs are requested from remote servers.
+    """
 
-    run_number = os.getenv("GITHUB_RUN_NUMBER", "")
-    run_attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
+    ids = []
 
-    if run_number.isdigit():
-        return f"{date_part}-{int(run_number):06d}-a{run_attempt}"
+    for url in streams:
+        play_id = extract_play_id(url)
 
-    return f"{date_part}-{now.strftime('%H%M%S')}"
+        if play_id:
+            ids.append(play_id)
+
+    counts = Counter(ids)
+
+    return {
+        "observed_ids": len(counts),
+        "observed_urls": len(ids),
+        "ids": [
+            {
+                "id": key,
+                "occurrences": value,
+                "known_name": KNOWN_IDS.get(key, ""),
+            }
+            for key, value in sorted(counts.items())
+        ],
+        "network_probing_performed": False,
+    }
 
 
-def make_m3u(streams: list[StreamResult]) -> str:
+# ============================================================
+# M3U OUTPUT
+# ============================================================
+
+def m3u_text(items):
     lines = ["#EXTM3U"]
 
-    for stream in streams:
-        name = clean(stream.name) or "Unknown"
-        group = clean(stream.group).replace('"', "'")
+    for item in items:
+        name = item.name.replace("\n", " ").replace("\r", " ")
+        group = (item.group or "Uncategorized").replace('"', "'")
 
         lines.append(
             f'#EXTINF:-1 group-title="{group}",{name}'
         )
-        lines.append(stream.url)
+        lines.append(item.url)
 
     return "\n".join(lines) + "\n"
 
 
-def make_url_list(urls: list[str]) -> str:
-    lines = ["#EXTM3U"]
-
-    for url in sorted(set(urls)):
-        lines.append(url)
-
-    return "\n".join(lines) + "\n"
-
-
-def write_json(path: Path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-
+def write_json(path, data):
     path.write_text(
         json.dumps(
             data,
@@ -1082,363 +919,376 @@ def write_json(path: Path, data):
     )
 
 
-def read_json(path: Path, default):
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        logging.warning("[HISTORY READ ERROR] %s", path)
+def sha256_file(path):
+    digest = hashlib.sha256()
 
-    return default
+    with path.open("rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
 
-
-def stream_identity(stream: StreamResult) -> str:
-    return stream.url.strip().casefold()
+    return digest.hexdigest()
 
 
-def build_comparison(
-    streams: list[StreamResult],
-    previous_data: dict,
-) -> dict:
-    previous = {
-        item.get("url", "").casefold(): item
-        for item in previous_data.get("streams", [])
-        if item.get("url")
-    }
+# ============================================================
+# BUILD VERSIONING AND REPORTS
+# ============================================================
 
-    current = {
-        stream_identity(item): asdict(item)
-        for item in streams
-    }
+def make_build_id(builds_dir):
+    github_run = os.getenv("GITHUB_RUN_NUMBER")
+    github_attempt = os.getenv("GITHUB_RUN_ATTEMPT", "1")
 
-    previous_urls = set(previous)
-    current_urls = set(current)
+    if github_run:
+        base = f"{datetime.now(timezone.utc):%Y%m%d}-{github_run}"
+        base += f"-a{github_attempt}"
+    else:
+        base = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
 
-    new_urls = sorted(current_urls - previous_urls)
-    missing_urls = sorted(previous_urls - current_urls)
-    retained_urls = sorted(current_urls & previous_urls)
+    candidate = base
+    counter = 1
 
-    restored = []
-    for url in new_urls:
-        old_status = previous_data.get("previous_statuses", {}).get(url)
-        if old_status in ("UNREACHABLE", "HTTP_ERROR", "EMPTY_RESPONSE"):
-            restored.append(url)
+    while (builds_dir / candidate).exists():
+        counter += 1
+        candidate = f"{base}-{counter:02d}"
 
-    renamed = []
-
-    for url in retained_urls:
-        old_name = previous[url].get("name", "")
-        new_name = current[url].get("name", "")
-
-        if old_name and new_name and old_name != new_name:
-            renamed.append({
-                "url": url,
-                "old_name": old_name,
-                "new_name": new_name,
-            })
-
-    return {
-        "new_streams": new_urls,
-        "missing_streams": missing_urls,
-        "retained_streams": retained_urls,
-        "restored_streams": restored,
-        "renamed_streams": renamed,
-        "previous_count": len(previous_urls),
-        "current_count": len(current_urls),
-    }
+    return candidate
 
 
-def write_build(hunter: IPTVServerHunter):
-    now = timestamp()
-    build_id = build_identifier()
+def generate_outputs(streams, sources):
+    OUTPUT_ROOT.mkdir(parents=True, exist_ok=True)
 
-    BUILDS_DIR.mkdir(parents=True, exist_ok=True)
-    LATEST_DIR.mkdir(parents=True, exist_ok=True)
-    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    builds_dir = OUTPUT_ROOT / "BUILDS"
+    latest_dir = OUTPUT_ROOT / "LATEST"
+    history_dir = OUTPUT_ROOT / "HISTORY"
 
-    build_dir = BUILDS_DIR / build_id
+    builds_dir.mkdir(exist_ok=True)
+    history_dir.mkdir(exist_ok=True)
 
-    # Never overwrite an existing immutable build.
-    if build_dir.exists():
-        suffix = datetime.now(timezone.utc).strftime("%H%M%S%f")
-        build_id = f"{build_id}-{suffix}"
-        build_dir = BUILDS_DIR / build_id
+    build_id = make_build_id(builds_dir)
+    build_dir = builds_dir / build_id
+    build_dir.mkdir(parents=True)
 
-    build_dir.mkdir(parents=True, exist_ok=False)
-
-    all_streams = hunter.streams
+    all_items = sorted(
+        streams.values(),
+        key=lambda x: (x.group.lower(), x.name.lower(), x.url),
+    )
 
     responding = [
-        item for item in all_streams
-        if item.status == "RESPONDS"
+        x for x in all_items
+        if x.status == "RESPONDING"
     ]
 
     unverified = [
-        item for item in all_streams
-        if item.status != "RESPONDS"
+        x for x in all_items
+        if x.status != "RESPONDING"
     ]
 
-    hls_streams = [
-        item for item in all_streams
-        if item.hls_type in ("HLS_MASTER", "HLS_MEDIA_PLAYLIST")
+    hls_items = [
+        x for x in all_items
+        if x.hls_type or ".m3u8" in x.url.lower()
     ]
 
-    udp_streams = [
-        item for item in all_streams
-        if item.protocol == "HTTP_UDP_PROXY"
+    udp_items = [
+        x for x in all_items
+        if x.stream_kind == "UDP_PROXY"
     ]
 
-    http_streams = [
-        item for item in all_streams
-        if item.protocol == "HTTP"
+    balkan_items = [
+        x for x in all_items
+        if x.balkan_category
     ]
 
-    balkan_streams = [
-        item for item in all_streams
-        if item.balkan_category
-    ]
+    output_files = {
+        "HUNTER_ALL_CHANNELS.m3u": all_items,
+        "HUNTER_RESPONDING_CHANNELS.m3u": responding,
+        "HUNTER_UNVERIFIED_CHANNELS.m3u": unverified,
+        "HUNTER_HLS.m3u": hls_items,
+        "HUNTER_UDP.m3u": udp_items,
+        "HUNTER_BALKAN.m3u": balkan_items,
+    }
 
-    playlist_urls = [
-        item.source_url for item in hunter.sources
-    ]
-
-    previous_data = read_json(
-        HISTORY_DIR / "LATEST_STATE.json",
-        {"streams": [], "previous_statuses": {}},
-    )
-
-    comparison = build_comparison(
-        all_streams,
-        previous_data,
-    )
-
-    def save_text(filename: str, content: str):
+    for filename, items in output_files.items():
         (build_dir / filename).write_text(
-            content,
+            m3u_text(items),
             encoding="utf-8",
         )
 
-    # Immutable build outputs.
-    save_text("ALL_CHANNELS.m3u", make_m3u(all_streams))
-    save_text("RESPONDING.m3u", make_m3u(responding))
-    save_text("UNVERIFIED.m3u", make_m3u(unverified))
-    save_text("HLS.m3u", make_m3u(hls_streams))
-    save_text("HTTP.m3u", make_m3u(http_streams))
-    save_text("UDP.m3u", make_m3u(udp_streams))
-    save_text("BALKAN.m3u", make_m3u(balkan_streams))
-    save_text(
-        "ALL_PLAYLISTS.m3u",
-        make_url_list(playlist_urls),
+    source_data = [
+        asdict(item)
+        for item in sources.values()
+    ]
+
+    stream_data = [
+        asdict(item)
+        for item in all_items
+    ]
+
+    write_json(
+        build_dir / "sources_report.json",
+        source_data,
     )
 
     write_json(
-        build_dir / "SOURCES.json",
-        [asdict(item) for item in hunter.sources],
+        build_dir / "channels_report.json",
+        stream_data,
     )
 
     write_json(
-        build_dir / "STREAMS.json",
-        [asdict(item) for item in all_streams],
+        build_dir / "id_analysis.json",
+        analyze_id_patterns(streams),
     )
 
-    write_json(
-        build_dir / "BUILD_COMPARISON.json",
-        comparison,
+    country_counts = Counter(
+        x.balkan_category
+        for x in balkan_items
     )
-
-    hashes = {}
-
-    for path in sorted(build_dir.glob("*.m3u")):
-        hashes[path.name] = sha256_text(
-            path.read_text(encoding="utf-8")
-        )
 
     summary = {
-        "application": APP_NAME,
         "version": VERSION,
         "revision": REVISION,
         "build_id": build_id,
-        "generated_at": now,
-        "timezone": "UTC",
-        "sources_checked": len(hunter.sources),
-        "playlists_found": sum(
-            item.status == "PLAYLIST_FOUND"
-            for item in hunter.sources
-        ),
-        "streams_discovered": len(all_streams),
-        "streams_responding": len(responding),
-        "streams_unverified_or_failed": len(unverified),
-        "hls_streams": len(hls_streams),
-        "http_streams": len(http_streams),
-        "udp_proxy_streams": len(udp_streams),
-        "balkan_streams": len(balkan_streams),
-        "new_streams": len(comparison["new_streams"]),
-        "missing_streams": len(comparison["missing_streams"]),
-        "restored_streams": len(comparison["restored_streams"]),
-        "renamed_streams": len(comparison["renamed_streams"]),
-        "discovery_truncated": hunter.discovery_truncated,
-        "sha256": hashes,
-        "notes": [
-            "RESPONDS means an HTTP endpoint returned a response.",
-            "It does not prove continuous video playback.",
-            "HTTP UDP proxy response is not native multicast verification.",
-            "Native UDP multicast is not tested by HTTP requests.",
-            "Only explicitly supplied or discovered URLs are followed.",
-        ],
-    }
+        "created_utc": utc_now(),
 
-    write_json(build_dir / "SUMMARY.json", summary)
+        "sources": len(sources),
+        "discovered": len(all_items),
+        "responding": len(responding),
+        "unverified": len(unverified),
 
-    report = [
-        "=" * 78,
-        f"{APP_NAME} v{VERSION}",
-        f"BUILD: {build_id}",
-        f"REVISION: {REVISION}",
-        f"GENERATED: {now}",
-        "=" * 78,
-        "",
-        f"SOURCES CHECKED: {len(hunter.sources)}",
-        f"PLAYLISTS FOUND: {summary['playlists_found']}",
-        f"STREAMS DISCOVERED: {len(all_streams)}",
-        f"RESPONDING: {len(responding)}",
-        f"UNVERIFIED/FAILED: {len(unverified)}",
-        f"HLS: {len(hls_streams)}",
-        f"HTTP: {len(http_streams)}",
-        f"HTTP UDP PROXY: {len(udp_streams)}",
-        f"BALKAN MATCHES: {len(balkan_streams)}",
-        "",
-        "BUILD COMPARISON",
-        f"NEW: {len(comparison['new_streams'])}",
-        f"MISSING: {len(comparison['missing_streams'])}",
-        f"RESTORED: {len(comparison['restored_streams'])}",
-        f"RENAMED: {len(comparison['renamed_streams'])}",
-        "",
-        f"DISCOVERY TRUNCATED: {hunter.discovery_truncated}",
-        "",
-        "IMPORTANT:",
-        "A responding HTTP endpoint is not proof of continuous playback.",
-        "Native UDP multicast is not validated by HTTP requests.",
-        "Only explicitly supplied and discovered links are inspected.",
-        "=" * 78,
-    ]
+        "hls": len(hls_items),
+        "udp_proxy": len(udp_items),
+        "balkan": len(balkan_items),
 
-    save_text("REPORT.txt", "\n".join(report) + "\n")
+        "balkan_by_country": dict(country_counts),
 
-    # Publish latest files only after the new build has been written.
-    for path in build_dir.iterdir():
-        if path.is_file():
-            target = LATEST_DIR / path.name
-            target.write_bytes(path.read_bytes())
+        "workers": WORKERS,
+        "retries": RETRIES,
 
-    # Persist state for comparison with the next run.
-    new_state = {
-        "build_id": build_id,
-        "generated_at": now,
-        "streams": [
-            {
-                "url": item.url,
-                "name": item.name,
-                "group": item.group,
-                "status": item.status,
-            }
-            for item in all_streams
-        ],
-        "previous_statuses": {
-            item.url.casefold(): item.status
-            for item in all_streams
-        },
+        "id_bruteforce": False,
+        "recursive_playlist_discovery": True,
     }
 
     write_json(
-        HISTORY_DIR / "LATEST_STATE.json",
-        new_state,
+        build_dir / "summary.json",
+        summary,
     )
 
-    history_path = HISTORY_DIR / "BUILD_HISTORY.json"
-    history = read_json(history_path, [])
-
-    history.append({
-        "build_id": build_id,
-        "generated_at": now,
-        "streams": len(all_streams),
-        "responding": len(responding),
-        "new": len(comparison["new_streams"]),
-        "missing": len(comparison["missing_streams"]),
-    })
-
-    write_json(history_path, history)
-
-    # Human-readable change report.
-    change_lines = [
+    # Human-readable report.
+    report = [
+        "IPTV SERVER HUNTER",
+        f"VERSION: {VERSION}",
+        f"REVISION: {REVISION}",
         f"BUILD: {build_id}",
-        f"NEW STREAMS: {len(comparison['new_streams'])}",
-        *comparison["new_streams"][:500],
+        f"DATE UTC: {utc_now()}",
         "",
-        f"MISSING STREAMS: {len(comparison['missing_streams'])}",
-        *comparison["missing_streams"][:500],
+        f"SOURCES: {len(sources)}",
+        f"DISCOVERED: {len(all_items)}",
+        f"RESPONDING: {len(responding)}",
+        f"UNVERIFIED / ERRORS: {len(unverified)}",
+        f"HLS: {len(hls_items)}",
+        f"UDP PROXY: {len(udp_items)}",
+        f"BALKAN: {len(balkan_items)}",
         "",
-        f"RESTORED STREAMS: {len(comparison['restored_streams'])}",
-        *comparison["restored_streams"][:500],
+        "BALKAN CHANNELS:",
     ]
 
-    (HISTORY_DIR / "BUILD_COMPARISON.txt").write_text(
-        "\n".join(change_lines) + "\n",
+    for country, count in sorted(country_counts.items()):
+        report.append(f"  {country}: {count}")
+
+    report.extend([
+        "",
+        "SOURCE RESULTS:",
+    ])
+
+    for source in sources.values():
+        report.append(
+            f"{source.status} | "
+            f"{source.http_status} | "
+            f"{source.channels_found} | "
+            f"{source.source_url}"
+        )
+
+    report.extend([
+        "",
+        "STREAM RESULTS:",
+    ])
+
+    for item in all_items:
+        report.append(
+            f"{item.status} | {item.name} | "
+            f"{item.http_status} | {item.url}"
+        )
+
+    (build_dir / "HUNTER_REPORT.txt").write_text(
+        "\n".join(report) + "\n",
         encoding="utf-8",
     )
 
-    logging.info(
-        "[BUILD COMPLETE] %s | streams=%d | responding=%d | new=%d",
-        build_id,
-        len(all_streams),
-        len(responding),
-        len(comparison["new_streams"]),
+    # Hash every file in this build.
+    checksums = {}
+
+    for file in sorted(build_dir.iterdir()):
+        if file.is_file():
+            checksums[file.name] = sha256_file(file)
+
+    write_json(
+        build_dir / "SHA256.json",
+        checksums,
     )
 
-    logging.info("[BUILD DIR] %s", build_dir.resolve())
-    logging.info("[LATEST DIR] %s", LATEST_DIR.resolve())
+    build_info = {
+        **summary,
+        "github_run_id": os.getenv("GITHUB_RUN_ID", ""),
+        "github_run_number": os.getenv("GITHUB_RUN_NUMBER", ""),
+        "github_run_attempt": os.getenv("GITHUB_RUN_ATTEMPT", ""),
+        "files_sha256": checksums,
+    }
+
+    write_json(
+        build_dir / "BUILD_INFO.json",
+        build_info,
+    )
+
+    # Update LATEST without touching historical builds.
+    latest_temp = OUTPUT_ROOT / "LATEST_TEMP"
+
+    if latest_temp.exists():
+        shutil.rmtree(latest_temp)
+
+    shutil.copytree(build_dir, latest_temp)
+
+    if latest_dir.exists():
+        shutil.rmtree(latest_dir)
+
+    latest_temp.rename(latest_dir)
+
+    # Append build history.
+    history_file = history_dir / "BUILD_HISTORY.json"
+
+    if history_file.exists():
+        try:
+            history = json.loads(
+                history_file.read_text(encoding="utf-8")
+            )
+        except Exception:
+            history = []
+    else:
+        history = []
+
+    history.append({
+        "build_id": build_id,
+        "created_utc": summary["created_utc"],
+        "version": VERSION,
+        "discovered": len(all_items),
+        "responding": len(responding),
+        "unverified": len(unverified),
+        "build_directory": f"BUILDS/{build_id}",
+    })
+
+    write_json(history_file, history)
+
+    # Channel changes compared with previous build.
+    changes_file = history_dir / "CHANNEL_CHANGES.json"
+    previous_urls = set()
+
+    if latest_dir.exists():
+        # LATEST is already updated, so use the preceding build
+        # from history when one exists.
+        previous_builds = [
+            x for x in history[:-1]
+            if x.get("build_directory")
+        ]
+
+        if previous_builds:
+            previous_path = (
+                OUTPUT_ROOT
+                / previous_builds[-1]["build_directory"]
+                / "channels_report.json"
+            )
+
+            if previous_path.exists():
+                try:
+                    previous_data = json.loads(
+                        previous_path.read_text(encoding="utf-8")
+                    )
+                    previous_urls = {
+                        x["url"] for x in previous_data
+                    }
+                except Exception:
+                    previous_urls = set()
+
+    current_urls = {x.url for x in all_items}
+
+    changes = {
+        "build_id": build_id,
+        "created_utc": utc_now(),
+        "new_urls": sorted(current_urls - previous_urls),
+        "removed_urls": sorted(previous_urls - current_urls),
+        "new_count": len(current_urls - previous_urls),
+        "removed_count": len(previous_urls - current_urls),
+    }
+
+    write_json(changes_file, changes)
+
+    comparison = [
+        f"BUILD: {build_id}",
+        f"NEW CHANNEL URLS: {changes['new_count']}",
+        f"REMOVED CHANNEL URLS: {changes['removed_count']}",
+        "",
+        "NEW:",
+        *changes["new_urls"],
+        "",
+        "REMOVED:",
+        *changes["removed_urls"],
+    ]
+
+    (history_dir / "BUILD_COMPARISON.txt").write_text(
+        "\n".join(comparison) + "\n",
+        encoding="utf-8",
+    )
+
+    print("")
+    print("=" * 60)
+    print("IPTV SERVER HUNTER — BUILD COMPLETE")
+    print("=" * 60)
+    print(f"BUILD ID:   {build_id}")
+    print(f"DISCOVERED: {len(all_items)}")
+    print(f"RESPONDING: {len(responding)}")
+    print(f"UNVERIFIED: {len(unverified)}")
+    print(f"HLS:        {len(hls_items)}")
+    print(f"UDP PROXY:  {len(udp_items)}")
+    print(f"BALKAN:     {len(balkan_items)}")
+    print("")
+    print(f"BUILD:  {build_dir}")
+    print(f"LATEST: {latest_dir}")
+    print("=" * 60)
 
 
-# ======================================================================
+# ============================================================
 # MAIN
-# ======================================================================
+# ============================================================
 
 async def main():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        handlers=[
-            logging.StreamHandler(),
-            logging.FileHandler(
-                LOG_DIR / "HUNTER.log",
-                encoding="utf-8",
-            ),
-        ],
-        force=True,
-    )
+    print("=" * 60)
+    print("IPTV SERVER HUNTER")
+    print(f"VERSION: {VERSION}")
+    print(f"REVISION: {REVISION}")
+    print(f"WORKERS: {WORKERS}")
+    print("=" * 60)
 
-    logging.info("=" * 78)
-    logging.info("%s v%s", APP_NAME, VERSION)
-    logging.info("REVISION: %s", REVISION)
-    logging.info("WORKERS: %d", WORKERS)
-    logging.info("INITIAL PLAYLIST SOURCES: %d", len(SOURCES))
-    logging.info("EXPLICIT STREAM SEEDS: %d", len(SEED_STREAMS))
-    logging.info("=" * 78)
+    scanner = IPTVScanner()
 
-    async with IPTVServerHunter() as hunter:
-        await hunter.run()
-        write_build(hunter)
+    streams, sources = await scanner.run()
+
+    generate_outputs(streams, sources)
+
+    elapsed = time.monotonic() - started
+
+    print(f"TOTAL TIME: {elapsed:.2f} seconds")
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
-
     except KeyboardInterrupt:
-        print("\n[STOP] Interrupted by user.")
-
-    except Exception:
-        logging.exception("[FATAL] Unexpected error")
-        raise
+        print("\n[STOPPED] Scan interrupted by user.")
