@@ -32,3 +32,19 @@
 2026-12-16 12:00:59,906 [INFO] [DEEP SCAN] processed=286 discovered=286 queue=0
 2026-12-16 12:00:59,919 [INFO] [FINISHED] discovered=286 statuses={'MASTER_FOUND': 47, 'HTTP_ERROR': 3, 'UNREACHABLE': 1, 'M3U_INDEX_FOUND': 47, 'HTTP_RESPONDS': 188}
 2026-12-16 12:00:59,919 [INFO] [REPORTS] /home/runner/work/M3U-Tools/M3U-Tools/IPTV_SERVER_HUNTER_RESULTS
+2026-12-16 12:26:55,231 [INFO] ======================================================================
+2026-12-16 12:26:55,232 [INFO] IPTV SERVER HUNTER v2.3
+2026-12-16 12:26:55,232 [INFO] Sources: 2 | workers: 30 | HLS depth: 10
+2026-12-16 12:26:55,232 [INFO] ======================================================================
+2026-12-16 12:26:55,232 [INFO] [SOURCE] http://185.249.173.133:3333/playlist.m3u8
+2026-12-16 12:26:55,235 [INFO] [SOURCE] http://45.195.139.56:8000/playlist.m3u8
+2026-12-16 12:26:55,510 [INFO] [SOURCE OK] entries=1
+2026-12-16 12:26:55,635 [INFO] [SOURCE OK] entries=16
+2026-12-16 12:26:55,636 [INFO] [START] Deep HLS discovery
+2026-12-16 12:26:56,057 [INFO] [DEEP SCAN] processed=17 discovered=34 queue=17
+2026-12-16 12:26:56,476 [INFO] [DEEP SCAN] processed=34 discovered=102 queue=68
+2026-12-16 12:26:56,905 [INFO] [DEEP SCAN] processed=64 discovered=102 queue=38
+2026-12-16 12:26:57,335 [INFO] [DEEP SCAN] processed=94 discovered=102 queue=8
+2026-12-16 12:26:57,750 [INFO] [DEEP SCAN] processed=102 discovered=102 queue=0
+2026-12-16 12:26:57,757 [INFO] [FINISHED] discovered=102 statuses={'MASTER_FOUND': 17, 'M3U_INDEX_FOUND': 17, 'HTTP_RESPONDS': 68}
+2026-12-16 12:26:57,757 [INFO] [REPORTS] /home/runner/work/M3U-Tools/M3U-Tools/IPTV_SERVER_HUNTER_RESULTS

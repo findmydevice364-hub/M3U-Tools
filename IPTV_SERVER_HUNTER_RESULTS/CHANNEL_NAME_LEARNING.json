@@ -1,0 +1,30 @@
+{
+  "version": "2.3",
+  "generated_at": "2026-12-16T12:26:57+00:00",
+  "mapping_count": 17,
+  "learning_stats": {
+    "learned_from_extinf": 17,
+    "learned_from_stream_metadata": 0,
+    "name_reused_by_id": 68
+  },
+  "mapping": {
+    "a001": "Test",
+    "a03d": "Almaty",
+    "a03f": "BALAPAN",
+    "a03l": "ABAI TV",
+    "a03t": "ASTANA TV",
+    "a03u": "7 Channel",
+    "a03v": "ATAMEKEN BUSINESS",
+    "a04i": "BBC Arabic HD",
+    "a05i": "Al Jazeera English HD",
+    "a05j": "Armenia 1 TV",
+    "a06l": "ARIRANG HD",
+    "a07i": "Amedia 1",
+    "a07l": "BRIDGE TV",
+    "a0ag": "BRIDGE TV Classic",
+    "a0b8": "31 канал",
+    "a0br": "24h",
+    "a0c5": "BBC News Europe"
+  },
+  "limitations": "Names are learned from explicit M3U EXTINF labels and provider-supplied HLS session metadata. If a stream exposes no title metadata and its ID was never labelled in a playlist, the channel name cannot be reliably recovered from media segments alone."
+}

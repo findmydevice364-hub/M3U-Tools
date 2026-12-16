@@ -1,20 +1,20 @@
 ==============================================================================
-IPTV SERVER HUNTER v2.2
-REPORT: 2026-12-16T12:00:59+00:00
+IPTV SERVER HUNTER v2.3
+REPORT: 2026-12-16T12:26:57+00:00
 ==============================================================================
 
 SOURCES CHECKED: 2
 PLAYLISTS FOUND: 2
-DISCOVERED URLS: 286
-OBSERVED PLAY IDS: 50
-OFFLINE ID HYPOTHESES: 240
+DISCOVERED URLS: 102
+LEARNED CHANNEL NAMES: 17
+STREAMS WITH WEAK/UNKNOWN NAMES: 0
+OBSERVED PLAY IDS: 17
+OFFLINE ID HYPOTHESES: 100
 
 STATUS COUNTS:
-  HTTP_ERROR: 3
-  HTTP_RESPONDS: 188
-  M3U_INDEX_FOUND: 47
-  MASTER_FOUND: 47
-  UNREACHABLE: 1
+  HTTP_RESPONDS: 68
+  M3U_INDEX_FOUND: 17
+  MASTER_FOUND: 17
 
 BALKAN CANDIDATES:
 
@@ -22,7 +22,7 @@ SOURCE DETAILS:
   URL: http://185.249.173.133:3333/playlist.m3u8
   STATUS: PLAYLIST_FOUND
   HTTP: 200
-  CHANNELS: 50
+  CHANNELS: 16
   ERROR: -
 
   URL: http://45.195.139.56:8000/playlist.m3u8
@@ -39,4 +39,6 @@ NOTES:
 - Discovery follows URLs explicitly exposed by the two configured sources and their nested playlists; no ID brute-force or IP-range scan is performed.
 - No scanner can guarantee every channel on a server unless the server exposes a complete catalogue/index.
 - ID patterns are learned from observed /play/<id>/ paths; offline hypotheses are never probed.
+- Channel names are learned from M3U EXTINF labels and explicit HLS session metadata, then reused for matching IDs.
+- HLS media segments normally do not carry a reliable human-readable channel name; unknown names are left marked rather than guessed.
 ==============================================================================
