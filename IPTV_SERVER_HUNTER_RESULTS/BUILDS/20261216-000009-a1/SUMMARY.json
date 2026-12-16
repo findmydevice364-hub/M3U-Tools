@@ -1,0 +1,39 @@
+{
+  "application": "IPTV SERVER HUNTER",
+  "version": "2.5",
+  "revision": "RECURSIVE-DISCOVERY-BUILD-CONTROL",
+  "build_id": "20261216-000009-a1",
+  "generated_at": "2026-12-16T13:02:12+00:00",
+  "timezone": "UTC",
+  "sources_checked": 192,
+  "playlists_found": 64,
+  "streams_discovered": 142,
+  "streams_responding": 142,
+  "streams_unverified_or_failed": 0,
+  "hls_streams": 4,
+  "http_streams": 136,
+  "udp_proxy_streams": 6,
+  "balkan_streams": 0,
+  "new_streams": 142,
+  "missing_streams": 0,
+  "restored_streams": 0,
+  "renamed_streams": 0,
+  "discovery_truncated": false,
+  "sha256": {
+    "ALL_CHANNELS.m3u": "18bc25205bb1507400f0d88e684e9db8381a53a5be0ee6995bd1c5b2b645bf64",
+    "ALL_PLAYLISTS.m3u": "2f927f103128fa3861249da57774de5e6a0aa71c7e025cb31924f7bcc378e35b",
+    "BALKAN.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
+    "HLS.m3u": "c2d9c45d5738bc21ff5e56438e23f35e1a79e63546f612214d2a0b4e496c7b07",
+    "HTTP.m3u": "b0891ecffcd482ef326494566c84bcfb0d720f0b44c004b9974fae88ea7e8be5",
+    "RESPONDING.m3u": "18bc25205bb1507400f0d88e684e9db8381a53a5be0ee6995bd1c5b2b645bf64",
+    "UDP.m3u": "c1a6be516f5af87604bbff9aecd8c80efeab6f8a0072ddf816c23ae1e52af1e4",
+    "UNVERIFIED.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12"
+  },
+  "notes": [
+    "RESPONDS means an HTTP endpoint returned a response.",
+    "It does not prove continuous video playback.",
+    "HTTP UDP proxy response is not native multicast verification.",
+    "Native UDP multicast is not tested by HTTP requests.",
+    "Only explicitly supplied or discovered URLs are followed."
+  ]
+}

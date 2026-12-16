@@ -1,0 +1,13 @@
+#EXTM3U
+#EXTINF:-1 group-title="",Kinowood HD
+http://194.213.121.1:4321/udp/228.0.3.239:1234
+#EXTINF:-1 group-title="",chan1 HD
+http://194.213.121.1:4321/udp/228.0.4.21:1234
+#EXTINF:-1 group-title="",N/A HD
+http://194.213.121.1:4321/udp/228.0.4.26:1234
+#EXTINF:-1 group-title="",Suspilne:Sport HD
+http://194.213.121.1:4321/udp/228.0.4.116:1234
+#EXTINF:-1 group-title="",We-Ukraine HD
+http://194.213.121.1:4321/udp/228.0.4.126:1234
+#EXTINF:-1 group-title="",Unknown UDP channel
+http://194.213.121.1:4321/udp/228.0.4.158:1234

@@ -1,0 +1,1002 @@
+{
+  "build_id": "20261216-000009-a1",
+  "generated_at": "2026-12-16T13:02:12+00:00",
+  "streams": [
+    {
+      "url": "http://185.188.188.234:80/M5/index.m3u8",
+      "name": "M5",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234:80/NovaSport5/index.m3u8",
+      "name": "NovaSport5",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://194.213.121.1:4321/udp/228.0.3.239:1234",
+      "name": "Kinowood HD",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://194.213.121.1:4321/udp/228.0.4.21:1234",
+      "name": "chan1 HD",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://194.213.121.1:4321/udp/228.0.4.26:1234",
+      "name": "N/A HD",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://194.213.121.1:4321/udp/228.0.4.116:1234",
+      "name": "Suspilne:Sport HD",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://194.213.121.1:4321/udp/228.0.4.126:1234",
+      "name": "We-Ukraine HD",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://194.213.121.1:4321/udp/228.0.4.158:1234",
+      "name": "Unknown UDP channel",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://45.195.139.56:8000/play/a001/219589318_8d16.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://45.195.139.56:8000/play/a001/219589321_7b01.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://45.195.139.56:8000/play/a001/219589324_a4a6.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://45.195.139.56:8000/play/a001/219589327_26c1.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a06l/219589321_8991.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a06l/219589323_834d.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a06l/219589326_886a.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a06l/219589329_d985.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08o/219589319_16be.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08o/219589322_e487.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08o/219589325_a24f.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08o/219589328_dc1f.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c8/219589318_2bd2.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c8/219589321_7df8.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c8/219589325_b6a4.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c8/219589327_b4cb.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03v/219589321_b837.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03v/219589324_d04e.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03v/219589327_8b7d.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03v/219589329_1772.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03l/219589319_0cc4.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03l/219589322_7268.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03l/219589325_725a.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03l/219589328_9d4e.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0b8/219589320_afe8.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0b8/219589324_c43c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0b8/219589326_3632.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0b8/219589329_b3ec.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03d/219589320_2121.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03d/219589323_691c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03d/219589326_ff5c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03d/219589328_9869.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07i/219589318_66d1.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07i/219589321_2c53.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07i/219589324_b831.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07i/219589327_21a5.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03y/219589321_16d4.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03y/219589324_57e1.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03y/219589326_adc7.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03y/219589329_a8df.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05h/219589319_bea3.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05h/219589321_0059.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05h/219589324_537c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05h/219589327_8a24.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05j/219589321_9f18.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05j/219589324_4495.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05j/219589326_0e2a.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05j/219589329_b352.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0ag/219589319_5714.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0ag/219589322_79d3.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0ag/219589325_e1d0.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0ag/219589327_267b.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c9/219589318_b5f1.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c9/219589321_4a96.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c9/219589324_3120.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c9/219589327_60de.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08s/219589318_8bc5.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08s/219589321_3d14.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08s/219589324_0a2a.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08s/219589327_aca9.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04i/219589320_08ef.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04i/219589323_f193.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04i/219589326_08ff.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04i/219589329_ef6c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0br/219589321_63de.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0br/219589324_8263.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0br/219589326_671c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0br/219589329_5de9.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03g/219589320_67db.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03g/219589323_f503.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03g/219589326_9a27.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03g/219589329_0ff9.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03t/219589321_2259.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03t/219589324_27f9.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03t/219589326_6c7b.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03t/219589329_1d02.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a066/219589318_1316.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a066/219589321_4ac4.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a066/219589324_2989.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a066/219589327_008b.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07l/219589320_f209.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07l/219589323_6a5e.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07l/219589326_7a85.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07l/219589329_e7f7.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03u/219589320_ee92.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03u/219589323_d32e.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03u/219589326_17d7.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03u/219589328_7264.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0az/219589319_72f1.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0az/219589321_8849.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0az/219589324_1dc5.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0az/219589327_feae.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08v/219589318_1830.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08v/219589321_b7c3.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08v/219589324_37f2.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a08v/219589327_50ac.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04h/219589321_1ffd.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04h/219589323_be71.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04h/219589326_3f19.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a04h/219589329_0011.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03f/219589319_d42c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03f/219589322_ed39.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03f/219589325_057f.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03f/219589328_4c52.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c5/219589321_d96e.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c5/219589324_7a76.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c5/219589326_9df5.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0c5/219589329_9e6a.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05i/219589320_1bf8.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05i/219589323_cee0.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05i/219589326_15a9.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a05i/219589329_0b76.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07j/219589320_3efc.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07j/219589323_99e4.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07j/219589326_55bc.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a07j/219589329_5f15.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0aa/219589319_6a15.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0aa/219589322_8c13.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0aa/219589324_ea91.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a0aa/219589327_531c.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03n/219589321_5b2a.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03n/219589324_5a6f.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03n/219589326_8cc4.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.249.173.133:3333/play/a03n/219589329_2202.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/NovaSport5/tracks-v1a1/mono.m3u8",
+      "name": "NovaSport5 [1920x1080]",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/M5/tracks-v1a1/mono.m3u8",
+      "name": "M5 [1048x576]",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/NovaSport5/tracks-v1a1/2026/12/16/13/01/46-05000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/NovaSport5/tracks-v1a1/2026/12/16/13/01/51-05000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/NovaSport5/tracks-v1a1/2026/12/16/13/01/56-05000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/NovaSport5/tracks-v1a1/2026/12/16/13/02/01-05000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/M5/tracks-v1a1/2026/12/16/13/01/47-06000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/M5/tracks-v1a1/2026/12/16/13/01/53-06000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/M5/tracks-v1a1/2026/12/16/13/01/59-06000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    },
+    {
+      "url": "http://185.188.188.234/M5/tracks-v1a1/2026/12/16/13/02/05-06000.ts",
+      "name": "Unknown",
+      "group": "",
+      "status": "RESPONDS"
+    }
+  ],
+  "previous_statuses": {
+    "http://185.188.188.234:80/m5/index.m3u8": "RESPONDS",
+    "http://185.188.188.234:80/novasport5/index.m3u8": "RESPONDS",
+    "http://194.213.121.1:4321/udp/228.0.3.239:1234": "RESPONDS",
+    "http://194.213.121.1:4321/udp/228.0.4.21:1234": "RESPONDS",
+    "http://194.213.121.1:4321/udp/228.0.4.26:1234": "RESPONDS",
+    "http://194.213.121.1:4321/udp/228.0.4.116:1234": "RESPONDS",
+    "http://194.213.121.1:4321/udp/228.0.4.126:1234": "RESPONDS",
+    "http://194.213.121.1:4321/udp/228.0.4.158:1234": "RESPONDS",
+    "http://45.195.139.56:8000/play/a001/219589318_8d16.ts": "RESPONDS",
+    "http://45.195.139.56:8000/play/a001/219589321_7b01.ts": "RESPONDS",
+    "http://45.195.139.56:8000/play/a001/219589324_a4a6.ts": "RESPONDS",
+    "http://45.195.139.56:8000/play/a001/219589327_26c1.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a06l/219589321_8991.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a06l/219589323_834d.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a06l/219589326_886a.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a06l/219589329_d985.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08o/219589319_16be.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08o/219589322_e487.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08o/219589325_a24f.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08o/219589328_dc1f.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c8/219589318_2bd2.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c8/219589321_7df8.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c8/219589325_b6a4.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c8/219589327_b4cb.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03v/219589321_b837.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03v/219589324_d04e.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03v/219589327_8b7d.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03v/219589329_1772.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03l/219589319_0cc4.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03l/219589322_7268.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03l/219589325_725a.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03l/219589328_9d4e.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0b8/219589320_afe8.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0b8/219589324_c43c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0b8/219589326_3632.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0b8/219589329_b3ec.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03d/219589320_2121.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03d/219589323_691c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03d/219589326_ff5c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03d/219589328_9869.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07i/219589318_66d1.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07i/219589321_2c53.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07i/219589324_b831.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07i/219589327_21a5.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03y/219589321_16d4.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03y/219589324_57e1.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03y/219589326_adc7.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03y/219589329_a8df.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05h/219589319_bea3.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05h/219589321_0059.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05h/219589324_537c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05h/219589327_8a24.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05j/219589321_9f18.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05j/219589324_4495.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05j/219589326_0e2a.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05j/219589329_b352.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0ag/219589319_5714.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0ag/219589322_79d3.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0ag/219589325_e1d0.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0ag/219589327_267b.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c9/219589318_b5f1.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c9/219589321_4a96.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c9/219589324_3120.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c9/219589327_60de.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08s/219589318_8bc5.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08s/219589321_3d14.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08s/219589324_0a2a.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08s/219589327_aca9.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04i/219589320_08ef.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04i/219589323_f193.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04i/219589326_08ff.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04i/219589329_ef6c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0br/219589321_63de.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0br/219589324_8263.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0br/219589326_671c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0br/219589329_5de9.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03g/219589320_67db.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03g/219589323_f503.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03g/219589326_9a27.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03g/219589329_0ff9.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03t/219589321_2259.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03t/219589324_27f9.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03t/219589326_6c7b.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03t/219589329_1d02.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a066/219589318_1316.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a066/219589321_4ac4.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a066/219589324_2989.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a066/219589327_008b.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07l/219589320_f209.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07l/219589323_6a5e.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07l/219589326_7a85.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07l/219589329_e7f7.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03u/219589320_ee92.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03u/219589323_d32e.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03u/219589326_17d7.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03u/219589328_7264.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0az/219589319_72f1.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0az/219589321_8849.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0az/219589324_1dc5.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0az/219589327_feae.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08v/219589318_1830.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08v/219589321_b7c3.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08v/219589324_37f2.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a08v/219589327_50ac.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04h/219589321_1ffd.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04h/219589323_be71.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04h/219589326_3f19.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a04h/219589329_0011.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03f/219589319_d42c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03f/219589322_ed39.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03f/219589325_057f.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03f/219589328_4c52.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c5/219589321_d96e.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c5/219589324_7a76.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c5/219589326_9df5.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0c5/219589329_9e6a.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05i/219589320_1bf8.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05i/219589323_cee0.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05i/219589326_15a9.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a05i/219589329_0b76.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07j/219589320_3efc.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07j/219589323_99e4.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07j/219589326_55bc.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a07j/219589329_5f15.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0aa/219589319_6a15.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0aa/219589322_8c13.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0aa/219589324_ea91.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a0aa/219589327_531c.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03n/219589321_5b2a.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03n/219589324_5a6f.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03n/219589326_8cc4.ts": "RESPONDS",
+    "http://185.249.173.133:3333/play/a03n/219589329_2202.ts": "RESPONDS",
+    "http://185.188.188.234/novasport5/tracks-v1a1/mono.m3u8": "RESPONDS",
+    "http://185.188.188.234/m5/tracks-v1a1/mono.m3u8": "RESPONDS",
+    "http://185.188.188.234/novasport5/tracks-v1a1/2026/12/16/13/01/46-05000.ts": "RESPONDS",
+    "http://185.188.188.234/novasport5/tracks-v1a1/2026/12/16/13/01/51-05000.ts": "RESPONDS",
+    "http://185.188.188.234/novasport5/tracks-v1a1/2026/12/16/13/01/56-05000.ts": "RESPONDS",
+    "http://185.188.188.234/novasport5/tracks-v1a1/2026/12/16/13/02/01-05000.ts": "RESPONDS",
+    "http://185.188.188.234/m5/tracks-v1a1/2026/12/16/13/01/47-06000.ts": "RESPONDS",
+    "http://185.188.188.234/m5/tracks-v1a1/2026/12/16/13/01/53-06000.ts": "RESPONDS",
+    "http://185.188.188.234/m5/tracks-v1a1/2026/12/16/13/01/59-06000.ts": "RESPONDS",
+    "http://185.188.188.234/m5/tracks-v1a1/2026/12/16/13/02/05-06000.ts": "RESPONDS"
+  }
+}
