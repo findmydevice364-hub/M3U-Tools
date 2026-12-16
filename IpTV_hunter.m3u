@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+IPTV SERVER HUNTER 1.2
+Two fixed IPTV playlist sources; no configuration or CLI arguments required.
+
+Python: 3.11+
+Install: python -m pip install aiohttp
+Run:     python IPTV_SERVER_HUNTER.py
+
+Checks:
+  http://185.249.173.133:3333/playlist.m3u8
+  http://45.195.139.56:8000/playlist.m3u8
+
+The script checks only the two supplied playlist URLs and channel URLs
+listed in those playlists. It does not scan IP ranges or bypass access controls.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import re
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+
+import aiohttp
+
+
+# ----------------------------- CONFIGURATION -----------------------------
+
+SOURCES = (
+    "http://185.249.173.133:3333/playlist.m3u8",
+    "http://45.195.139.56:8000/playlist.m3u8",
+)
+
+APP_NAME = "IPTV SERVER HUNTER"
+VERSION = "1.2"
+
+OUTPUT_DIR = Path("IPTV_SERVER_HUNTER_RESULTS")
+LOG_DIR = OUTPUT_DIR / "logs"
+
+WORKERS = 20
+TIMEOUT = aiohttp.ClientTimeout(total=15, connect=7, sock_read=10)
+RETRIES = 1
+
+MAX_PLAYLIST_BYTES = 12 * 1024 * 1024
+MAX_CHANNELS_PER_SOURCE = 10000
+MAX_CHANNEL_RESPONSE_BYTES = 512 * 1024
+MAX_MASTER_VARIANTS_TO_TEST = 3
+
+USER_AGENT = f"IPTV-Server-Hunter/{VERSION}"
+
+
+# ------------------------------- DATA ------------------------------------
+
+@dataclass
+class SourceResult:
+    source_url: str
+    final_url: str = ""
+    server: str = ""
+    status: str = "PENDING"
+    http_status: int | None = None
+    content_type: str = ""
+    bytes_received: int = 0
+    channels_total: int = 0
+    channels_checked: int = 0
+    channels_responding: int = 0
+    channels_failed: int = 0
+    error: str = ""
+    checked_at: str = ""
+
+
+@dataclass
+class ChannelResult:
+    source_url: str
+    name: str
+    group: str
+    url: str
+    status: str = "NOT_CHECKED"
+    http_status: int | None = None
+    content_type: str = ""
+    hls_type: str = "UNKNOWN"
+    bytes_received: int = 0
+    error: str = ""
+    checked_at: str = ""
+
+
+# ------------------------------- HELPERS ---------------------------------
+
+def timestamp() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def clean_field(value: str) -> str:
+    return value.replace("\r", " ").replace("\n", " ").strip()
+
+
+def get_origin(url: str) -> str:
+    parsed = urlparse(url)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+def parse_extinf(line: str) -> tuple[str, str]:
+    name = line.split(",", 1)[1].strip() if "," in line else "Unknown"
+    match = re.search(r'group-title\s*=\s*"([^"]*)"', line, re.I)
+    group = match.group(1) if match else ""
+    return clean_field(name), clean_field(group)
+
+
+def parse_m3u(body: str, playlist_url: str):
+    """Parse EXTINF entries and resolve relative stream URLs."""
+    entries = []
+    pending_name = "Unknown"
+    pending_group = ""
+    have_extinf = False
+
+    for raw in body.replace("\ufeff", "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+
+        if line.upper().startswith("#EXTINF"):
+            pending_name, pending_group = parse_extinf(line)
+            have_extinf = True
+            continue
+
+        if line.startswith("#"):
+            continue
+
+        absolute_url = urljoin(playlist_url, line)
+        parsed = urlparse(absolute_url)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            pending_name, pending_group, have_extinf = "Unknown", "", False
+            continue
+
+        if not have_extinf:
+            pending_name = parsed.path.rsplit("/", 1)[-1] or "Unnamed stream"
+
+        entries.append((
+            pending_name or "Unknown",
+            pending_group,
+            absolute_url,
+        ))
+
+        pending_name, pending_group, have_extinf = "Unknown", "", False
+
+        if len(entries) >= MAX_CHANNELS_PER_SOURCE:
+            break
+
+    return entries
+
+
+def is_m3u(body: str) -> bool:
+    return "#EXTM3U" in body.lstrip("\ufeff \t\r\n")[:32768].upper()
+
+
+def parse_hls_variants(body: str, master_url: str) -> list[str]:
+    lines = [line.strip() for line in body.splitlines()]
+    variants = []
+
+    for index, line in enumerate(lines[:-1]):
+        if line.upper().startswith("#EXT-X-STREAM-INF"):
+            next_line = lines[index + 1]
+            if next_line and not next_line.startswith("#"):
+                variants.append(urljoin(master_url, next_line))
+
+    return variants
+
+
+# ------------------------------- HUNTER ----------------------------------
+
+class IPTVServerHunter:
+    def __init__(self):
+        self.semaphore = asyncio.Semaphore(WORKERS)
+        self.connector = aiohttp.TCPConnector(
+            limit=WORKERS,
+            ttl_dns_cache=300,
+        )
+        self.session: aiohttp.ClientSession | None = None
+
+        self.sources: list[SourceResult] = []
+        self.channels: list[ChannelResult] = []
+        self.seen: set[tuple[str, str]] = set()
+
+    async def __aenter__(self):
+        self.session = aiohttp.ClientSession(
+            connector=self.connector,
+            timeout=TIMEOUT,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "*/*",
+            },
+            trust_env=True,
+        )
+        return self
+
+    async def __aexit__(self, exc_type, exc_value, traceback):
+        if self.session:
+            await self.session.close()
+
+    async def fetch(self, url: str, byte_limit: int):
+        assert self.session is not None
+        last_error = ""
+
+        for attempt in range(RETRIES + 1):
+            try:
+                async with self.semaphore:
+                    async with self.session.get(
+                        url,
+                        allow_redirects=True,
+                    ) as response:
+                        data = await response.content.read(byte_limit + 1)
+                        if len(data) > byte_limit:
+                            data = data[:byte_limit]
+
+                        encoding = response.charset or "utf-8"
+                        body = data.decode(encoding, errors="replace")
+
+                        return {
+                            "status": response.status,
+                            "final_url": str(response.url),
+                            "body": body,
+                            "content_type": response.headers.get("Content-Type", ""),
+                            "bytes": len(data),
+                            "error": "",
+                        }
+
+            except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+                last_error = f"{type(exc).__name__}: {exc}"
+                if attempt < RETRIES:
+                    await asyncio.sleep(1)
+
+        return {
+            "status": None,
+            "final_url": url,
+            "body": "",
+            "content_type": "",
+            "bytes": 0,
+            "error": last_error,
+        }
+
+    async def inspect_source(self, source_url: str):
+        result = SourceResult(
+            source_url=source_url,
+            server=get_origin(source_url),
+            checked_at=timestamp(),
+        )
+        self.sources.append(result)
+
+        logging.info("[SOURCE] %s", source_url)
+        response = await self.fetch(source_url, MAX_PLAYLIST_BYTES)
+
+        result.final_url = response["final_url"]
+        result.http_status = response["status"]
+        result.content_type = response["content_type"]
+        result.bytes_received = response["bytes"]
+        result.error = response["error"]
+
+        if response["status"] is None:
+            result.status = "UNREACHABLE"
+            logging.warning("[UNREACHABLE] %s — %s", source_url, result.error)
+            return
+
+        if response["status"] != 200:
+            result.status = "HTTP_ERROR"
+            result.error = f"HTTP {response['status']}"
+            logging.warning("[HTTP ERROR] %s — %s", source_url, result.error)
+            return
+
+        if not is_m3u(response["body"]):
+            result.status = "NOT_M3U"
+            result.error = "HTTP 200 received, but #EXTM3U marker was not found"
+            logging.warning("[NOT M3U] %s", source_url)
+            return
+
+        entries = parse_m3u(response["body"], response["final_url"])
+        result.status = "PLAYLIST_FOUND"
+        result.channels_total = len(entries)
+
+        for name, group, channel_url in entries:
+            key = (source_url, channel_url)
+            if key in self.seen:
+                continue
+
+            self.seen.add(key)
+            self.channels.append(
+                ChannelResult(
+                    source_url=source_url,
+                    name=name,
+                    group=group,
+                    url=channel_url,
+                )
+            )
+
+        logging.info(
+            "[PLAYLIST FOUND] %s | channels=%d",
+            source_url,
+            result.channels_total,
+        )
+
+    async def inspect_channel(self, channel: ChannelResult):
+        response = await self.fetch(
+            channel.url,
+            MAX_CHANNEL_RESPONSE_BYTES,
+        )
+
+        channel.http_status = response["status"]
+        channel.content_type = response["content_type"]
+        channel.bytes_received = response["bytes"]
+        channel.error = response["error"]
+        channel.checked_at = timestamp()
+
+        status = response["status"]
+        body = response["body"]
+
+        if status is None:
+            channel.status = "UNREACHABLE"
+            return
+
+        if status not in (200, 206):
+            channel.status = "HTTP_ERROR"
+            channel.error = f"HTTP {status}"
+            return
+
+        head = body.lstrip("\ufeff \t\r\n")[:32768].upper()
+
+        if "#EXTM3U" in head:
+            if "#EXT-X-STREAM-INF" in head:
+                channel.hls_type = "HLS_MASTER"
+                variants = parse_hls_variants(body, response["final_url"])
+                variant_ok = False
+
+                for variant_url in variants[:MAX_MASTER_VARIANTS_TO_TEST]:
+                    variant = await self.fetch(variant_url, 256 * 1024)
+                    if (
+                        variant["status"] in (200, 206)
+                        and is_m3u(variant["body"])
+                    ):
+                        variant_ok = True
+                        break
+
+                channel.status = "RESPONDS" if variant_ok else "MASTER_ONLY"
+                if not variants:
+                    channel.error = "Master playlist has no detected variant URL"
+                elif not variant_ok:
+                    channel.error = "Master responds, but tested variants did not confirm"
+            else:
+                channel.hls_type = "HLS_MEDIA_PLAYLIST"
+                channel.status = "RESPONDS"
+
+        elif body:
+            channel.hls_type = "NON_M3U_HTTP_RESPONSE"
+            channel.status = "RESPONDS"
+            channel.error = "HTTP body received; not identified as HLS playlist"
+
+        else:
+            channel.status = "EMPTY_RESPONSE"
+            channel.error = "Empty HTTP response body"
+
+    async def validate_channels(self):
+        if not self.channels:
+            return
+
+        logging.info("[CHANNEL CHECK] Total: %d", len(self.channels))
+
+        await asyncio.gather(
+            *(self.inspect_channel(channel) for channel in self.channels)
+        )
+
+        for source in self.sources:
+            related = [
+                channel for channel in self.channels
+                if channel.source_url == source.source_url
+            ]
+
+            source.channels_checked = len(related)
+            source.channels_responding = sum(
+                channel.status == "RESPONDS" for channel in related
+            )
+            source.channels_failed = sum(
+                channel.status in ("UNREACHABLE", "HTTP_ERROR", "EMPTY_RESPONSE")
+                for channel in related
+            )
+
+    # ----------------------------- REPORTS -------------------------------
+
+    @staticmethod
+    def make_m3u(channels: list[ChannelResult]) -> str:
+        lines = ["#EXTM3U"]
+
+        for channel in channels:
+            name = clean_field(channel.name) or "Unknown"
+            group = clean_field(channel.group).replace('"', "'")
+            lines.append(f'#EXTINF:-1 group-title="{group}",{name}')
+            lines.append(channel.url)
+
+        return "\n".join(lines) + "\n"
+
+    def write_reports(self):
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+        (OUTPUT_DIR / "sources_report.json").write_text(
+            json.dumps(
+                [asdict(item) for item in self.sources],
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+        (OUTPUT_DIR / "channels_report.json").write_text(
+            json.dumps(
+                [asdict(item) for item in self.channels],
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+        responding = [
+            item for item in self.channels
+            if item.status == "RESPONDS"
+        ]
+        unverified = [
+            item for item in self.channels
+            if item.status != "RESPONDS"
+        ]
+
+        (OUTPUT_DIR / "HUNTER_ALL_CHANNELS.m3u").write_text(
+            self.make_m3u(self.channels),
+            encoding="utf-8",
+        )
+
+        (OUTPUT_DIR / "HUNTER_RESPONDING_CHANNELS.m3u").write_text(
+            self.make_m3u(responding),
+            encoding="utf-8",
+        )
+
+        (OUTPUT_DIR / "HUNTER_UNVERIFIED_CHANNELS.m3u").write_text(
+            self.make_m3u(unverified),
+            encoding="utf-8",
+        )
+
+        report = [
+            "=" * 76,
+            f"{APP_NAME} v{VERSION}",
+            f"REPORT TIME: {timestamp()}",
+            "=" * 76,
+        ]
+
+        for source in self.sources:
+            report.extend([
+                "",
+                f"SOURCE: {source.source_url}",
+                f"SERVER: {source.server}",
+                f"STATUS: {source.status}",
+                f"HTTP STATUS: {source.http_status}",
+                f"CONTENT TYPE: {source.content_type}",
+                f"PLAYLIST BYTES: {source.bytes_received}",
+                f"CHANNELS FOUND: {source.channels_total}",
+                f"CHANNELS CHECKED: {source.channels_checked}",
+                f"CHANNELS RESPONDING: {source.channels_responding}",
+                f"CHANNELS FAILED: {source.channels_failed}",
+                f"ERROR: {source.error or '-'}",
+            ])
+
+        report.extend([
+            "",
+            "-" * 76,
+            f"SOURCES CHECKED: {len(self.sources)}",
+            f"PLAYLISTS FOUND: {sum(s.status == 'PLAYLIST_FOUND' for s in self.sources)}",
+            f"CHANNELS EXTRACTED: {len(self.channels)}",
+            f"CHANNELS RESPONDING: {len(responding)}",
+            f"CHANNELS UNVERIFIED/FAILED: {len(unverified)}",
+            "",
+            "NOTE:",
+            "RESPONDS means the HTTP/HLS playlist endpoint answered.",
+            "It does not prove continuous video playback or all segment availability.",
+            "=" * 76,
+        ])
+
+        (OUTPUT_DIR / "HUNTER_REPORT.txt").write_text(
+            "\n".join(report) + "\n",
+            encoding="utf-8",
+        )
+
+        summary = {
+            "version": VERSION,
+            "generated_at": timestamp(),
+            "sources_checked": len(self.sources),
+            "playlists_found": sum(
+                source.status == "PLAYLIST_FOUND"
+                for source in self.sources
+            ),
+            "channels_extracted": len(self.channels),
+            "channels_responding": len(responding),
+            "channels_unverified_or_failed": len(unverified),
+        }
+
+        (OUTPUT_DIR / "summary.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+        logging.info(
+            "[FINISHED] sources=%d playlists=%d channels=%d responding=%d",
+            summary["sources_checked"],
+            summary["playlists_found"],
+            summary["channels_extracted"],
+            summary["channels_responding"],
+        )
+        logging.info("[REPORTS] %s", OUTPUT_DIR.resolve())
+
+
+# -------------------------------- MAIN ------------------------------------
+
+async def main():
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        handlers=[
+            logging.StreamHandler(),
+            logging.FileHandler(LOG_DIR / "HUNTER.log", encoding="utf-8"),
+        ],
+        force=True,
+    )
+
+    logging.info("=" * 60)
+    logging.info("%s v%s", APP_NAME, VERSION)
+    logging.info("Fixed sources: %d", len(SOURCES))
+    logging.info("=" * 60)
+
+    async with IPTVServerHunter() as hunter:
+        await asyncio.gather(
+            *(hunter.inspect_source(url) for url in SOURCES)
+        )
+        await hunter.validate_channels()
+        hunter.write_reports()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("\n[STOP] Interrupted by user.")
+    except Exception:
+        logging.exception("[FATAL] Unexpected error")
+        raise
