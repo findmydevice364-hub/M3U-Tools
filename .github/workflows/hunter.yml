@@ -1,4 +1,3 @@
-
 name: IPTV SERVER HUNTER
 
 on:
@@ -8,7 +7,7 @@ on:
     - cron: "0 1 * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: IPTV-SERVER-HUNTER
@@ -21,6 +20,11 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -40,6 +44,26 @@ jobs:
       - name: Run IPTV SERVER HUNTER
         run: |
           python IPTV_SERVER_HUNTER.py
+
+      - name: Publish HUNTER results to repository
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -d "IPTV_SERVER_HUNTER_RESULTS" ]; then
+            git add -f IPTV_SERVER_HUNTER_RESULTS/
+
+            if ! git diff --cached --quiet; then
+              git commit -m "IPTV SERVER HUNTER: run #${GITHUB_RUN_NUMBER}"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+              echo "HUNTER RESULTS PUBLISHED"
+            else
+              echo "NO NEW RESULTS TO COMMIT"
+            fi
+          else
+            echo "HUNTER RESULTS DIRECTORY NOT FOUND"
+          fi
 
       - name: Upload HUNTER reports
         if: always()
