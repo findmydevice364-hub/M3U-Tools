@@ -1,0 +1,18 @@
+{
+  "version": "3.0.0-UNIFIED",
+  "revision": "V1.2-V2.3-UNIFIED",
+  "build_id": "20261220-14-a1",
+  "created_utc": "2026-12-20T05:58:12.546402+00:00",
+  "sources": 0,
+  "discovered": 0,
+  "responding": 0,
+  "unverified": 0,
+  "hls": 0,
+  "udp_proxy": 0,
+  "balkan": 0,
+  "balkan_by_country": {},
+  "workers": 30,
+  "retries": 2,
+  "id_bruteforce": false,
+  "recursive_playlist_discovery": true
+}
