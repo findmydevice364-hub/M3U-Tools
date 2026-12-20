@@ -1,0 +1,63 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="AXNLatinAmerica.us@CentralAmerica" group-title="США",AXN Latin America
+http://45.167.1.138:8000/play/a04s
+#EXTINF:-1 group-title="Tube (VPN)",Загородный International
+https://bl.rutube.ru/livestream/406973c72e9d0449feef05ef7811ad01/index.m3u8?s=nzWYbyLaFbEOV1ssSSfh-g&e=2069025311&scheme=https
+#EXTINF:-1 group-title="Региональные",Первый Ростовский
+https://rost.mediacdn.ru/cdn/rostov1/tracks-v2a1/mono.m3u8
+#EXTINF:-1 group-title="Региональные",Первый Ростовский HD
+https://rost.mediacdn.ru/cdn/rostov1/tracks-v1a1/mono.m3u8
+#EXTINF:-1 group-title="42.DANCE TV 🎧",IDJ TV FD
+https://best-str.umn.cdn.united.cloud/stream?stream=hp1400&sp=idjtv&u=idjtv&p=In$trum300na765ta&channel=idjhd
+#EXTINF:-1 ,IDJ TV FD
+https://best-str.umn.cdn.united.cloud/stream?stream=hp1400&sp=idjtv&u=idjtv&p=In$trum300na765ta&channel=idjhd
+#EXTINF:-1 group-title="Хорватия",IDJ TV
+https://best-str.umn.cdn.united.cloud/stream?stream=hp1400&sp=idjtv&u=idjtv&p=In$trum300na765ta&channel=idjhd
+#EXTINF:-1  tvg-id="amedia-premium"   catchup="shift" catchup-days="3" timeshift="3",Amedia Premium HD
+http://cdntv.online/high/47eurvkpm6/88.m3u8
+#EXTINF:-1 tvg-logo="http://rafail1982.uz/logo/Amedia Premium HD.png" group-title="15.СЕРИАЛЫ 📽",Amedia Premium HD
+http://cdntv.online/high/47eurvkpm6/88.m3u8
+#EXTINF:-1  tvg-id="pervy"  tvg-logo="http://epg.cdntv.online/img/1.png"   catchup="shift" catchup-days="3" timeshift="3",Первый канал
+http://cdntv.online/high/47eurvkpm6/1.m3u8
+#EXTINF:-1 tvg-logo="http://rafail1982.uz/logo/Первый канал.png" group-title="SMOTRIM",Первый канал
+http://cdntv.online/high/47eurvkpm6/1.m3u8
+#EXTINF:-1  tvg-id="pervy-pl1"  tvg-logo="http://epg.cdntv.online/img/608.png" ,Первый канал (+1)
+http://cdntv.online/high/47eurvkpm6/608.m3u8
+#EXTINF:-1 tvg-logo="http://rafail1982.uz/logo/Первый канал.png" group-title="SMOTRIM",Первый канал
+http://cdntv.online/high/47eurvkpm6/608.m3u8
+#EXTINF:-1  tvg-id="pervy-pl2"  tvg-logo="http://epg.cdntv.online/img/609.png" ,Первый канал (+2)
+http://cdntv.online/high/47eurvkpm6/609.m3u8
+#EXTINF:-1 tvg-logo="http://rafail1982.uz/logo/Первый канал.png" group-title="SMOTRIM",Первый канал
+http://cdntv.online/high/47eurvkpm6/609.m3u8
+#EXTINF:-1 ,Eurosport 1 [PL]
+http://cdntv.online/high/47eurvkpm6/39.m3u8
+#EXTINF:-1 group-title="Lime (VPN 🇷🇺)" tvg-logo="https://mbmh5s36ok.a.trbcdn.net/572aecd6-static/channel/10128/logo_256.png", Смайл ТВ
+https://mhd116.iptv2022.com/x/0nZNfjr59bMK5fYYdD3IAg,1768204372/streaming/smile/324/1/index.m3u8
+#EXTINF:-1 group-title="Lime (VPN 🇷🇺)" tvg-logo="https://mbmh5s36ok.a.trbcdn.net/572aecd6-static/channel/138/logo_256_1660809851.png", Три Ангела
+https://mhd116.iptv2022.com/x/53o9vRvyC-WzhGtzSDEmTw,1768204372/streaming/3angel/324/1/index.m3u8
+#EXTINF:-1 group-title="Lime (VPN 🇷🇺)" tvg-logo="https://mbmh5s36ok.a.trbcdn.net/572aecd6-static/channel/14862/logo_256_1680258355.png", Наше старое кино
+https://mhd116.iptv2022.com/x/v888F2JsD6p7vFICbVd3lA,1768204372/streaming/public_dom/324/1/index.m3u8
+#EXTINF:-1 group-title="Lime (VPN 🇷🇺)" tvg-logo="https://mbmh5s36ok.a.trbcdn.net/572aecd6-static/channel/10241/logo_256_1668760587.png", ОТВ (Екатеринбург)
+https://mhd116.iptv2022.com/x/BgujZREjYom0s9twE4vn5Q,1768204372/streaming/otvekb/324/1/index.m3u8
+#EXTINF:-1 group-title="Российские",ТРК 555 (Алушта)
+http://trk555.tv:8888/live
+#EXTINF:-1 group-title="С сайтов (VPN)",ТРК 555 HD
+http://trk555.tv:8888/live
+#EXTINF:-1 tvg-id="HopeChannelInterAmericaEnglish.us@SD" group-title="США",Hope Channel Inter-America English (1080p)
+https://jstre.am/live/jsl:UP9KAdlVrm8.m3u8
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="Hope Channel Inter-America English (1080p)" tvg-logo="https://i.imgur.com/wzvgAch.png" group-title="Religious" stream-rank="1" backup-count="0",Hope Channel Inter-America English (1080p)
+https://jstre.am/live/jsl:UP9KAdlVrm8.m3u8
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="like Gecko) Chrome/149.0.0.0 Safari/537.3' group-title='News',Bulgaria On Air" tvg-logo="https://i.imgur.com/mvShl7F.png" group-title="News" stream-rank="1" backup-count="0",like Gecko) Chrome/149.0.0.0 Safari/537.3' group-title='News',Bulgaria On Air
+http://213.91.179.28:8000/play/a05x
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="The pet collective – Pluto TV" tvg-logo="https://i.imgur.com/034PrSz.png" group-title="VOD Italy" stream-rank="1" backup-count="0",The pet collective – Pluto TV
+https://service-stitcher.clusters.pluto.tv/v1/stitch/embed/hls/channel/60801317a0ccef00072aaf75/master.m3u8?deviceId=channel&deviceModel=web&deviceVersion=1.0&appVersion=1.0&deviceType=rokuChannel&deviceMake=rokuChannel&deviceDNT=1&advertisingId=channel&embedPartner=rokuChannel&appName=rokuchannel&is_lat=1&bmodel=bm1&content=channel&platform=web&tags=ROKU_CONTENT_TAGS&coppa=false&content_type=livefeed&rdid=channel&genre=ROKU_ADS_CONTENT_GENRE&content_rating=ROKU_ADS_CONTENT_RATING&studio_id=viacom&channel_id=channel
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="Unbeaten Sports – Pluto TV" tvg-logo="https://i.imgur.com/UAiv612.png" group-title="VOD Italy" stream-rank="1" backup-count="0",Unbeaten Sports – Pluto TV
+https://service-stitcher.clusters.pluto.tv/v1/stitch/embed/hls/channel/64c3b106dac71b00080a26d2/master.m3u8?deviceId=channel&deviceModel=web&deviceVersion=1.0&appVersion=1.0&deviceType=rokuChannel&deviceMake=rokuChannel&deviceDNT=1&advertisingId=channel&embedPartner=rokuChannel&appName=rokuchannel&is_lat=1&bmodel=bm1&content=channel&platform=web&tags=ROKU_CONTENT_TAGS&coppa=false&content_type=livefeed&rdid=channel&genre=ROKU_ADS_CONTENT_GENRE&content_rating=ROKU_ADS_CONTENT_RATING&studio_id=viacom&channel_id=channel
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="Uniregion TV" tvg-logo="https://i.imgur.com/VEO6aos.png" group-title="General" stream-rank="1" backup-count="0",Uniregion TV
+https://5ff3d9babae13.streamlock.net/ubyecbxnfd/ubyecbxnfd/playlist.m3u8
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="Univers TV (720p)" tvg-logo="https://i.imgur.com/EW2bfix.png" group-title="Entertainment" stream-rank="1" backup-count="0",Univers TV (720p)
+https://cloud2.streaminglivehd.com:1936/universfaller/universfaller/playlist.m3u8
+#EXTINF:-1 tvg-id="ATN.Times.Now.ca" tvg-name="NOW (720p)" tvg-logo="https://i.imgur.com/5EYjWK7.png" group-title="Entertainment" stream-rank="1" backup-count="0",NOW (720p)
+https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8
+#EXTINF:-1 tvg-logo="http://rafail1982.uz/logo/Карусель.png" group-title="35.ДЕТСКИЕ 👶",Карусель
+http://5.188.221.43:8080/play/karusel
