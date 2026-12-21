@@ -1,42 +1,42 @@
 {
   "version": "3.2-diagnostic",
-  "started_at": "2026-12-20T17:04:59.918805+00:00",
-  "updated_at": "2026-12-20T17:10:32.392796+00:00",
+  "started_at": "2026-12-21T04:56:10.953497+00:00",
+  "updated_at": "2026-12-21T05:01:45.481160+00:00",
   "database_size": 718,
   "wildcard_rules": 79,
   "domains_processed": 718,
-  "candidate_streams_found": 112,
-  "vod_candidates_found": 120,
+  "candidate_streams_found": 166,
+  "vod_candidates_found": 151,
   "vod_candidates_by_type": {
-    "VOD_OR_FILE": 120
+    "VOD_OR_FILE": 151
   },
-  "playlist_diagnostics_count": 112,
-  "live_candidates": 62,
+  "playlist_diagnostics_count": 166,
+  "live_candidates": 110,
   "vod_or_file_count": 0,
-  "nested_references_count": 1390,
-  "skipped_domains_count": 79,
+  "nested_references_count": 1532,
+  "skipped_domains_count": 82,
   "dns_statistics": {
-    "PUBLIC": 639,
-    "NXDOMAIN": 64,
-    "TEMPORARY_DNS_FAILURE": 12,
-    "DNS_FAILURE": 3
+    "PUBLIC": 636,
+    "NXDOMAIN": 47,
+    "TEMPORARY_DNS_FAILURE": 33,
+    "DNS_FAILURE": 2
   },
   "protocol_statistics": {
-    "https_response": 639,
-    "http_response": 639
+    "https_response": 636,
+    "http_response": 636
   },
   "errors_count": 0,
   "extraction_errors_count": 0,
   "classification": {
-    "UNKNOWN": 50,
-    "HLS_MASTER": 61,
+    "UNKNOWN": 56,
+    "HLS_MASTER": 109,
     "HLS_MEDIA": 1
   },
   "validation": {
-    "HTTP_ERROR": 49,
-    "MASTER_TAGS_FOUND": 61,
-    "NO_EXTM3U": 1,
-    "MEDIA_TAGS_FOUND": 1
+    "HTTP_ERROR": 55,
+    "MASTER_TAGS_FOUND": 109,
+    "MEDIA_TAGS_FOUND": 1,
+    "FETCH_ERROR": 1
   },
   "domain_statistics": {
     "apptv.space": {
@@ -54,6 +54,12 @@
     "artv.watch": {
       "pages": 16,
       "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "24h.tv": {
+      "pages": 22,
+      "streams": 1,
       "errors": 0,
       "skipped": 0
     },
@@ -75,18 +81,6 @@
       "errors": 2,
       "skipped": 0
     },
-    "24h.tv": {
-      "pages": 22,
-      "streams": 1,
-      "errors": 0,
-      "skipped": 0
-    },
-    "6.troya.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "5.troya.tv": {
       "pages": 0,
       "streams": 0,
@@ -99,10 +93,22 @@
       "errors": 2,
       "skipped": 0
     },
+    "6.troya.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "8.troya.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "antifriz.tv": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "alltv.su": {
@@ -111,8 +117,14 @@
       "errors": 2,
       "skipped": 0
     },
-    "antifriz.tv": {
-      "pages": 21,
+    "1tvrus.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "arm-tv.com": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -129,37 +141,25 @@
       "errors": 0,
       "skipped": 0
     },
-    "allmake.net": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "1tvrus.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "am01.spr24.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "2tv.one": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "bcumedia.pro": {
-      "pages": 22,
+    "azrotv.com": {
+      "pages": 12,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "anekdottv.tv": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "bcumedia.pro": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -177,10 +177,22 @@
       "errors": 1,
       "skipped": 1
     },
-    "1tv.ru": {
-      "pages": 22,
+    "actualidad-rt.com": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "2tv.one": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "akado.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
       "skipped": 0
     },
     "203040.ru": {
@@ -189,10 +201,22 @@
       "errors": 1,
       "skipped": 1
     },
-    "arm-tv.com": {
-      "pages": 22,
+    "78.ru": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
+      "skipped": 0
+    },
+    "alaniatv.ru": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "baltnews.com": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "1tv.com": {
@@ -201,34 +225,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "1prime.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "actualidad-rt.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "akado.ru": {
+    "1tv.live": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
     "1rus.ru": {
-      "pages": 21,
+      "pages": 22,
       "streams": 0,
       "errors": 0,
-      "skipped": 0
-    },
-    "alaniatv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "anodialog.ru": {
@@ -237,7 +243,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "baltnews.com": {
+    "1tv.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "1prime.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -249,50 +261,8 @@
       "errors": 0,
       "skipped": 0
     },
-    "1tv.live": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "bobor.pm": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "arena.gipnomag.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
     "armeniasputnik.am": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "ani.tlum.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "78.ru": {
       "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "armystandard.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "cbilling.eu": {
-      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -303,14 +273,38 @@
       "errors": 2,
       "skipped": 0
     },
-    "bestalfa-iptv.com": {
+    "arena.gipnomag.ru": {
       "pages": 0,
       "streams": 0,
-      "errors": 2,
+      "errors": 1,
+      "skipped": 1
+    },
+    "ani.tlum.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "b2c.passport.rt.ru": {
       "pages": 16,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "bobor.pm": {
+      "pages": 19,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "cbilling.eu": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "bestalfa-iptv.com": {
+      "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
@@ -327,14 +321,26 @@
       "errors": 4,
       "skipped": 0
     },
-    "5-tv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "belgorodtv.ru": {
       "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "biratv.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "bgtrk.ru": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cardshara.me": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -345,20 +351,38 @@
       "errors": 1,
       "skipped": 1
     },
-    "biratv.ru": {
-      "pages": 22,
+    "armystandard.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "bg.rbth.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "boxfon.ru": {
+      "pages": 1,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "beeline.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "allmake.net": {
+      "pages": 2,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "bgtrk.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "cardshara.me": {
-      "pages": 22,
+    "cdn.ch01.spr24.net": {
+      "pages": 2,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -369,13 +393,49 @@
       "errors": 0,
       "skipped": 0
     },
-    "beeline.tv": {
+    "br.rbth.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "cdn.ch01.spr24.net": {
+    "cdn.nl01.spr24.net": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "chas.tv": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ch01.spr24.net": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "crdtv.net": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "5-tv.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "cdn.ru01.spr24.net": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cdn.ru02.spr24.net": {
       "pages": 2,
       "streams": 0,
       "errors": 0,
@@ -387,92 +447,14 @@
       "errors": 0,
       "skipped": 0
     },
-    "cdn.nl01.spr24.net": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "chas.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "crdtv.net": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "boxfon.ru": {
-      "pages": 1,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "bg.rbth.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ch01.spr24.net": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "azrotv.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "cdn.ru02.spr24.net": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "cdn.ru01.spr24.net": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "chetv.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "br.rbth.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "chgtrk.ru": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "cinetv.ru": {
-      "pages": 18,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "cheltv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ctc.ru": {
-      "pages": 0,
+      "pages": 19,
       "streams": 0,
       "errors": 2,
       "skipped": 0
@@ -481,6 +463,24 @@
       "pages": 1,
       "streams": 0,
       "errors": 1,
+      "skipped": 0
+    },
+    "chgtrk.ru": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ctc.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "de.troya.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
       "skipped": 0
     },
     "ctckids.ru": {
@@ -495,28 +495,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "de.troya.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ctcmedia.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "debilizator.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "cultradio.ru": {
-      "pages": 22,
+    "cheltv.ru": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "de.rbth.com": {
@@ -531,19 +519,7 @@
       "errors": 2,
       "skipped": 0
     },
-    "cdn.eu01.spr24.net": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "dozatv.org": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "dert.tech": {
+    "ctcmedia.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -555,7 +531,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "cdn.pl01.spr24.net": {
+    "cultradio.ru": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "cdn.eu01.spr24.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -567,13 +549,25 @@
       "errors": 2,
       "skipped": 0
     },
-    "cdn.ottg.tv": {
+    "digitalrussia.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "dozatv.org": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "dert.tech": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "domashniy.ru": {
+    "dom.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -585,22 +579,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "digitalrussia.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "dom.ru": {
+    "cdn.pl01.spr24.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "dontr.ru": {
-      "pages": 21,
+    "cdn.ottg.tv": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "eadaily.com": {
@@ -615,19 +603,31 @@
       "errors": 0,
       "skipped": 0
     },
+    "domashniy.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "doc-tv.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "dp.ru": {
+    "dontr.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "fapnews.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "fapnews.ru": {
+    "dp.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -645,17 +645,11 @@
       "errors": 0,
       "skipped": 0
     },
-    "edemtv.my1.ru": {
-      "pages": 18,
-      "streams": 1,
-      "errors": 2,
-      "skipped": 0
-    },
-    "eu01.spr24.net": {
+    "empire-auto.ru": {
       "pages": 0,
       "streams": 0,
-      "errors": 2,
-      "skipped": 0
+      "errors": 1,
+      "skipped": 1
     },
     "en.shop-rt.com": {
       "pages": 22,
@@ -663,19 +657,13 @@
       "errors": 0,
       "skipped": 0
     },
-    "esrt.online": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
+    "edemtv.my1.ru": {
+      "pages": 19,
+      "streams": 1,
+      "errors": 1,
       "skipped": 0
     },
-    "empire-auto.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "es.rbth.com": {
+    "eu01.spr24.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -685,6 +673,12 @@
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "federal.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "elaltay.ru": {
@@ -699,22 +693,22 @@
       "errors": 1,
       "skipped": 0
     },
-    "federal.tv": {
-      "pages": 22,
+    "esrt.online": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
-    "federal-tv.online": {
-      "pages": 21,
+    "es.rbth.com": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
-    "fantv.ru": {
-      "pages": 21,
+    "fra.mobileapiru.com": {
+      "pages": 10,
       "streams": 0,
-      "errors": 1,
+      "errors": 12,
       "skipped": 0
     },
     "federalnoe.tv": {
@@ -723,10 +717,16 @@
       "errors": 1,
       "skipped": 1
     },
-    "fra.mobileapiru.com": {
-      "pages": 12,
+    "fantv.ru": {
+      "pages": 21,
       "streams": 0,
-      "errors": 9,
+      "errors": 1,
+      "skipped": 0
+    },
+    "federal-tv.online": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "ficus.tv": {
@@ -735,25 +735,7 @@
       "errors": 1,
       "skipped": 1
     },
-    "fenixplus.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "fr01.spr24.net": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "genip.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "fr.rbth.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -765,7 +747,37 @@
       "errors": 2,
       "skipped": 0
     },
+    "genip.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "freede.tech": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "fr.rbth.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "fenixplus.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "freeintertv.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "freedert.online": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -783,18 +795,6 @@
       "errors": 1,
       "skipped": 1
     },
-    "freedert.online": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "freeintertv.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "gentv.cc": {
       "pages": 0,
       "streams": 0,
@@ -802,9 +802,9 @@
       "skipped": 1
     },
     "fondsk.ru": {
-      "pages": 22,
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "gipnomag.ru": {
@@ -821,7 +821,7 @@
     },
     "glaz.tv": {
       "pages": 22,
-      "streams": 9,
+      "streams": 3,
       "errors": 0,
       "skipped": 0
     },
@@ -849,19 +849,43 @@
       "errors": 2,
       "skipped": 0
     },
+    "gtrk-kostroma.ru": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "gtrk-kaluga.ru": {
       "pages": 2,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "guljaj.com": {
-      "pages": 22,
+    "gtrf.ru": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "gtrk-volga.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "gtrkdagestan.ru": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "gtrk-saratov.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "guljaj.com": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -873,25 +897,31 @@
       "errors": 2,
       "skipped": 0
     },
+    "gtrk.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "gtrkkursk.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "gtrkchita.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "gtrk-kostroma.ru": {
+    "gtrksakha.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "gtrf.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "gtrk.ru": {
+    "gtrkoka.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -903,51 +933,9 @@
       "errors": 0,
       "skipped": 0
     },
-    "gtrkkursk.ru": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "gtrkdagestan.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "gtrkpskov.ru": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "gtrk-vyatka.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "gtrkoka.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "gtrksakha.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "gtrksmolensk.ru": {
+    "gtrktuva.ru": {
       "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "gtrkamur.ru": {
-      "pages": 21,
-      "streams": 0,
+      "streams": 6,
       "errors": 0,
       "skipped": 0
     },
@@ -958,7 +946,13 @@
       "skipped": 0
     },
     "gtrkkchr.ru": {
-      "pages": 22,
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "gtrkamur.ru": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -969,20 +963,14 @@
       "errors": 2,
       "skipped": 0
     },
-    "gtrktuva.ru": {
-      "pages": 22,
-      "streams": 6,
-      "errors": 0,
-      "skipped": 0
-    },
-    "hindi.sputniknews.in": {
-      "pages": 22,
+    "ilook.tv": {
+      "pages": 14,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "i-look.tv": {
-      "pages": 14,
+    "ilooktv.com": {
+      "pages": 6,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -999,31 +987,25 @@
       "errors": 0,
       "skipped": 0
     },
-    "ilook.tv": {
+    "home-ottv.com": {
+      "pages": 4,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "i-look.tv": {
       "pages": 14,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "ilooktv.com": {
-      "pages": 6,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "iedem.tv": {
-      "pages": 6,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "ip-tv.best": {
+    "gtrk-vyatka.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "gtrk-saratov.ru": {
+    "hindi.sputniknews.in": {
       "pages": 21,
       "streams": 0,
       "errors": 0,
@@ -1035,19 +1017,49 @@
       "errors": 2,
       "skipped": 0
     },
-    "home-ottv.com": {
-      "pages": 4,
+    "ip-tv.best": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
-    "iptv-home.net": {
-      "pages": 16,
+    "iedem.tv": {
+      "pages": 6,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "id.rbth.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ictv.cc": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "iptv-home.net": {
+      "pages": 18,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "interntv.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "inosmi.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "iptv.gb.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1060,21 +1072,9 @@
       "skipped": 0
     },
     "iptv-secured.com": {
-      "pages": 22,
+      "pages": 19,
       "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "interntv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "iptv.gb.net": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
+      "errors": 3,
       "skipped": 0
     },
     "iptv.online": {
@@ -1083,7 +1083,19 @@
       "errors": 0,
       "skipped": 0
     },
+    "ip.ontivi.net": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "ip.tivix.co": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "iptv-online.cc": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1095,28 +1107,10 @@
       "errors": 2,
       "skipped": 0
     },
-    "inosmi.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "iptv-online.cc": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "iptv-content.rv77.pw": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
-      "skipped": 0
-    },
-    "ingushetiatv.ru": {
-      "pages": 8,
-      "streams": 0,
-      "errors": 0,
       "skipped": 0
     },
     "iptv-online.me": {
@@ -1126,25 +1120,19 @@
       "skipped": 0
     },
     "iptv-revolution.com": {
-      "pages": 21,
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "ip.ontivi.net": {
-      "pages": 0,
+    "ingushetiatv.ru": {
+      "pages": 8,
       "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
-    "inner-live.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
     "iptvonline.ddns.net": {
-      "pages": 20,
+      "pages": 19,
       "streams": 0,
       "errors": 1,
       "skipped": 0
@@ -1155,17 +1143,29 @@
       "errors": 0,
       "skipped": 0
     },
+    "iptvlist.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "it.rbth.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "itv.live": {
       "pages": 8,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "iptvlist.ru": {
-      "pages": 0,
+    "jitv.ru": {
+      "pages": 22,
       "streams": 0,
-      "errors": 1,
-      "skipped": 1
+      "errors": 0,
+      "skipped": 0
     },
     "jinopro.net": {
       "pages": 14,
@@ -1173,7 +1173,7 @@
       "errors": 0,
       "skipped": 0
     },
-    "iseetv.ru": {
+    "inner-live.com": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
@@ -1185,31 +1185,13 @@
       "errors": 1,
       "skipped": 1
     },
-    "izvestia.ru": {
+    "iseetv.ru": {
       "pages": 0,
       "streams": 0,
-      "errors": 2,
-      "skipped": 0
+      "errors": 1,
+      "skipped": 1
     },
-    "jitv.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "istoriya.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "jinrieluosi.cn": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "it.rbth.com": {
+    "izvestia.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1221,14 +1203,14 @@
       "errors": 0,
       "skipped": 0
     },
-    "kamchatka.tv": {
-      "pages": 21,
+    "istoriya.tv": {
+      "pages": 18,
       "streams": 0,
-      "errors": 0,
+      "errors": 4,
       "skipped": 0
     },
-    "ivteleradio.ru": {
-      "pages": 0,
+    "kamchatka.tv": {
+      "pages": 19,
       "streams": 0,
       "errors": 2,
       "skipped": 0
@@ -1245,7 +1227,13 @@
       "errors": 1,
       "skipped": 1
     },
-    "ictv.cc": {
+    "jinrieluosi.cn": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ivteleradio.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1257,10 +1245,28 @@
       "errors": 2,
       "skipped": 0
     },
-    "kineskop.club": {
-      "pages": 22,
+    "iptv2022.com": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "gtrksmolensk.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "gtrkpskov.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "jp.rbth.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
       "skipped": 0
     },
     "kartinausa.tv": {
@@ -1269,10 +1275,10 @@
       "errors": 1,
       "skipped": 1
     },
-    "iptv2022.com": {
-      "pages": 0,
+    "kineskop.club": {
+      "pages": 21,
       "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
     "katehon.com": {
@@ -1287,22 +1293,22 @@
       "errors": 0,
       "skipped": 0
     },
-    "jp.rbth.com": {
+    "kinorai.org": {
       "pages": 0,
       "streams": 0,
-      "errors": 2,
-      "skipped": 0
+      "errors": 1,
+      "skipped": 1
+    },
+    "klimedia.space": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
     },
     "live-tv-channels.org": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
-      "skipped": 0
-    },
-    "liveonlineradio.net": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
       "skipped": 0
     },
     "kooapp.com": {
@@ -1311,11 +1317,23 @@
       "errors": 2,
       "skipped": 0
     },
-    "kinorai.org": {
+    "kino.tricolor.tv": {
       "pages": 0,
       "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "kion.ru": {
+      "pages": 20,
+      "streams": 34,
       "errors": 1,
-      "skipped": 1
+      "skipped": 0
+    },
+    "liveonlineradio.net": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
     },
     "loobloo.tv": {
       "pages": 22,
@@ -1329,38 +1347,8 @@
       "errors": 2,
       "skipped": 0
     },
-    "klimedia.space": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "kino.tricolor.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "komedia-tv.ru": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "komanda2.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "kion.ru": {
       "pages": 18,
-      "streams": 35,
-      "errors": 4,
-      "skipped": 0
-    },
-    "kubantv.ru": {
-      "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
@@ -1371,52 +1359,10 @@
       "errors": 0,
       "skipped": 0
     },
-    "live.domatv.net": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "litehd.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "lenta.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "livetvcentral.com": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "melord.net": {
-      "pages": 14,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "limehed.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
     "lime-tv.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
-      "skipped": 0
-    },
-    "ldpr.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
       "skipped": 0
     },
     "kprf.ru": {
@@ -1425,10 +1371,58 @@
       "errors": 0,
       "skipped": 0
     },
-    "megatv.online": {
-      "pages": 20,
+    "kubantv.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "lenta.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "litehd.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ldpr.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "live.domatv.net": {
+      "pages": 21,
       "streams": 0,
       "errors": 1,
+      "skipped": 0
+    },
+    "limehed.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "livetvcentral.com": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "komanda2.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "m.5-tv.ru": {
+      "pages": 18,
+      "streams": 0,
+      "errors": 4,
       "skipped": 0
     },
     "magtv.top": {
@@ -1443,22 +1437,28 @@
       "errors": 1,
       "skipped": 1
     },
+    "megatv.online": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "melord.net": {
+      "pages": 14,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "m.tvzezda.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
-    "m.5-tv.ru": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "lotosgtrk.ru": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
-      "errors": 0,
+      "errors": 1,
       "skipped": 0
     },
     "mama-tv.ru": {
@@ -1467,10 +1467,10 @@
       "errors": 1,
       "skipped": 0
     },
-    "maximustv.de": {
-      "pages": 22,
+    "m.sport-express.ru": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "media.a-russia.ru": {
@@ -1479,16 +1479,16 @@
       "errors": 1,
       "skipped": 1
     },
-    "m.sport-express.ru": {
-      "pages": 0,
+    "mama.tlum.ru": {
+      "pages": 22,
       "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
-    "mir-tv.de": {
-      "pages": 0,
+    "maximustv.de": {
+      "pages": 21,
       "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
     "mediapatriot.ru": {
@@ -1503,26 +1503,32 @@
       "errors": 1,
       "skipped": 1
     },
-    "mojapp.in": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "mama.tlum.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "mirtesen.tsargdrad.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
+    "mk.rbth.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "mir-tv.de": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "mir-tv.club": {
       "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "mojapp.in": {
+      "pages": 20,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -1533,25 +1539,13 @@
       "errors": 1,
       "skipped": 1
     },
-    "mediabay.tv": {
+    "mosfilmgold.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
-      "skipped": 0
-    },
-    "mk.rbth.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "mordoviatv.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "mosfilmgold.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -1563,22 +1557,22 @@
       "errors": 2,
       "skipped": 0
     },
-    "myru.top": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "nasharu.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "moya-planeta.ru": {
       "pages": 20,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "mt.media": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "myru.top": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "myantifriz.com": {
@@ -1587,25 +1581,19 @@
       "errors": 1,
       "skipped": 1
     },
-    "mt.media": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "mtsru.ru": {
+    "mediabay.tv": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "murman.tv": {
-      "pages": 13,
+    "nasharu.tv": {
+      "pages": 22,
       "streams": 0,
-      "errors": 1,
+      "errors": 0,
       "skipped": 0
     },
-    "new-rus.tv": {
+    "mult.tlum.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -1617,34 +1605,22 @@
       "errors": 2,
       "skipped": 0
     },
-    "network.1tv.com": {
-      "pages": 21,
+    "mtsru.ru": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "naoblake.com": {
-      "pages": 17,
+      "pages": 16,
       "streams": 0,
-      "errors": 4,
+      "errors": 5,
       "skipped": 0
     },
-    "mult.tlum.ru": {
-      "pages": 21,
+    "murman.tv": {
+      "pages": 13,
       "streams": 0,
       "errors": 1,
-      "skipped": 0
-    },
-    "newru.tv": {
-      "pages": 14,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "naukatv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "nl.troya.tv": {
@@ -1653,13 +1629,31 @@
       "errors": 2,
       "skipped": 0
     },
-    "news-front.info": {
-      "pages": 0,
+    "network.1tv.com": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "newru.tv": {
+      "pages": 14,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "new-rus.tv": {
+      "pages": 21,
       "streams": 0,
       "errors": 1,
-      "skipped": 1
+      "skipped": 0
     },
-    "news.front.su": {
+    "mgts.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "naukatv.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1671,28 +1665,34 @@
       "errors": 2,
       "skipped": 0
     },
+    "news-front.info": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
     "newpeople.ru": {
       "pages": 8,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "mgts.ru": {
+    "news.front.su": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "news-front.su": {
-      "pages": 5,
-      "streams": 0,
-      "errors": 16,
-      "skipped": 0
-    },
-    "noticiaslatam.lat": {
-      "pages": 22,
+    "nsk-tv.narod.ru": {
+      "pages": 7,
       "streams": 0,
       "errors": 0,
+      "skipped": 0
+    },
+    "news-front.su": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "noticiabrasil.net.br": {
@@ -1701,8 +1701,14 @@
       "errors": 0,
       "skipped": 0
     },
-    "nsk-tv.narod.ru": {
-      "pages": 7,
+    "noticiaslatam.lat": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "nsktv.ru": {
+      "pages": 2,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -1719,7 +1725,13 @@
       "errors": 0,
       "skipped": 0
     },
-    "nsktv.ru": {
+    "on24tv.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "okko.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1731,19 +1743,25 @@
       "errors": 1,
       "skipped": 0
     },
-    "on24tv.ru": {
+    "ntv.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ntvplus.tv": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "ok.ru": {
-      "pages": 20,
+      "pages": 21,
       "streams": 0,
-      "errors": 1,
+      "errors": 0,
       "skipped": 0
     },
-    "okko.tv": {
+    "online-red.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1755,31 +1773,13 @@
       "errors": 0,
       "skipped": 0
     },
-    "online-red.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ntvplus.tv": {
+    "online-red.me": {
       "pages": 21,
       "streams": 0,
       "errors": 1,
       "skipped": 0
     },
-    "new.limehd.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "online-red.me": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "online-red.com": {
+    "online-red.online": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -1791,20 +1791,20 @@
       "errors": 1,
       "skipped": 0
     },
-    "online.glaz.tv": {
-      "pages": 22,
-      "streams": 3,
-      "errors": 0,
-      "skipped": 0
-    },
-    "online-red.online": {
-      "pages": 22,
+    "online-red.pro": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "online-red.pro": {
-      "pages": 21,
+    "new.limehd.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "online-red.com": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -1816,21 +1816,15 @@
       "skipped": 0
     },
     "online-television.net": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "online-tv.live": {
-      "pages": 1,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "onlinetv.one": {
-      "pages": 1,
-      "streams": 0,
-      "errors": 2,
+    "online.glaz.tv": {
+      "pages": 22,
+      "streams": 15,
+      "errors": 0,
       "skipped": 0
     },
     "ott-antifriz.com": {
@@ -1839,7 +1833,19 @@
       "errors": 0,
       "skipped": 0
     },
-    "ottplayer.tv": {
+    "onlinetv.one": {
+      "pages": 1,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "online-tv.live": {
+      "pages": 1,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ntvplus.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -1852,18 +1858,30 @@
       "skipped": 0
     },
     "ontvtime.online": {
-      "pages": 21,
+      "pages": 19,
       "streams": 0,
       "errors": 1,
       "skipped": 0
     },
-    "ntvplus.ru": {
+    "orientalreview.org": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "ontvtime.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ottplayer.tv": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "ontvtime.ru": {
+    "onlinetv.su": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1873,30 +1891,6 @@
       "pages": 22,
       "streams": 0,
       "errors": 0,
-      "skipped": 0
-    },
-    "orientalreview.org": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "oruzhie.tv": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "onlinetv.su": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ottv.xyz": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "ott.domatv.net": {
@@ -1911,19 +1905,43 @@
       "errors": 1,
       "skipped": 1
     },
-    "ottclub.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "ottbill.cc": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
+    "ottv.xyz": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "playtv.fr": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ottclub.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "pockettvplus.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ovego.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "peontv.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1936,24 +1954,12 @@
       "skipped": 1
     },
     "pc.limehd.tv": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
-      "errors": 0,
+      "errors": 1,
       "skipped": 0
     },
-    "ovego.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "pockettvplus.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "peontv.com": {
+    "portal.ott.pink": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1965,7 +1971,7 @@
       "errors": 2,
       "skipped": 0
     },
-    "portal.ott.pink": {
+    "pl01.spr24.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -1977,26 +1983,8 @@
       "errors": 2,
       "skipped": 0
     },
-    "ntv.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "pl01.spr24.net": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "player.smotrim.ru": {
       "pages": 12,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "pokaz.me": {
-      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -2013,7 +2001,19 @@
       "errors": 2,
       "skipped": 0
     },
-    "pro-tv.net": {
+    "ontvtime.me": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "pokaz.me": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ontvtime.pro": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2025,38 +2025,14 @@
       "errors": 2,
       "skipped": 0
     },
+    "pro-tv.net": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "prosto-tv.net": {
       "pages": 5,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "ontvtime.pro": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ontvtime.me": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "rbth.asia": {
-      "pages": 14,
-      "streams": 0,
-      "errors": 7,
-      "skipped": 0
-    },
-    "pressria.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "premier.one": {
-      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -2067,19 +2043,49 @@
       "errors": 0,
       "skipped": 0
     },
-    "radiounost.ru": {
-      "pages": 21,
+    "pressria.ru": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "radiorus.ru": {
+    "privet-tv.com": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "oruzhie.tv": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "rbth.asia": {
+      "pages": 14,
+      "streams": 0,
+      "errors": 7,
+      "skipped": 0
+    },
+    "premier.one": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "radiomayak.ru": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "radiorus.ru": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "radiounost.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -2092,21 +2098,21 @@
       "skipped": 0
     },
     "radiozvezda.ru": {
-      "pages": 21,
+      "pages": 20,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
-    "privet-tv.com": {
+    "readovka.news": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "readovka.news": {
-      "pages": 21,
+    "rbth.ru": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "rbth.com": {
@@ -2121,34 +2127,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "ren.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "rian.com.ua": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rbth.ru": {
+    "ren.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
-      "skipped": 0
-    },
-    "redstar.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "region-tyumen.ru": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 1,
       "skipped": 0
     },
     "nation-news.ru": {
@@ -2157,13 +2145,13 @@
       "errors": 1,
       "skipped": 1
     },
-    "rg.ru": {
-      "pages": 22,
+    "region-tyumen.ru": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "ria.ru": {
+    "redstar.ru": {
       "pages": 21,
       "streams": 0,
       "errors": 1,
@@ -2175,10 +2163,22 @@
       "errors": 1,
       "skipped": 0
     },
-    "rian.ru": {
-      "pages": 19,
+    "rg.ru": {
+      "pages": 22,
       "streams": 0,
-      "errors": 3,
+      "errors": 0,
+      "skipped": 0
+    },
+    "rian.ru": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ria.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "rossiyasegodnya.com": {
@@ -2187,16 +2187,34 @@
       "errors": 0,
       "skipped": 0
     },
+    "royale-iptv.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "riarealty.ru": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "rossiya1.com": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
-    "royale-iptv.com": {
+    "rossia1.online": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "rrn.world": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "rostishkatv.one": {
@@ -2205,34 +2223,16 @@
       "errors": 1,
       "skipped": 1
     },
-    "rrn.world": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "rossia1.online": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "riarealty.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "ritsatv.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
     "rs.rbth.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "ritsatv.ru": {
+      "pages": 19,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "rt.com": {
@@ -2247,25 +2247,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "rt.programmier-opa.de": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "rtarabic.com": {
-      "pages": 0,
+    "rsport.ru": {
+      "pages": 20,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtde.domains": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "rtde.info": {
+    "rtde.agency": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2277,19 +2265,25 @@
       "errors": 2,
       "skipped": 0
     },
-    "rsport.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "rtde.expert": {
+    "rtarabic.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtde.agency": {
+    "rt.programmier-opa.de": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "rtde.domains": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "rtde.expert": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2301,19 +2295,25 @@
       "errors": 2,
       "skipped": 0
     },
+    "rtde.info": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "rtde.live": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtde.media": {
+    "rtde.me": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtde.me": {
+    "rtde.media": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2343,23 +2343,11 @@
       "errors": 2,
       "skipped": 0
     },
-    "rtde.tech": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "rtde.team": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
-    },
-    "rtde.top": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
     },
     "rtde.website": {
       "pages": 0,
@@ -2367,7 +2355,7 @@
       "errors": 2,
       "skipped": 0
     },
-    "rtde.ru": {
+    "rtde.tech": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2379,19 +2367,19 @@
       "errors": 2,
       "skipped": 0
     },
-    "rtde.xyz": {
+    "rtde.top": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "rtde.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtenfrance.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "rtdefree.info": {
+    "rtde.xyz": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2403,13 +2391,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "rtdefree.tech": {
+    "rtrplanetausa.bubbleapps.io": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtrplanetausa.bubbleapps.io": {
+    "rtdefree.tech": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2421,13 +2409,25 @@
       "errors": 2,
       "skipped": 0
     },
+    "rtdefree.info": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "rtenfrance.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "rtnewsde.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtnewsde.pro": {
+    "rtnewsde.online": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2439,16 +2439,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "rtnewsde.tech": {
+    "rtnewsde.pro": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rtr-planeta.com": {
-      "pages": 21,
+    "rtnewsde.tech": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "ru-tv.click": {
@@ -2457,19 +2457,43 @@
       "errors": 1,
       "skipped": 0
     },
+    "rtr-planeta.com": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "rtr-planeta.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "ru-iptv.net": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
-    "rtnewsde.online": {
+    "ru.troya.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "ru.troya.tv": {
+    "ru.arctic.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "riafan.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "ru01.spr24.net": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2481,7 +2505,7 @@
       "errors": 1,
       "skipped": 1
     },
-    "ru01.spr24.net": {
+    "rtr.spb.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2499,28 +2523,10 @@
       "errors": 2,
       "skipped": 0
     },
-    "ru.arctic.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "rulook.tv": {
       "pages": 14,
       "streams": 0,
       "errors": 0,
-      "skipped": 0
-    },
-    "rtr.spb.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ru.spbtv.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "rudetective.tv": {
@@ -2535,16 +2541,16 @@
       "errors": 0,
       "skipped": 0
     },
-    "rubaltic.ru": {
+    "rus-tv.eu": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "rus-tv.eu": {
-      "pages": 22,
+    "ru.spbtv.com": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
       "skipped": 0
     },
     "rus24tv.net": {
@@ -2553,23 +2559,23 @@
       "errors": 0,
       "skipped": 0
     },
-    "russkoe-tv.com": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "rus24.online": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "ru1.su": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
+    },
+    "rubaltic.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ruptly.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
     },
     "russia-tv.online": {
       "pages": 4,
@@ -2583,13 +2589,13 @@
       "errors": 1,
       "skipped": 0
     },
-    "ruptly.tv": {
-      "pages": 0,
+    "rusroman.ru": {
+      "pages": 19,
       "streams": 0,
-      "errors": 1,
-      "skipped": 1
+      "errors": 2,
+      "skipped": 0
     },
-    "russisches-tv-fernsehen.de": {
+    "rus24.online": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2601,22 +2607,22 @@
       "errors": 1,
       "skipped": 1
     },
-    "rtr-planeta.ru": {
+    "russiatoday.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "rusroman.ru": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "ru-tv.net": {
-      "pages": 2,
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "russkoetv.top": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "russkoetv.shop": {
@@ -2625,29 +2631,23 @@
       "errors": 0,
       "skipped": 0
     },
-    "russiatoday.ru": {
-      "pages": 0,
+    "russkoe-tv.com": {
+      "pages": 19,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "russia58.tv": {
+    "rueconomics.ru": {
       "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "russkoetv.top": {
-      "pages": 21,
       "streams": 0,
       "errors": 1,
-      "skipped": 0
+      "skipped": 1
     },
-    "russkie.org": {
-      "pages": 22,
+    "rus-iptv.online": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
-      "skipped": 0
+      "errors": 1,
+      "skipped": 1
     },
     "russiractuelle.fr": {
       "pages": 0,
@@ -2655,58 +2655,22 @@
       "errors": 1,
       "skipped": 1
     },
-    "rustore.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "samorodok.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "rustv.xyz": {
-      "pages": 1,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "rutv.work": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "rutubeinfo.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "riafan.ru": {
+    "russkie.org": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
-    "rutv.pw": {
-      "pages": 21,
+    "russia58.tv": {
+      "pages": 0,
       "streams": 0,
-      "errors": 1,
+      "errors": 2,
       "skipped": 0
     },
-    "rutube.ru": {
-      "pages": 19,
+    "rustore.ru": {
+      "pages": 0,
       "streams": 0,
-      "errors": 3,
-      "skipped": 0
-    },
-    "sh365.org": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 3,
+      "errors": 2,
       "skipped": 0
     },
     "rutuner.ru": {
@@ -2715,46 +2679,64 @@
       "errors": 0,
       "skipped": 0
     },
+    "russisches-tv-fernsehen.de": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "rustv.life": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "rustv.xyz": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
     "ruxet.com": {
       "pages": 1,
       "streams": 0,
       "errors": 1,
       "skipped": 0
     },
-    "see-me.ru": {
+    "rutubeinfo.ru": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "samorodok.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "sharavoz.tv": {
-      "pages": 17,
-      "streams": 0,
-      "errors": 4,
-      "skipped": 0
-    },
-    "seelisten.eu": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "sarafan-tv.ru": {
+    "rutube.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "shara-tv.org": {
-      "pages": 0,
+    "rutube.news": {
+      "pages": 22,
       "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
-    "shara.tv": {
-      "pages": 0,
+    "rutv.pw": {
+      "pages": 21,
       "streams": 0,
-      "errors": 2,
+      "errors": 1,
+      "skipped": 0
+    },
+    "rutv.work": {
+      "pages": 1,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "rutv.monster": {
@@ -2763,7 +2745,37 @@
       "errors": 1,
       "skipped": 1
     },
-    "rutube.news": {
+    "sarafan-tv.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sectsco.org": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "shara.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "seelisten.eu": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sh365.org": {
+      "pages": 14,
+      "streams": 0,
+      "errors": 7,
+      "skipped": 0
+    },
+    "smotret.tv": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -2782,9 +2794,33 @@
       "skipped": 1
     },
     "serialrus.tv": {
-      "pages": 20,
+      "pages": 21,
       "streams": 0,
       "errors": 1,
+      "skipped": 0
+    },
+    "sharavoz.tv": {
+      "pages": 17,
+      "streams": 0,
+      "errors": 5,
+      "skipped": 0
+    },
+    "see-me.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "smotrite.only-tv.org": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "shara-tv.org": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
       "skipped": 0
     },
     "seelisten.ru": {
@@ -2793,41 +2829,11 @@
       "errors": 1,
       "skipped": 1
     },
-    "sectsco.org": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "smotret.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "sezon.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
-    },
-    "smotrite.only-tv.org": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "sharechat.com": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "shop-rt.com": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
     },
     "shara.online": {
       "pages": 0,
@@ -2847,6 +2853,12 @@
       "errors": 1,
       "skipped": 1
     },
+    "sharechat.com": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
     "smotrim.ru": {
       "pages": 22,
       "streams": 0,
@@ -2859,10 +2871,16 @@
       "errors": 0,
       "skipped": 0
     },
-    "sharavoz.tk": {
+    "showmustpodcast.life": {
       "pages": 0,
       "streams": 0,
-      "errors": 2,
+      "errors": 1,
+      "skipped": 1
+    },
+    "shop-rt.com": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "serial2go.com": {
@@ -2871,22 +2889,10 @@
       "errors": 2,
       "skipped": 0
     },
-    "showmustpodcast.life": {
-      "pages": 0,
+    "smotriti.ru": {
+      "pages": 2,
       "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "sharavoz.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "sharavoz.xyz": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
     "smotri-vip.net": {
@@ -2895,7 +2901,7 @@
       "errors": 1,
       "skipped": 1
     },
-    "smotret-tv.live": {
+    "sharavoz.tk": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -2907,12 +2913,6 @@
       "errors": 0,
       "skipped": 0
     },
-    "smotriti.ru": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "spb.ru": {
       "pages": 1,
       "streams": 0,
@@ -2920,9 +2920,9 @@
       "skipped": 0
     },
     "southfront.press": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
-      "errors": 0,
+      "errors": 1,
       "skipped": 0
     },
     "spbtv.online": {
@@ -2931,64 +2931,28 @@
       "errors": 0,
       "skipped": 0
     },
-    "spastv.ru": {
-      "pages": 22,
+    "sputnik-abkhazia.info": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "rueconomics.ru": {
-      "pages": 0,
+    "spastv.ru": {
+      "pages": 21,
       "streams": 0,
       "errors": 1,
-      "skipped": 1
-    },
-    "social.5-tv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
-    },
-    "rus-iptv.online": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
     },
     "spnfa.ir": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
       "errors": 0,
-      "skipped": 0
-    },
-    "sport-express.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "spravedlivo.ru": {
       "pages": 21,
       "streams": 0,
       "errors": 1,
-      "skipped": 0
-    },
-    "sputnik-abkhazia.info": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "snanews.de": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "spbtvonline.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "sputnik-georgia.com": {
@@ -3003,8 +2967,14 @@
       "errors": 0,
       "skipped": 0
     },
+    "sport-express.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "sputnik-georgia.ru": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -3015,14 +2985,26 @@
       "errors": 0,
       "skipped": 0
     },
-    "sputnik.kg": {
-      "pages": 22,
+    "sharavoz.com": {
+      "pages": 0,
       "streams": 0,
-      "errors": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "smotret-tv.live": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "spbtvonline.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
       "skipped": 0
     },
     "sputnik.tj": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -3033,7 +3015,31 @@
       "errors": 0,
       "skipped": 0
     },
-    "rustv.life": {
+    "sharavoz.xyz": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "social.5-tv.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "sputnik.kg": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sputnikglobe.com": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "snanews.de": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
@@ -3045,32 +3051,14 @@
       "errors": 0,
       "skipped": 0
     },
+    "sputnikmediabank.com": {
+      "pages": 19,
+      "streams": 0,
+      "errors": 3,
+      "skipped": 0
+    },
     "sputnik.kz": {
       "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "sputnikmediabank.com": {
-      "pages": 16,
-      "streams": 0,
-      "errors": 5,
-      "skipped": 0
-    },
-    "sputnikglobe.com": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "sputnik.az": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "sputniknews.com": {
-      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -3081,7 +3069,7 @@
       "errors": 2,
       "skipped": 0
     },
-    "sputniknews.in": {
+    "sputniknews.com": {
       "pages": 21,
       "streams": 0,
       "errors": 0,
@@ -3093,16 +3081,34 @@
       "errors": 2,
       "skipped": 0
     },
+    "sputniknews.africa": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sputnik.az": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
     "sputniknews.gr": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
-    "sputniknews.africa": {
-      "pages": 21,
+    "sputniknews.in": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
+      "skipped": 0
+    },
+    "sputniknews.cn": {
+      "pages": 18,
+      "streams": 0,
+      "errors": 3,
       "skipped": 0
     },
     "sputniknews.jp": {
@@ -3111,25 +3117,7 @@
       "errors": 0,
       "skipped": 0
     },
-    "storage.ruptly.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "sputniknews.ru": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "sputniknews.kz": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "sputniknewslv.com": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -3141,14 +3129,26 @@
       "errors": 0,
       "skipped": 0
     },
-    "sputniknews.cn": {
+    "sputniknews.ru": {
       "pages": 19,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
+    "sputniknewslv.com": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "sputniknews.vn": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "sputniknewsbr.com.br": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -3159,7 +3159,13 @@
       "errors": 0,
       "skipped": 0
     },
-    "sputniknews.vn": {
+    "storage.ruptly.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "stavropolye.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3177,12 +3183,6 @@
       "errors": 2,
       "skipped": 0
     },
-    "stavropolye.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "str06.ottg.tv": {
       "pages": 0,
       "streams": 0,
@@ -3195,43 +3195,7 @@
       "errors": 1,
       "skipped": 1
     },
-    "str01.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "str11.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str04.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str05.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str09.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str08.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str07.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3243,6 +3207,42 @@
       "errors": 1,
       "skipped": 1
     },
+    "str01.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "str05.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "str04.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "str07.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "str08.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "str09.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "str10.ottg.tv": {
       "pages": 0,
       "streams": 0,
@@ -3250,12 +3250,6 @@
       "skipped": 0
     },
     "str17.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str12.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3273,19 +3267,13 @@
       "errors": 2,
       "skipped": 0
     },
+    "str12.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "str15.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str18.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str99.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3296,6 +3284,12 @@
       "streams": 0,
       "errors": 1,
       "skipped": 1
+    },
+    "str16.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
     },
     "str19.ottg.tv": {
       "pages": 0,
@@ -3309,19 +3303,7 @@
       "errors": 2,
       "skipped": 0
     },
-    "str16.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str22.ottg.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str21.ottg.tv": {
+    "str18.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3333,28 +3315,16 @@
       "errors": 1,
       "skipped": 1
     },
-    "strashnoe.tv": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "str23.ottg.tv": {
+    "str21.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "streema.com": {
+    "str22.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
-      "skipped": 0
-    },
-    "streaming-elbrus.su": {
-      "pages": 5,
-      "streams": 0,
-      "errors": 0,
       "skipped": 0
     },
     "str24.ottg.tv": {
@@ -3363,31 +3333,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "telecola.tv": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "strategic-culture.su": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "sunduk.tv": {
+    "str23.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "telecolatv.net": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "str26.ottg.tv": {
+    "str99.ottg.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3399,22 +3351,76 @@
       "errors": 2,
       "skipped": 0
     },
-    "tas-ix.tv": {
-      "pages": 21,
+    "str26.ottg.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "sunduk.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "strashnoe.tv": {
+      "pages": 20,
       "streams": 0,
       "errors": 1,
       "skipped": 0
     },
-    "sweet-tv.net": {
-      "pages": 21,
+    "streaming-elbrus.su": {
+      "pages": 3,
       "streams": 0,
       "errors": 1,
+      "skipped": 0
+    },
+    "streema.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "strategic-culture.su": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "sweet-tv.net": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "tas-ix.tv": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "teleon.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "televizorus.online": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "techno24.tv": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "telecola.tv": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "swentr.site": {
@@ -3429,29 +3435,47 @@
       "errors": 1,
       "skipped": 1
     },
+    "tv-100.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "telecolatv.net": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "topiptv.in": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "topiptv.info": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "topiptv.link": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "tele-planeta.com": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
     },
-    "techno24.tv": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "telegoo.cc": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
       "skipped": 1
-    },
-    "teleguide.info": {
-      "pages": 8,
-      "streams": 0,
-      "errors": 14,
-      "skipped": 0
     },
     "telek.one": {
       "pages": 0,
@@ -3465,7 +3489,31 @@
       "errors": 1,
       "skipped": 1
     },
-    "televizorus.online": {
+    "teleguide.info": {
+      "pages": 14,
+      "streams": 0,
+      "errors": 8,
+      "skipped": 0
+    },
+    "telik.live": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "televizorus.com": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "televizor24tochka.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "telekarta-tv.online": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3477,55 +3525,55 @@
       "errors": 0,
       "skipped": 0
     },
-    "telekarta-tv.online": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "topiptv.info": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tv-100.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "televizor24tochka.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "topiptv.link": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "topiptv.in": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "telik.live": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "televizorus.com": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "telik.top": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tok.media": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "toptelebox.de": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "tv.team": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "televizormedia.online": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "tv-pult.com": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tv-only.online": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "televizor.media": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "tsargrad.tv": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -3537,58 +3585,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "tok.media": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "televizormedia.online": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "televizor.media": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "tv-only.online": {
+    "tlum.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "tv.team": {
-      "pages": 22,
+    "tv54.top": {
+      "pages": 15,
       "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tsargrad.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tv-pult.com": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "toptelebox.de": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tv-russia.live": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 1,
+      "errors": 6,
       "skipped": 0
     },
     "tv-lider.net": {
@@ -3597,8 +3603,14 @@
       "errors": 0,
       "skipped": 0
     },
-    "tlum.ru": {
-      "pages": 21,
+    "trt-tv.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tv-russia.live": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -3608,54 +3620,6 @@
       "streams": 0,
       "errors": 0,
       "skipped": 0
-    },
-    "tv54.top": {
-      "pages": 14,
-      "streams": 0,
-      "errors": 8,
-      "skipped": 0
-    },
-    "trt-tv.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tvapp.fun": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tv-rf.com": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "tv96.top": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tv.online24.ru": {
-      "pages": 4,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tv.mail.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tv38.top": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
     },
     "tv124.top": {
       "pages": 0,
@@ -3669,13 +3633,55 @@
       "errors": 1,
       "skipped": 1
     },
+    "tv96.top": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "tv38.top": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "tvapp.fun": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "tv.mail.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tv.online24.ru": {
+      "pages": 4,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "tv-zvezda.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
+    "tv-karelia.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
     "tv.ru.net": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tv-rf.com": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -3699,16 +3705,34 @@
       "errors": 1,
       "skipped": 1
     },
+    "tv-portal.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "tvc.ru": {
       "pages": 4,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
+    "tvset.cc": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "tvlider.net": {
       "pages": 14,
       "streams": 0,
       "errors": 0,
+      "skipped": 0
+    },
+    "tvshara.net": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
       "skipped": 0
     },
     "tvigle.ru": {
@@ -3723,16 +3747,16 @@
       "errors": 2,
       "skipped": 0
     },
-    "tvkultura.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tv-portal.ru": {
+    "tricolor.city": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "tvin.su": {
+      "pages": 6,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "tviptv.ru": {
@@ -3741,31 +3765,43 @@
       "errors": 1,
       "skipped": 1
     },
-    "tvin.su": {
-      "pages": 6,
+    "tvkultura.ru": {
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "tvefir.online": {
-      "pages": 5,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "tvset.cc": {
+    "tvr.by": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "tricolor.city": {
+    "tvrf.city": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tvrf.online": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tvru.su": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tvapp.live": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "tvshara.net": {
+    "tvci.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3777,49 +3813,19 @@
       "errors": 2,
       "skipped": 0
     },
-    "tvr.by": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tvru.su": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tvrf.city": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tv-karelia.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "tvsvoi.online": {
       "pages": 6,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "tvrf.online": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "tvsamara.ru": {
-      "pages": 22,
+      "pages": 21,
       "streams": 0,
-      "errors": 0,
+      "errors": 1,
       "skipped": 0
     },
-    "tvapp.live": {
+    "tvonline.live": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -3832,27 +3838,9 @@
       "skipped": 0
     },
     "tvzavr.ru": {
-      "pages": 22,
-      "streams": 0,
+      "pages": 21,
+      "streams": 1,
       "errors": 0,
-      "skipped": 0
-    },
-    "tvci.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tvtvtv.ru": {
-      "pages": 1,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "uztv.top": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "u-mama.ru": {
@@ -3867,73 +3855,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "uzbektv.net": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "ukraina.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "ural.web": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 1
-    },
-    "tvonline.live": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "velestore.su": {
-      "pages": 6,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vesti53.com": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "ugoria.tv": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "vesti-lipetsk.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vesti-kalmykia.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vesti-ural.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "vesti-perm.ru": {
-      "pages": 20,
+    "tvtvtv.ru": {
+      "pages": 1,
       "streams": 0,
       "errors": 1,
       "skipped": 0
     },
-    "vesti.ru": {
+    "tvtomsk.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -3945,10 +3873,118 @@
       "errors": 2,
       "skipped": 0
     },
+    "vesti53.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "tvzvezda.ru": {
+      "pages": 20,
+      "streams": 104,
+      "errors": 2,
+      "skipped": 0
+    },
+    "ukraina.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "uzbektv.net": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "uztv.top": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "velestore.su": {
+      "pages": 6,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ugoria.tv": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "tv2free.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "ural.web": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 1
+    },
+    "vesti-omsk.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vesti-kalmykia.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "vesti-lipetsk.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vesti-ural.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "vesti-sochi.tv": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
+      "skipped": 0
+    },
+    "vesti-perm.ru": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "vesti-yamal.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vesti-kaliningrad.ru": {
+      "pages": 19,
+      "streams": 0,
+      "errors": 3,
+      "skipped": 0
+    },
+    "vesti-yaroslavl.ru": {
+      "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "tvefir.online": {
+      "pages": 5,
+      "streams": 0,
+      "errors": 1,
       "skipped": 0
     },
     "vesti-krasnoyarsk.ru": {
@@ -3957,7 +3993,7 @@
       "errors": 2,
       "skipped": 0
     },
-    "vesti-omsk.ru": {
+    "vesti.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -3969,70 +4005,40 @@
       "errors": 2,
       "skipped": 0
     },
-    "tvzvezda.ru": {
-      "pages": 21,
-      "streams": 56,
-      "errors": 1,
-      "skipped": 0
-    },
-    "vesti-kaliningrad.ru": {
-      "pages": 18,
-      "streams": 0,
-      "errors": 3,
-      "skipped": 0
-    },
-    "vesti-yamal.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vesti-yaroslavl.ru": {
-      "pages": 2,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vesti42.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vestifinance.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vestidv.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vestiirk.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "tvtomsk.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "vipdrive.net": {
       "pages": 14,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "vestinn.ru": {
-      "pages": 20,
+    "vesti42.ru": {
+      "pages": 9,
+      "streams": 0,
+      "errors": 13,
+      "skipped": 0
+    },
+    "vestidv.ru": {
+      "pages": 21,
       "streams": 0,
       "errors": 1,
+      "skipped": 0
+    },
+    "vizardtv.com": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vestinn.ru": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vestifinance.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
       "skipped": 0
     },
     "vestitambov.ru": {
@@ -4041,32 +4047,26 @@
       "errors": 2,
       "skipped": 0
     },
-    "vgtrk.com": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vestiorel.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "vgtrk.ru": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "vimax.tv": {
       "pages": 1,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "vestivrn.ru": {
+    "vestiirk.ru": {
       "pages": 21,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vgtrk.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vestiorel.ru": {
+      "pages": 20,
       "streams": 0,
       "errors": 1,
       "skipped": 0
@@ -4077,34 +4077,34 @@
       "errors": 2,
       "skipped": 0
     },
-    "viaway.com": {
-      "pages": 0,
+    "viplime.fun": {
+      "pages": 22,
       "streams": 0,
-      "errors": 2,
+      "errors": 0,
       "skipped": 0
     },
-    "vizardtv.com": {
-      "pages": 21,
+    "vestivrn.ru": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "vgtrk.com": {
+      "pages": 20,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
     "vestikbr.ru": {
-      "pages": 22,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
-    "viplime.fun": {
       "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "vestiprim.ru": {
-      "pages": 22,
+    "vip.tvua.biz": {
+      "pages": 18,
       "streams": 0,
-      "errors": 0,
+      "errors": 4,
       "skipped": 0
     },
     "vestitula.ru": {
@@ -4113,10 +4113,10 @@
       "errors": 0,
       "skipped": 0
     },
-    "vip.tvua.biz": {
-      "pages": 21,
+    "vitrina.tv": {
+      "pages": 22,
       "streams": 0,
-      "errors": 1,
+      "errors": 0,
       "skipped": 0
     },
     "vip-drive.net": {
@@ -4125,13 +4125,7 @@
       "errors": 0,
       "skipped": 0
     },
-    "visualrian.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "vitrina.tv": {
+    "vestiprim.ru": {
       "pages": 22,
       "streams": 0,
       "errors": 0,
@@ -4149,19 +4143,7 @@
       "errors": 0,
       "skipped": 0
     },
-    "vk.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "vk.cc": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "tv2free.ru": {
+    "voiceofeurope.com": {
       "pages": 0,
       "streams": 0,
       "errors": 1,
@@ -4173,19 +4155,49 @@
       "errors": 2,
       "skipped": 0
     },
-    "vkvideo.ru": {
+    "vk.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "voiceofeurope.com": {
+    "vladtv.ru": {
       "pages": 0,
       "streams": 0,
-      "errors": 1,
-      "skipped": 1
+      "errors": 2,
+      "skipped": 0
     },
-    "vladtv.ru": {
+    "vk.cc": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "viaway.com": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "volgograd-trv.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "vkvideo.ru": {
+      "pages": 6,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "vsewtv.top": {
+      "pages": 20,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
+    "visualrian.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -4197,34 +4209,10 @@
       "errors": 1,
       "skipped": 1
     },
-    "volgograd-trv.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
-    "vsewtv.top": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
     "wwitv.com": {
       "pages": 1,
       "streams": 0,
       "errors": 1,
-      "skipped": 0
-    },
-    "xittv.net": {
-      "pages": 19,
-      "streams": 0,
-      "errors": 3,
-      "skipped": 0
-    },
-    "wink.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
       "skipped": 0
     },
     "webcamonline.ru": {
@@ -4233,16 +4221,16 @@
       "errors": 2,
       "skipped": 0
     },
+    "xittv.net": {
+      "pages": 19,
+      "streams": 0,
+      "errors": 3,
+      "skipped": 0
+    },
     "weibo.com": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
-      "skipped": 0
-    },
-    "xn--90a3agdb.xn--p1ai": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 1,
       "skipped": 0
     },
     "whoiswho.dp.ru": {
@@ -4251,8 +4239,26 @@
       "errors": 0,
       "skipped": 0
     },
+    "wink.ru": {
+      "pages": 0,
+      "streams": 0,
+      "errors": 2,
+      "skipped": 0
+    },
     "xn----8sbafpsdo3dff2b1j.xn--p1ai": {
       "pages": 2,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "xn--90a3agdb.xn--p1ai": {
+      "pages": 21,
+      "streams": 0,
+      "errors": 1,
+      "skipped": 0
+    },
+    "y666.tv": {
+      "pages": 21,
       "streams": 0,
       "errors": 0,
       "skipped": 0
@@ -4263,26 +4269,14 @@
       "errors": 0,
       "skipped": 0
     },
-    "xn--c1acbl2abdlkab1og.xn--p1ai": {
-      "pages": 21,
-      "streams": 0,
-      "errors": 0,
-      "skipped": 0
-    },
     "zedom.net": {
       "pages": 14,
       "streams": 0,
       "errors": 0,
       "skipped": 0
     },
-    "y666.tv": {
-      "pages": 20,
-      "streams": 0,
-      "errors": 1,
-      "skipped": 0
-    },
-    "z-tv.top": {
-      "pages": 21,
+    "vsevtv.com": {
+      "pages": 4,
       "streams": 0,
       "errors": 1,
       "skipped": 0
@@ -4293,13 +4287,25 @@
       "errors": 2,
       "skipped": 0
     },
-    "vsevtv.com": {
-      "pages": 4,
+    "vsetv.xyz": {
+      "pages": 0,
       "streams": 0,
-      "errors": 1,
+      "errors": 2,
       "skipped": 0
     },
-    "vsetv.xyz": {
+    "z-tv.top": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "xn--c1acbl2abdlkab1og.xn--p1ai": {
+      "pages": 22,
+      "streams": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "yaom.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -4311,13 +4317,13 @@
       "errors": 2,
       "skipped": 0
     },
-    "yaom.ru": {
+    "zvezdamedia.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
       "skipped": 0
     },
-    "zvezdamedia.ru": {
+    "zvezdanews.ru": {
       "pages": 0,
       "streams": 0,
       "errors": 2,
@@ -4329,12 +4335,6 @@
       "errors": 1,
       "skipped": 0
     },
-    "zvezdanews.ru": {
-      "pages": 0,
-      "streams": 0,
-      "errors": 2,
-      "skipped": 0
-    },
     "zvezdatv.ru": {
       "pages": 0,
       "streams": 0,
@@ -4342,7 +4342,7 @@
       "skipped": 0
     },
     "zvezdaweekly.ru": {
-      "pages": 21,
+      "pages": 22,
       "streams": 0,
       "errors": 0,
       "skipped": 0
