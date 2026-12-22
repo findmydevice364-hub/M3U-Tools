@@ -1,0 +1,19 @@
+M3U VALIDATOR 4.4.2 TITAN
+=================================================================
+Sources configured: 27
+Sources parsed: 26
+Sources failed: 1
+Unique channels: 78106
+
+LIVE: 1668
+DEGRADED: 31
+UNSTABLE: 29435
+DEAD: 5472
+UNKNOWN: 41500
+
+Elapsed: 4257.47 seconds
+FFmpeg: /home/runner/.local/bin/ffmpeg
+FFprobe: /home/runner/.local/bin/ffprobe
+
+Final playlist: results/FINAL_PLAYLIST.m3u
+Titan report: results/TITAN_REPORT.txt
