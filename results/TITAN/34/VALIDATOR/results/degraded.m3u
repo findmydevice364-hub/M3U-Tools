@@ -1,0 +1,35 @@
+#EXTM3U
+#EXTINF:-1 group-title="Оргтехсервис 🎯VPN",Extreme Sports
+https://flussonic.mkpnet.ru/tv-1a9441fd32d63873/video.m3u8
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://ngrch.github.io/iptv/logos/yakutiya-24-yakutiya.png", Якутия 24 | Якутия
+https://s34351.cdn.ngenix.net/hls/CH_R14_YKT/variant.m3u8
+#EXTINF:-1 ,Городской телеканал (Ярославль)
+https://rt-ct-yarl-htlive.cdn.ngenix.net/hls/CH_R02_GTREG/variant.m3u8
+#EXTINF:-1 group-title="Региональные" tvg-logo="https://ngrch.github.io/iptv/logos/mtrk-kazakhstan.png", МТРК | Казахстан
+https://tvcdn01.oktv.kz/tv/mtrk/index.m3u8
+#EXTINF:-1 group-title="Развлекательные" tvg-id="tnt4" tvg-logo="https://ngrch.github.io/iptv/logos/tnt4.png", ТНТ4
+https://zabava-htlive.cdn.ngenix.net/hls/CH_TNT4/variant.m3u8
+#EXTINF:-1 group-title="42.DANCE TV 🎧",IDJ TV FD
+https://best-str.umn.cdn.united.cloud/stream?stream=hp1400&sp=idjtv&u=idjtv&p=In$trum300na765ta&channel=idjhd
+#EXTINF:-1 ,IDJ TV FD
+https://best-str.umn.cdn.united.cloud/stream?stream=hp1400&sp=idjtv&u=idjtv&p=In$trum300na765ta&channel=idjhd
+#EXTINF:-1 group-title="Хорватия",IDJ TV
+https://best-str.umn.cdn.united.cloud/stream?stream=hp1400&sp=idjtv&u=idjtv&p=In$trum300na765ta&channel=idjhd
+#EXTINF:-1 tvg-logo="http://rafail1982.uz/logo/sport2.png" group-title="Спортивные",TVRI Sport
+http://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
+#EXTINF:-1 group-title="Цитадель🎯VPN",О!
+http://tv.ttk.mx:9092
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="13 Teleseries" tvg-logo="https://i.imgur.com/aJMBnse.png" group-title="Chile" stream-rank="1" backup-count="0",13 Teleseries
+https://origin.dpsgo.com/ssai/event/f4TrySe8SoiGF8Lu3EIq1g/master.m3u8
+#EXTINF:-1 tvg-id="6+.ch" tvg-name="il61" tvg-logo="https://i.imgur.com/1rUZsBv.png" group-title="Italy" stream-rank="1" backup-count="0",il61
+https://5a1178b42cc03.streamlock.net/travel/travel/playlist.m3u8
+#EXTINF:-1 tvg-id="T.HD.al" tvg-name="Pluto TV Trending Now" tvg-logo="https://images.pluto.tv/channels/673247127d5da5000817b4d6/colorLogoPNG_1732662634386.png" group-title="Movies" stream-rank="1" backup-count="0",Pluto TV Trending Now
+https://jmp2.uk/plu-673247127d5da5000817b4d6.m3u8
+#EXTINF:-1 group-title="Музыка" tvg-logo="https://raw.githubusercontent.com/atlet99/iptv_channels/main//assets/maidan-ru-389f48d3f5.png",Maidan
+http://live-maidantv.cdnvideo.ru/maidantv/maidantv.smil/playlist.m3u8
+#EXTINF:-1 group-title="Музыкальные 🎶",Майдан
+http://live-maidantv.cdnvideo.ru/maidantv/maidantv.smil/playlist.m3u8
+#EXTINF:-1 group-title="Кинозалы Antenna" tvg-logo="https://ngrch.github.io/iptv/logos/antenna-mafiya-i-gangstery.png", Мафия и гангстеры
+https://live.antenna-tv.com/mafiya/index.m3u8
+#EXTINF:-1 tvg-id="AntennaMafia.ru" tvg-name="ANTENNA Мафия и гангстеры" tvg-logo="https://containercinema.b-cdn.net/ant-8e114372e7/antenna-channels/v1/mafiya/picon.png" group-title="ANTENNA (VPN)",ANTENNA Мафия и гангстеры
+https://live.antenna-tv.com/mafiya/index.m3u8
