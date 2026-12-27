@@ -1,0 +1,12 @@
+#EXTM3U
+#Genre: Спорт (подписки)
+#Port: 16062
+
+#EXTINF:-1 tvg-name="Boks Tv 720X576",Boks Tv 720X576
+http://193.30.239.250:16062/streams/media/boks-tv_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Kamedi 720X576",Kamedi 720X576
+http://193.30.239.250:16062/streams/media/kamedi_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Match Planeta 720X576",Match Planeta 720X576
+http://193.30.239.250:16062/streams/media/match-planeta_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Match Premer 720X576",Match Premer 720X576
+http://193.30.239.250:16062/streams/media/match-premer_720x576/index.m3u8

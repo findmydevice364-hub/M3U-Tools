@@ -1,0 +1,12 @@
+#EXTM3U
+#Genre: Кино и Развлечения
+#Port: 16065
+
+#EXTINF:-1 tvg-name="Extreme 720X576",Extreme 720X576
+http://193.30.239.250:16065/streams/media/extreme_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Kinosemya 720X576",Kinosemya 720X576
+http://193.30.239.250:16065/streams/media/kinosemya_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Kinosvidanie 720X576",Kinosvidanie 720X576
+http://193.30.239.250:16065/streams/media/kinosvidanie_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Viju Megahit 720X576",Viju Megahit 720X576
+http://193.30.239.250:16065/streams/media/viju-megahit_720x576/index.m3u8

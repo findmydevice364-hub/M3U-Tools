@@ -1,0 +1,16 @@
+#EXTM3U
+#Genre: Фильмовые пакеты
+#Port: 16061
+
+#EXTINF:-1 tvg-name="Amedia Hit 720X576",Amedia Hit 720X576
+http://193.30.239.250:16061/streams/media/amedia-hit_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Amedia Premium 720X576",Amedia Premium 720X576
+http://193.30.239.250:16061/streams/media/amedia-premium_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Kineko 720X576",Kineko 720X576
+http://193.30.239.250:16061/streams/media/kineko_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Kinohit 720X576",Kinohit 720X576
+http://193.30.239.250:16061/streams/media/kinohit_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Komediya 720X576",Komediya 720X576
+http://193.30.239.250:16061/streams/media/komediya_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Muzhskoe Kino 720X576",Muzhskoe Kino 720X576
+http://193.30.239.250:16061/streams/media/muzhskoe-kino_720x576/index.m3u8

@@ -1,0 +1,6 @@
+#EXTM3U
+#Genre: Отдельные трансляции
+#Port: 16060
+
+#EXTINF:-1 tvg-name="Match Strana 720X576",Match Strana 720X576
+http://193.30.239.250:16060/streams/media/match-strana_720x576/index.m3u8

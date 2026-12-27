@@ -1,0 +1,10 @@
+#EXTM3U
+#Genre: Спорт
+#Port: 16064
+
+#EXTINF:-1 tvg-name="Khl 720X576",Khl 720X576
+http://193.30.239.250:16064/streams/media/khl_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Ntv Serial 720X576",Ntv Serial 720X576
+http://193.30.239.250:16064/streams/media/ntv-serial_720x576/index.m3u8
+#EXTINF:-1 tvg-name="O 720X576",O 720X576
+http://193.30.239.250:16064/streams/media/o_720x576/index.m3u8

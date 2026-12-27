@@ -1,0 +1,22 @@
+#EXTM3U
+#Genre: Федеральные и Познавательные
+#Port: 16063
+
+#EXTINF:-1 tvg-name="Dom Kino Premium Hd 1920X1080",Dom Kino Premium Hd 1920X1080
+http://193.30.239.250:16063/streams/media/dom-kino-premium-hd_1920x1080/index.m3u8
+#EXTINF:-1 tvg-name="Dikiy 720X576",Dikiy 720X576
+http://193.30.239.250:16063/streams/media/dikiy_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Istoriya 720X576",Istoriya 720X576
+http://193.30.239.250:16063/streams/media/istoriya_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Karusel 720X576",Karusel 720X576
+http://193.30.239.250:16063/streams/media/karusel_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Moya Planeta 720X576",Moya Planeta 720X576
+http://193.30.239.250:16063/streams/media/moya-planeta_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Russkiy Bestseller 720X576",Russkiy Bestseller 720X576
+http://193.30.239.250:16063/streams/media/russkiy-bestseller_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Russkiy Detektiv 720X576",Russkiy Detektiv 720X576
+http://193.30.239.250:16063/streams/media/russkiy-detektiv_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Star Cinema 720X576",Star Cinema 720X576
+http://193.30.239.250:16063/streams/media/star-cinema_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Star Family 720X576",Star Family 720X576
+http://193.30.239.250:16063/streams/media/star-family_720x576/index.m3u8
