@@ -17,6 +17,7 @@ import signal
 import os
 import tempfile
 import subprocess
+import zipfile
 
 from pathlib import Path
 from requests.adapters import HTTPAdapter
@@ -77,7 +78,29 @@ BATCH_SIZE = 250
 CHECKPOINT_INTERVAL = 1000
 
 RETRY_PREVIOUS_ERRORS = env_flag("FINDER_RETRY_PREVIOUS_ERRORS", True)
+# RESET_CHECKPOINT больше не удаляет базу безвозвратно: он означает новый
+# проход с архивированием старых результатов для последующего сравнения.
 RESET_CHECKPOINT = env_flag("FINDER_RESET_CHECKPOINT", False)
+FORCE_NEW_SCAN = env_flag("FINDER_FORCE_NEW_SCAN", False)
+
+# Первый контрольный отчёт — на 2000 URL, далее каждые 1000 URL.
+# Промежуточное сохранение выполняется после каждой партии из 250 URL.
+CHECKPOINT_FIRST = 2000
+
+HISTORY_JSON_FILE = RESULT_DIR / "finder_previous_found_urls.json"
+HISTORY_IMPORT_DIR = configured_path(
+    "FINDER_HISTORY_DIR", RESULT_DIR / "previous_artifacts"
+)
+SCAN_STATE_FILE = RESULT_DIR / "finder_scan_state.json"
+HISTORY_COMPARISON_FILE = RESULT_DIR / "finder_history_comparison.txt"
+
+# Идентификатор GitHub Actions run позволяет отличать новый запуск от rerun.
+# При локальной работе состояние сохраняется до явного FORCE_NEW_SCAN.
+CURRENT_SCAN_ID = (
+    os.environ.get("FINDER_SCAN_ID", "").strip()
+    or os.environ.get("GITHUB_RUN_ID", "").strip()
+    or "local"
+)
 
 # GitHub Actions workflow обычно публикует Finder_result самостоятельно.
 AUTO_GIT_COMMIT = env_flag("FINDER_AUTO_GIT_COMMIT", False)
@@ -148,6 +171,9 @@ FILES = {
     "status": RESULT_DIR / "finder_checkpoint_status.txt",
     "epg_language": RESULT_DIR / "finder_epg_language_analysis.txt",
     "epg_candidates": RESULT_DIR / "finder_epg_search_candidates.txt",
+    "history": HISTORY_JSON_FILE,
+    "comparison": HISTORY_COMPARISON_FILE,
+    "run_state": SCAN_STATE_FILE,
 }
 
 
@@ -242,19 +268,187 @@ PORT_MAP = {
 # ПРИНУДИТЕЛЬНЫЕ ПРОВЕРКИ
 # ============================================================================
 
-FORCE_CHECK_URLS = [
-    {
-        "url": (
-            "http://193.30.239.250:16065/"
-            "streams/media/hollywood_720x576/index.m3u8"
-        ),
-        "server": "SERVER_1",
-        "technical_name": "hollywood_720x576",
-        "display_name": "Голливуд",
-        "group": "Кино и Развлечения",
-        "discovery": "FORCED",
-    },
-]
+FORCE_CHECK_M3U = r"""#EXTM3U
+#EXTINF:-1 tvg-name="extreme",extreme
+http://193.30.239.250:16065/streams/media/extreme_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Голливуд",Голливуд
+http://193.30.239.250:16065/streams/media/hollywood_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Киносемья",Киносемья
+http://193.30.239.250:16065/streams/media/kinosemya_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Киносвидание",Киносвидание
+http://193.30.239.250:16065/streams/media/kinosvidanie_720x576/index.m3u8
+#EXTINF:-1 tvg-name="viju-megahit",viju-megahit
+http://193.30.239.250:16065/streams/media/viju-megahit_720x576/index.m3u8
+#EXTINF:-1 tvg-name="khl",khl
+http://193.30.239.250:16064/streams/media/khl_720x576/index.m3u8
+#EXTINF:-1 tvg-name="ntv-serial",ntv-serial
+http://193.30.239.250:16064/streams/media/ntv-serial_720x576/index.m3u8
+#EXTINF:-1 tvg-name="o",o
+http://193.30.239.250:16064/streams/media/o_720x576/index.m3u8
+#EXTINF:-1 tvg-name="dom-kino-premium-hd",dom-kino-premium-hd
+http://193.30.239.250:16063/streams/media/dom-kino-premium-hd_1920x1080/index.m3u8
+#EXTINF:-1 tvg-name="dikiy",dikiy
+http://193.30.239.250:16063/streams/media/dikiy_720x576/index.m3u8
+#EXTINF:-1 tvg-name="istoriya",istoriya
+http://193.30.239.250:16063/streams/media/istoriya_720x576/index.m3u8
+#EXTINF:-1 tvg-name="karusel",karusel
+http://193.30.239.250:16063/streams/media/karusel_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Моя планета",Моя планета
+http://193.30.239.250:16063/streams/media/moya-planeta_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Русский бестселлер",Русский бестселлер
+http://193.30.239.250:16063/streams/media/russkiy-bestseller_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Русский детектив",Русский детектив
+http://193.30.239.250:16063/streams/media/russkiy-detektiv_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Star Cinema",Star Cinema
+http://193.30.239.250:16063/streams/media/star-cinema_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Star Family",Star Family
+http://193.30.239.250:16063/streams/media/star-family_720x576/index.m3u8
+#EXTINF:-1 tvg-name="boks-tv",boks-tv
+http://193.30.239.250:16062/streams/media/boks-tv_720x576/index.m3u8
+#EXTINF:-1 tvg-name="kamedi",kamedi
+http://193.30.239.250:16062/streams/media/kamedi_720x576/index.m3u8
+#EXTINF:-1 tvg-name="match-planeta",match-planeta
+http://193.30.239.250:16062/streams/media/match-planeta_720x576/index.m3u8
+#EXTINF:-1 tvg-name="match-premer",match-premer
+http://193.30.239.250:16062/streams/media/match-premer_720x576/index.m3u8
+#EXTINF:-1 tvg-name="amedia-hit",amedia-hit
+http://193.30.239.250:16061/streams/media/amedia-hit_720x576/index.m3u8
+#EXTINF:-1 tvg-name="amedia-premium",amedia-premium
+http://193.30.239.250:16061/streams/media/amedia-premium_720x576/index.m3u8
+#EXTINF:-1 tvg-name="kineko",kineko
+http://193.30.239.250:16061/streams/media/kineko_720x576/index.m3u8
+#EXTINF:-1 tvg-name="kinohit",kinohit
+http://193.30.239.250:16061/streams/media/kinohit_720x576/index.m3u8
+#EXTINF:-1 tvg-name="komediya",komediya
+http://193.30.239.250:16061/streams/media/komediya_720x576/index.m3u8
+#EXTINF:-1 tvg-name="muzhskoe-kino",muzhskoe-kino
+http://193.30.239.250:16061/streams/media/muzhskoe-kino_720x576/index.m3u8
+#EXTINF:-1 tvg-name="match-strana",match-strana
+http://193.30.239.250:16060/streams/media/match-strana_720x576/index.m3u8
+#EXTINF:-1 tvg-name="12 канал",12 канал
+http://217.113.17.129:80/12kanal/index.m3u8
+#EXTINF:-1 tvg-name="Amedia Premium",Amedia Premium
+http://217.113.17.129:80/Amedia_Premium/index.m3u8
+#EXTINF:-1 tvg-name="Че",Че
+http://217.113.17.129:80/Che/index.m3u8
+#EXTINF:-1 tvg-name="Discovery",Discovery
+http://217.113.17.129:80/Discovery/index.m3u8
+#EXTINF:-1 tvg-name="Food Network",Food Network
+http://217.113.17.129:80/Food_network/index.m3u8
+#EXTINF:-1 tvg-name="H2",H2
+http://217.113.17.129:80/H2/index.m3u8
+#EXTINF:-1 tvg-name="Кто куда",Кто куда
+http://217.113.17.129:80/Ktokuda/index.m3u8
+#EXTINF:-1 tvg-name="Luxury",Luxury
+http://217.113.17.129:80/Luxury/index.m3u8
+#EXTINF:-1 tvg-name="Мир 24",Мир 24
+http://217.113.17.129:80/Mir24/index.m3u8
+#EXTINF:-1 tvg-name="Мир",Мир
+http://217.113.17.129:80/Mir/index.m3u8
+#EXTINF:-1 tvg-name="360",360
+http://217.113.17.129:80/360/index.m3u8
+#EXTINF:-1 tvg-name="Москва 24",Москва 24
+http://217.113.17.129:80/Moskva24/index.m3u8
+#EXTINF:-1 tvg-name="Ностальгия",Ностальгия
+http://217.113.17.129:80/Nostalgia/index.m3u8
+#EXTINF:-1 tvg-name="Россия 1",Россия 1
+http://217.113.17.129:80/Russia1/index.m3u8
+#EXTINF:-1 tvg-name="Россия 24",Россия 24
+http://217.113.17.129:80/Russia24/index.m3u8
+#EXTINF:-1 tvg-name="Shant",Shant
+http://217.113.17.129:80/Shant/index.m3u8
+#EXTINF:-1 tvg-name="TLC",TLC
+http://217.113.17.129:80/Tlc/index.m3u8
+#EXTINF:-1 tvg-name="ТНТ",ТНТ
+http://217.113.17.129:80/Tnt/index.m3u8
+#EXTINF:-1 tvg-name="France 24",France 24
+http://217.113.17.129:80/France_24/index.m3u8
+#EXTINF:-1 tvg-name="Армения",Армения
+http://217.113.17.129:80/Armenia/index.m3u8
+#EXTINF:-1 tvg-name="Суббота",Суббота
+http://217.113.17.129:80/Subota/index.m3u8
+#EXTINF:-1 tvg-name="Кентрон",Кентрон
+http://217.113.17.129:80/Kentron/index.m3u8
+#EXTINF:-1 tvg-name="НТВ-Сериал",НТВ-Сериал
+http://217.113.17.129:80/Ntvserial/index.m3u8
+#EXTINF:-1 tvg-name="НТВ Право",НТВ Право
+http://217.113.17.129:80/Ntvpravo/index.m3u8
+#EXTINF:-1 tvg-name="НТВ Мир",НТВ Мир
+http://217.113.17.129:80/Ntvmir/index.m3u8
+#EXTINF:-1 tvg-name="НТВ Хит",НТВ Хит
+http://217.113.17.129:80/Ntvxit/index.m3u8
+#EXTINF:-1 tvg-name="ATV",ATV
+http://217.113.17.129:80/Atv/index.m3u8
+#EXTINF:-1 tvg-name="Bridge",Bridge
+http://193.30.239.250:16064/streams/media/bridge_720x576/index.m3u8
+#EXTINF:-1 tvg-name="Волейбол HD",Волейбол HD
+http://193.30.239.250:16064/streams/media/voleybol_720x576/index.m3u8
+#EXTINF:-1 tvg-name="RT Doc orig",RT Doc orig
+http://193.30.239.250:16061/streams/media/rt-documentary_720x576/index.m3u8
+"""
+
+
+def parse_force_check_m3u(content):
+    """Преобразует встроенный M3U-каталог в обычные записи Finder."""
+    records = []
+    current_name = ""
+    current_display = ""
+    seen = set()
+
+    for raw_line in content.splitlines():
+        line = raw_line.strip()
+        if not line or line == "#EXTM3U":
+            continue
+
+        if line.startswith("#EXTINF:"):
+            match = re.search(r'tvg-name="([^"]*)"', line, re.IGNORECASE)
+            if match:
+                current_name = match.group(1).strip()
+            else:
+                current_name = line.split(",", 1)[-1].strip()
+            current_display = line.split(",", 1)[-1].strip()
+            continue
+
+        if not line.lower().startswith(("http://", "https://")):
+            continue
+        if line in seen:
+            current_name = current_display = ""
+            continue
+        seen.add(line)
+
+        parsed = urlparse(line)
+        host = (parsed.hostname or "").lower()
+        if host == SERVER_1_IP.lower():
+            server = "SERVER_1"
+            group = PORT_MAP.get(parsed.port, {}).get("title", "Принудительные проверки")
+        elif host == SERVER_2_IP.lower():
+            server = "SERVER_2"
+            group = "Каналы второго узла"
+        else:
+            log.warning("Принудительный URL пропущен: неизвестный узел %s", host)
+            current_name = current_display = ""
+            continue
+
+        parts = [part for part in parsed.path.split("/") if part]
+        technical_name = parts[-2] if len(parts) >= 2 else current_name or "forced_stream"
+        technical_name = re.sub(r"\.m3u8$", "", technical_name, flags=re.IGNORECASE)
+        display_name = current_display or current_name or technical_name
+
+        records.append({
+            "url": line,
+            "server": server,
+            "technical_name": technical_name,
+            "display_name": display_name,
+            "group": group,
+            "discovery": "FORCED",
+        })
+        current_name = current_display = ""
+
+    return records
+
+
+FORCE_CHECK_URLS = parse_force_check_m3u(FORCE_CHECK_M3U)
+
 
 
 # ============================================================================
@@ -872,13 +1066,9 @@ def get_session():
 # ============================================================================
 
 def open_database():
-    if RESET_CHECKPOINT and DATABASE_FILE.exists():
-        for suffix in ("", "-wal", "-shm"):
-            target = Path(str(DATABASE_FILE) + suffix)
-
-            if target.exists():
-                target.unlink()
-
+    # Историческая база не удаляется здесь. Перед новым проходом её данные
+    # архивируются в отдельный словарь, после чего очищается только таблица
+    # текущей проверки. Это сохраняет старые находки для сравнения.
     DATABASE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     connection = sqlite3.connect(
@@ -998,6 +1188,322 @@ def save_batch_to_database(connection, results):
     )
 
     connection.commit()
+
+
+# ============================================================================
+# ИСТОРИЯ ПРЕДЫДУЩИХ SHA / АРТЕФАКТОВ И НОВЫЙ ПРОХОД С НУЛЯ
+# ============================================================================
+
+def _history_add_url(history, url, metadata=None):
+    url = str(url or "").strip().rstrip(",;)")
+    if not url.lower().startswith(("http://", "https://")):
+        return
+    if not url.lower().endswith(".m3u8"):
+        return
+    history.setdefault(url, metadata or {"url": url})
+
+
+def _history_read_text(content, history, source_name):
+    url_pattern = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+    source_lower = str(source_name).lower()
+    if source_lower.endswith(".log") or ".log!/" in source_lower:
+        # В логах сохраняем только явно найденные рабочие потоки, а не URL
+        # из предупреждений о timeout и неудачных попыток подключения.
+        for line in (content or "").splitlines():
+            if "[FOUND]" not in line and "[НАЙДЕН ПОТОК]" not in line:
+                continue
+            for url in url_pattern.findall(line):
+                _history_add_url(history, url, {"url": url, "source": source_name})
+        return
+    for url in url_pattern.findall(content or ""):
+        _history_add_url(history, url, {"url": url, "source": source_name})
+
+
+def _history_read_file(path, history):
+    path = Path(path)
+    if not path.is_file():
+        return
+    suffix = path.suffix.lower()
+    try:
+        if suffix in {".sqlite", ".sqlite3", ".db"}:
+            db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+            try:
+                tables = {
+                    row[0] for row in db.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    )
+                }
+                if "checks" in tables:
+                    for row in db.execute(
+                        "SELECT url, status, record_json FROM checks WHERE status='ok'"
+                    ):
+                        metadata = {"url": row[0], "source": str(path), "status": row[1]}
+                        try:
+                            metadata.update(json.loads(row[2]))
+                        except Exception:
+                            pass
+                        _history_add_url(history, row[0], metadata)
+            finally:
+                db.close()
+            return
+
+        if suffix == ".zip":
+            with zipfile.ZipFile(path, "r") as archive:
+                for member in archive.namelist():
+                    if member.endswith("/"):
+                        continue
+                    low = member.lower()
+                    if not low.endswith((".m3u", ".m3u8", ".txt", ".log", ".json", ".csv")):
+                        continue
+                    try:
+                        data = archive.read(member).decode("utf-8-sig", errors="replace")
+                    except Exception:
+                        continue
+                    _history_read_text(data, history, f"{path}!/{member}")
+            return
+
+        content = path.read_text(encoding="utf-8-sig", errors="replace")
+        _history_read_text(content, history, str(path))
+    except Exception as error:
+        log.warning("Исторический файл не прочитан %s: %s", path, error)
+
+
+def collect_historical_urls(connection):
+    """Собирает старые рабочие URL из SQLite, результатов и загруженных артефактов."""
+    history = {}
+
+    # Существующая SQLite до её очистки — главный исторический источник.
+    try:
+        for url, status, record_json in connection.execute(
+            "SELECT url, status, record_json FROM checks"
+        ):
+            if status != "ok":
+                continue
+            metadata = {"url": url, "source": "previous_sqlite", "status": status}
+            try:
+                metadata.update(json.loads(record_json))
+            except Exception:
+                pass
+            _history_add_url(history, url, metadata)
+    except sqlite3.Error as error:
+        log.warning("Не удалось прочитать старую SQLite для истории: %s", error)
+
+    # Уже имеющиеся результаты читаются до перезаписи текущих отчётов.
+    for key in ("working", "playlist", "final_playlist", "report", "forced"):
+        _history_read_file(FILES[key], history)
+
+    # Каталог для распакованных SHA / GitHub Actions artifacts.
+    if HISTORY_IMPORT_DIR.exists():
+        for path in HISTORY_IMPORT_DIR.rglob("*"):
+            if path.is_file() and path.suffix.lower() in {
+                ".m3u", ".m3u8", ".txt", ".log", ".json", ".csv",
+                ".sqlite", ".sqlite3", ".db", ".zip"
+            }:
+                _history_read_file(path, history)
+
+    # Дополнительные файлы можно передать из workflow через переменную окружения.
+    extra_files = os.environ.get("FINDER_HISTORY_FILES", "")
+    for raw_path in re.split(r"[;\\n]", extra_files):
+        raw_path = raw_path.strip()
+        if raw_path:
+            _history_read_file(Path(raw_path).expanduser(), history)
+
+    # Не теряем словарь, созданный предыдущим запуском.
+    if HISTORY_JSON_FILE.is_file():
+        try:
+            previous = json.loads(HISTORY_JSON_FILE.read_text(encoding="utf-8"))
+            if isinstance(previous, dict):
+                for url, metadata in previous.items():
+                    _history_add_url(history, url, metadata if isinstance(metadata, dict) else {"url": url})
+        except Exception as error:
+            log.warning("Предыдущий словарь истории не прочитан: %s", error)
+
+    return history
+
+
+def prepare_fresh_scan(connection, queue):
+    """Архивирует прошлые находки и очищает текущую проверку только один раз на run ID."""
+    state = {}
+    if SCAN_STATE_FILE.is_file():
+        try:
+            state = json.loads(SCAN_STATE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            state = {}
+
+    force_new = RESET_CHECKPOINT or FORCE_NEW_SCAN
+    same_run = state.get("scan_id") == CURRENT_SCAN_ID
+    initialized = bool(state.get("initialized"))
+
+    if initialized and same_run and not force_new:
+        log.info(
+            "Возобновление текущего полного прохода: run_id=%s | ранее проверено=%s",
+            CURRENT_SCAN_ID,
+            load_previous_statistics(connection)["checked"]
+        )
+        return
+
+    history = collect_historical_urls(connection)
+    atomic_write(
+        HISTORY_JSON_FILE,
+        json.dumps(history, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    )
+
+    connection.execute("DELETE FROM checks")
+    connection.commit()
+
+    state = {
+        "initialized": True,
+        "scan_id": CURRENT_SCAN_ID,
+        "started_at": datetime.now().isoformat(),
+        "queue_total": len(queue),
+        "historical_unique_urls": len(history),
+        "start_from_zero": True,
+    }
+    atomic_write(
+        SCAN_STATE_FILE,
+        json.dumps(state, ensure_ascii=False, indent=2) + "\n"
+    )
+
+    log.info("НОВЫЙ ПОЛНЫЙ ПРОХОД: оба узла проверяются с самого начала.")
+    log.info("Исторических уникальных URL для сравнения: %d", len(history))
+    log.info("Текущая SQLite очищена после архивирования старых результатов.")
+    log.info("Каталог импортируемых SHA/артефактов: %s", HISTORY_IMPORT_DIR)
+
+
+def merge_history_urls_into_queue(queue):
+    """Добавляет все исторические рабочие URL в новую очередь для повторной проверки."""
+    if not HISTORY_JSON_FILE.is_file():
+        return queue
+
+    try:
+        history = json.loads(HISTORY_JSON_FILE.read_text(encoding="utf-8"))
+    except Exception as error:
+        log.warning("Не удалось прочитать исторический словарь для очереди: %s", error)
+        return queue
+
+    existing = {item["url"] for item in queue}
+    added = 0
+    skipped = 0
+
+    for url, metadata in history.items():
+        if url in existing:
+            continue
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if host == SERVER_1_IP.lower():
+            server = "SERVER_1"
+            group = PORT_MAP.get(parsed.port, {}).get("title", "Исторические адреса")
+        elif host == SERVER_2_IP.lower():
+            server = "SERVER_2"
+            group = "Каналы второго узла"
+        else:
+            skipped += 1
+            continue
+
+        parts = [part for part in parsed.path.split("/") if part]
+        technical_name = parts[-2] if len(parts) >= 2 else "historical_stream"
+        technical_name = re.sub(r"\.m3u8$", "", technical_name, flags=re.IGNORECASE)
+        old = metadata if isinstance(metadata, dict) else {}
+        display_name = old.get("display_name") or old.get("name") or re.sub(
+            r"[_-]+", " ", technical_name
+        )
+        record = make_record(
+            url, server,
+            old.get("technical_name") or technical_name,
+            display_name,
+            old.get("group") or group,
+            "HISTORY_SHA"
+        )
+        queue.append(record)
+        existing.add(url)
+        added += 1
+
+    log.info(
+        "Исторические URL добавлены в повторную проверку: новых=%d | "
+        "уже присутствовали в очереди=%d | пропущено посторонних узлов=%d | всего=%d",
+        added, len(history) - added - skipped, skipped, len(queue)
+    )
+
+    # Обновляем состояние после добавления исторических кандидатов.
+    state = {}
+    if SCAN_STATE_FILE.is_file():
+        try:
+            state = json.loads(SCAN_STATE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            state = {}
+    state["queue_total"] = len(queue)
+    state["historical_candidates_added"] = added
+    atomic_write(SCAN_STATE_FILE, json.dumps(state, ensure_ascii=False, indent=2) + "\n")
+    return queue
+
+
+def write_history_comparison(connection, found, scan_complete):
+    """Сравнивает новый результат с историческим словарём, не смешивая статусы."""
+    history = {}
+    if HISTORY_JSON_FILE.is_file():
+        try:
+            history = json.loads(HISTORY_JSON_FILE.read_text(encoding="utf-8"))
+        except Exception as error:
+            log.warning("Не удалось загрузить историю для сравнения: %s", error)
+
+    old_urls = set(history)
+    new_found = {item["url"]: item for item in found}
+    new_urls = set(new_found)
+    checked = {
+        row[0]: row[1]
+        for row in connection.execute("SELECT url, status FROM checks")
+    }
+
+    confirmed_old = sorted(old_urls & new_urls)
+    not_confirmed = sorted(
+        url for url in old_urls
+        if url not in new_urls and checked.get(url) == "bad"
+    )
+    transient_errors = sorted(
+        url for url in old_urls
+        if url not in new_urls and checked.get(url) == "error"
+    )
+    not_checked = sorted(
+        url for url in old_urls
+        if url not in new_urls and url not in checked
+    )
+    newly_found = sorted(new_urls - old_urls)
+
+    lines = [
+        "СРАВНЕНИЕ НОВОГО ПРОХОДА С ИСТОРИЕЙ ПРЕДЫДУЩИХ SHA / АРТЕФАКТОВ",
+        "=" * 78,
+        f"Дата: {datetime.now().isoformat()}",
+        f"Полный проход завершён: {'ДА' if scan_complete else 'НЕТ'}",
+        f"Исторических уникальных URL: {len(old_urls)}",
+        f"Новых рабочих URL: {len(new_urls)}",
+        f"Ранее найденные и повторно подтверждённые: {len(confirmed_old)}",
+        f"Ранее найденные, ответ признан некорректным: {len(not_confirmed)}",
+        f"Ранее найденные, но временная сетевая ошибка: {len(transient_errors)}",
+        f"Ранее найденные, ещё не проверенные: {len(not_checked)}",
+        f"Новые находки, отсутствовавшие в истории: {len(newly_found)}",
+        "",
+        "--- РАНЕЕ НАЙДЕННЫЕ И ПОВТОРНО ПОДТВЕРЖДЁННЫЕ ---",
+        *confirmed_old,
+        "",
+        "--- РАНЕЕ НАЙДЕННЫЕ, НО НЕКОРРЕКТНЫЕ ПРИ НОВОЙ ПРОВЕРКЕ ---",
+        *not_confirmed,
+        "",
+        "--- ВРЕМЕННЫЕ СЕТЕВЫЕ ОШИБКИ (НЕ СЧИТАТЬ НЕРАБОЧИМИ) ---",
+        *transient_errors,
+        "",
+        "--- ЕЩЁ НЕ ПРОВЕРЕНЫ ---",
+        *not_checked,
+        "",
+        "--- НОВЫЕ НАХОДКИ ---",
+        *newly_found,
+    ]
+    atomic_write(HISTORY_COMPARISON_FILE, "\n".join(lines) + "\n")
+    log.info(
+        "Сравнение с историей: подтверждено старых=%d | некорректных=%d | "
+        "сетевые ошибки=%d | новых=%d | не проверено=%d",
+        len(confirmed_old), len(not_confirmed), len(transient_errors),
+        len(newly_found), len(not_checked)
+    )
 
 
 # ============================================================================
@@ -1394,7 +1900,8 @@ DISCOVERY_PRIORITY = {
     "EPG": 1,
     "PORT_MAP": 2,
     "KNOWN_SERVER_2": 3,
-    "FORCED": 4,
+    "HISTORY_SHA": 4,
+    "FORCED": 5,
 }
 
 
@@ -1517,6 +2024,11 @@ def build_queue(epg_channels):
             "group": item["group"],
             "discovery": "FORCED",
         })
+
+    log.info(
+        "Принудительных URL из встроенного M3U: %d (уникальные адреса обоих узлов)",
+        len(FORCE_CHECK_URLS)
+    )
 
     # ------------------------------------------------------------------------
     # Дополнительный поиск по всему EPG.
@@ -1943,6 +2455,17 @@ def build_m3u(found, matches=None, final=False):
 
 
 # ============================================================================
+# ФОРМАТИРОВАНИЕ ВРЕМЕНИ РАБОТЫ
+# ============================================================================
+
+def format_elapsed(seconds):
+    seconds = max(0, int(seconds or 0))
+    hours, remainder = divmod(seconds, 3600)
+    minutes, seconds = divmod(remainder, 60)
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+# ============================================================================
 # ПРОМЕЖУТОЧНОЕ СОХРАНЕНИЕ
 # ============================================================================
 
@@ -1951,7 +2474,8 @@ def save_intermediate_results(
     connection,
     total_candidates,
     scan_complete=False,
-    completed_current=None
+    completed_current=None,
+    elapsed_seconds=0.0
 ):
 
     stats = load_previous_statistics(connection)
@@ -1992,7 +2516,9 @@ def save_intermediate_results(
         f"Записей в контрольной базе: {connection.execute('SELECT COUNT(*) FROM checks').fetchone()[0]}",
         f"Проверено всего: {stats['checked']}",
         f"Рабочих потоков: {len(found)}",
+        f"Ошибок: {stats['errors']}",
         f"Некорректных ответов: {stats['bad']}",
+        f"Время работы текущего прохода: {format_elapsed(elapsed_seconds)}",
         f"Сетевых ошибок: {stats['errors']}",
         f"Завершён: {'ДА' if scan_complete else 'НЕТ'}",
         f"SQLite: {DATABASE_FILE}",
@@ -2006,9 +2532,10 @@ def save_intermediate_results(
 
     log.info(
         "ПРОМЕЖУТОЧНЫЙ РЕЗУЛЬТАТ СОХРАНЁН | "
-        "рабочих потоков: %d | проверено: %d",
+        "рабочих потоков: %d | проверено: %d | время работы: %s",
         len(found),
-        stats["checked"]
+        stats["checked"],
+        format_elapsed(elapsed_seconds)
     )
 
 
@@ -2020,104 +2547,73 @@ def scan_queue(queue, connection):
     global STOP_REQUESTED
 
     total = len(queue)
-
-    queue_urls = {
-        record["url"]
-        for record in queue
-    }
-
+    queue_urls = {record["url"] for record in queue}
     completed_urls = load_completed_urls(connection)
-
-    completed_current = completed_urls.intersection(
-        queue_urls
-    )
-
+    completed_current = completed_urls.intersection(queue_urls)
     found = load_found_from_database(connection)
 
     log.info("=" * 70)
-    log.info("ВОЗОБНОВЛЯЕМЫЙ МОНИТОРИНГ")
-    log.info("Всего URL: %d", total)
+    log.info("ПОЛНЫЙ МОНИТОРИНГ ДВУХ УЗЛОВ")
+    log.info("Всего уникальных URL: %d", total)
     log.info("Потоков: %d", MAX_WORKERS)
     log.info("Размер партии: %d", BATCH_SIZE)
+    log.info("Промежуточное сохранение: каждые %d URL", BATCH_SIZE)
     log.info(
-        "Уже завершено в текущей очереди: %d",
-        len(completed_current)
+        "Контрольные точки: первая на %d URL, далее каждые %d URL",
+        CHECKPOINT_FIRST, CHECKPOINT_INTERVAL
     )
-    log.info("Ранее найдено рабочих потоков: %d", len(found))
+    log.info("Уже завершено в текущей очереди: %d", len(completed_current))
+    log.info("Уже найдено в текущем проходе: %d", len(found))
 
-    pending = [
-        record for record in queue
-        if record["url"] not in completed_current
-    ]
-
-    log.info(
-        "Осталось проверить в этом запуске: %d",
-        len(pending)
-    )
+    pending = [record for record in queue if record["url"] not in completed_current]
+    log.info("Осталось проверить в этом запуске: %d", len(pending))
 
     if not pending:
-
-        log.info("Все адреса уже проверены.")
-
+        log.info("Все адреса текущей очереди уже проверены.")
         save_intermediate_results(
-            found,
-            connection,
-            total,
-            scan_complete=True,
-            completed_current=total
+            found, connection, total, scan_complete=True,
+            completed_current=total, elapsed_seconds=0
         )
-
         return found
 
-    started = time.time()
+    started = time.monotonic()
     processed_this_run = 0
+    initially_completed = len(completed_current)
+    next_checkpoint = CHECKPOINT_FIRST
+    if len(completed_current) >= CHECKPOINT_FIRST:
+        next_checkpoint = (
+            (len(completed_current) // CHECKPOINT_INTERVAL) + 1
+        ) * CHECKPOINT_INTERVAL
+        if next_checkpoint < CHECKPOINT_FIRST:
+            next_checkpoint = CHECKPOINT_FIRST
 
-    executor = ThreadPoolExecutor(
-        max_workers=MAX_WORKERS
-    )
+    executor = ThreadPoolExecutor(max_workers=MAX_WORKERS)
 
     try:
-
         for offset in range(0, len(pending), BATCH_SIZE):
-
             if STOP_REQUESTED:
                 break
 
-            batch = pending[
-                offset:offset + BATCH_SIZE
-            ]
-
+            batch = pending[offset:offset + BATCH_SIZE]
             futures = {
                 executor.submit(check_url, record): record
                 for record in batch
             }
-
             batch_results = []
 
             for future in as_completed(futures):
-
                 try:
                     record, status, error = future.result()
-
                 except Exception as exception:
                     record = futures[future]
                     status = "error"
                     error = repr(exception)
+                batch_results.append((record, status, error))
 
-                batch_results.append(
-                    (record, status, error)
-                )
-
-            # Сначала SQLite, затем файлы.
-            save_batch_to_database(
-                connection,
-                batch_results
-            )
-
+            # Сначала фиксируем все результаты партии в SQLite.
+            save_batch_to_database(connection, batch_results)
             processed_this_run += len(batch_results)
 
-            # Сетевые ошибки остаются незавершёнными: они будут повторены
-            # при следующем запуске, поэтому не уменьшают счётчик остатка.
             completed_current.update(
                 record["url"]
                 for record, status, _ in batch_results
@@ -2125,110 +2621,83 @@ def scan_queue(queue, connection):
             )
 
             for record, status, error in batch_results:
-
                 if status == "ok":
-
                     log.info(
                         "[FOUND] [%s] [%s] %s | %s",
-                        record["discovery"],
-                        record["server"],
-                        record["display_name"],
-                        record["url"]
+                        record["discovery"], record["server"],
+                        record["display_name"], record["url"]
                     )
 
             found = load_found_from_database(connection)
+            elapsed = time.monotonic() - started
 
+            # Автосохранение после каждой партии: обычно ровно каждые 250 URL.
             save_intermediate_results(
-                found,
-                connection,
-                total,
-                scan_complete=False,
-                completed_current=len(completed_current)
+                found, connection, total, scan_complete=False,
+                completed_current=len(completed_current),
+                elapsed_seconds=elapsed
             )
 
             stats = load_previous_statistics(connection)
-
-            done = len(completed_current)
+            # Счётчик прогресса отражает URL, уже получившие ответ в этом
+            # проходе, включая сетевые ошибки. Ошибки при этом остаются
+            # незавершёнными для повторного запуска.
+            done = min(total, initially_completed + processed_this_run)
             remaining = max(0, total - done)
-
-            elapsed = time.time() - started
-
-            speed = (
-                processed_this_run / elapsed
-                if elapsed > 0 else 0
-            )
+            speed = processed_this_run / elapsed if elapsed > 0 else 0.0
 
             log.info(
-                "Прогресс: %d/%d | найдено: %d | "
-                "ошибок: %d | некорректных: %d | "
-                "осталось: %d | скорость: %.1f URL/с",
-                done,
-                total,
-                stats["ok"],
-                stats["errors"],
-                stats["bad"],
-                remaining,
-                speed
+                "Прогресс: %d/%d | найдено: %d | ошибок: %d | "
+                "некорректных: %d | осталось: %d | скорость: %.1f URL/с | "
+                "время работы: %s",
+                done, total, stats["ok"], stats["errors"], stats["bad"],
+                remaining, speed, format_elapsed(elapsed)
             )
 
-            if (
-                CHECKPOINT_INTERVAL > 0
-                and done > 0
-                and done % CHECKPOINT_INTERVAL < len(batch_results)
-            ):
+            # Отдельная отметка на 2000, затем 3000, 4000 и т.д.
+            while done >= next_checkpoint:
                 log.info(
-                    "Контрольная точка: %d URL",
-                    done
+                    "Контрольная точка: %d URL | время работы: %s | "
+                    "найдено: %d | ошибок: %d | некорректных: %d | осталось: %d",
+                    next_checkpoint, format_elapsed(elapsed), stats["ok"],
+                    stats["errors"], stats["bad"], remaining
                 )
+                next_checkpoint += CHECKPOINT_INTERVAL
 
             if STOP_REQUESTED:
                 break
 
     finally:
-
-        executor.shutdown(
-            wait=True,
-            cancel_futures=True
-        )
-
+        executor.shutdown(wait=True, cancel_futures=True)
         connection.commit()
 
     found = load_found_from_database(connection)
-
     stats = load_previous_statistics(connection)
-
-    scan_complete = (
-        not STOP_REQUESTED
-        and len(completed_current) >= total
-    )
+    elapsed = time.monotonic() - started
+    scan_complete = not STOP_REQUESTED and len(completed_current) >= total
 
     save_intermediate_results(
-        found,
-        connection,
-        total,
-        scan_complete=scan_complete,
-        completed_current=len(completed_current)
+        found, connection, total, scan_complete=scan_complete,
+        completed_current=len(completed_current), elapsed_seconds=elapsed
     )
 
     log.info("=" * 70)
-
     if STOP_REQUESTED:
         log.warning("МОНИТОРИНГ ПРИОСТАНОВЛЕН.")
         log.warning(
-            "Checkpoint сохранён. Продолжение — следующим запуском."
+            "SQLite и промежуточные файлы сохранены. "
+            "Продолжение возможно в рамках того же run_id."
         )
-
     elif scan_complete:
         log.info("МОНИТОРИНГ ЗАВЕРШЁН.")
-
     else:
         log.warning("МОНИТОРИНГ НЕ ЗАВЕРШЁН.")
 
-    log.info("Проверено: %d", stats["checked"])
+    log.info("Проверено уникальных URL: %d", len(completed_current))
     log.info("Найдено: %d", len(found))
     log.info("Ошибок: %d", stats["errors"])
     log.info("Некорректных: %d", stats["bad"])
-
+    log.info("Время работы мониторинга: %s", format_elapsed(elapsed))
     return found
 
 
@@ -2949,11 +3418,26 @@ def main():
         if not queue:
             raise RuntimeError("Очередь проверки пуста: нет ни обычных, ни recovery-кандидатов.")
 
+        # Этап 2а. Архивируем прежние находки и подготавливаем новый проход.
+        # Исторические URL не исключаются из очереди: каждый проверяется заново.
+        prepare_fresh_scan(connection, queue)
+        queue = merge_history_urls_into_queue(queue)
+
         # Этап 3. Сканирование.
 
         found = scan_queue(
             queue,
             connection
+        )
+
+        completed_after_scan = load_completed_urls(connection).intersection(
+            {item["url"] for item in queue}
+        )
+        scan_complete_for_comparison = (
+            not STOP_REQUESTED and len(completed_after_scan) >= len(queue)
+        )
+        write_history_comparison(
+            connection, found, scan_complete_for_comparison
         )
 
         # Этап 4. EPG-сопоставление.
@@ -3011,7 +3495,9 @@ def main():
         log.info("Неоднозначных совпадений: %d", len(ambiguous))
         log.info("Ошибок: %d", stats["errors"])
         log.info("Некорректных: %d", stats["bad"])
-        log.info("Время этого запуска: %.1f сек.", elapsed)
+        log.info("Время этого запуска: %s (%0.1f сек.)", format_elapsed(elapsed), elapsed)
+        log.info("Исторический словарь: %s", HISTORY_JSON_FILE)
+        log.info("Сравнение с историей: %s", HISTORY_COMPARISON_FILE)
 
         if STOP_REQUESTED:
 
