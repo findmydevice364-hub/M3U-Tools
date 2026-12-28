@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
@@ -16,16 +15,15 @@ import unicodedata
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from collections import deque
+from collections import deque, defaultdict
 from datetime import datetime
 from difflib import SequenceMatcher
 from urllib.parse import urlparse
 
-# ==============================================================================
-#                              НАСТРОЙКИ
-# ==============================================================================
 
-IP = "193.30.239.250"
+# ============================================================================
+# НАСТРОЙКИ
+# ============================================================================
 
 EPG_URL = "http://epg.one/epg2.xml.gz"
 
@@ -41,9 +39,25 @@ RESOLUTIONS = [
     ""
 ]
 
-# Порог приблизительного совпадения EPG
 FUZZY_THRESHOLD = 0.93
 FUZZY_MARGIN = 0.04
+
+# Искать по всему каталогу EPG, а не только по русскоязычным записям.
+SEARCH_ALL_EPG = True
+
+# Дополнительный поиск по EPG на обоих серверах.
+EPG_SEARCH_SERVER_1 = True
+EPG_SEARCH_SERVER_2 = True
+
+# Максимальное количество вариантов имени для одной EPG-записи.
+EPG_MAX_SLUGS_PER_CHANNEL = 3
+
+# Не пытаться генерировать URL из слишком коротких названий.
+MIN_SLUG_LENGTH = 3
+MAX_SLUG_LENGTH = 48
+
+# Проверять только HLS-плейлисты.
+REQUIRE_HLS_MARKERS = True
 
 HEADERS = {
     "User-Agent": (
@@ -53,9 +67,18 @@ HEADERS = {
     "Accept": "*/*",
 }
 
-# ==============================================================================
-#                         КАРТА ПОРТОВ
-# ==============================================================================
+
+# ============================================================================
+# СЕРВЕРЫ
+# ============================================================================
+
+SERVER_1_IP = "193.30.239.250"
+SERVER_2_IP = "217.113.17.129"
+
+
+# ============================================================================
+# КАРТА ПОРТОВ ПЕРВОГО СЕРВЕРА
+# ============================================================================
 
 PORT_MAP = {
     16065: {
@@ -132,9 +155,48 @@ PORT_MAP = {
     },
 }
 
-# ==============================================================================
-#                         ТРАНСЛИТЕРАЦИЯ
-# ==============================================================================
+
+# ============================================================================
+# ИЗВЕСТНЫЕ КАНАЛЫ ВТОРОГО СЕРВЕРА
+# ============================================================================
+
+# Сохраняем регистр и точные пути!
+# Mir, Mir24 и Ntvmir — разные адреса.
+
+SERVER_2_CHANNELS = [
+    ("12kanal", "12 канал", "12kanal"),
+    ("360", "360", "360"),
+    ("Amedia_Premium", "Amedia Premium", "Amedia_Premium"),
+    ("Che", "Че", "Che"),
+    ("Discovery", "Discovery", "Discovery"),
+    ("Food_network", "Food Network", "Food_network"),
+    ("H2", "H2", "H2"),
+    ("Ktokuda", "Кто куда", "Ktokuda"),
+    ("Luxury", "Luxury", "Luxury"),
+    ("Mir24", "Мир 24", "Mir24"),
+    ("Mir", "Мир", "Mir"),
+    ("Moskva24", "Москва 24", "Moskva24"),
+    ("Nostalgia", "Ностальгия", "Nostalgia"),
+    ("Russia1", "Россия 1", "Russia1"),
+    ("Russia24", "Россия 24", "Russia24"),
+    ("Shant", "Shant", "Shant"),
+    ("Tlc", "TLC", "Tlc"),
+    ("Tnt", "ТНТ", "Tnt"),
+    ("France_24", "France 24", "France_24"),
+    ("Armenia", "Армения", "Armenia"),
+    ("Subota", "Суббота", "Subota"),
+    ("Kentron", "Кентрон", "Kentron"),
+    ("Ntvserial", "НТВ-Сериал", "Ntvserial"),
+    ("pravo", "НТВ Право", "Ntvpravo"),
+    ("mir", "НТВ Мир", "Ntvmir"),
+    ("Ntvxit", "НТВ Хит", "Ntvxit"),
+    ("Atv", "ATV", "Atv"),
+]
+
+
+# ============================================================================
+# ТРАНСЛИТЕРАЦИЯ
+# ============================================================================
 
 TRANSLIT = {
     "а": "a", "б": "b", "в": "v", "г": "g",
@@ -148,9 +210,10 @@ TRANSLIT = {
     "ю": "yu", "я": "ya",
 }
 
-# ==============================================================================
-#                         ЛОГИРОВАНИЕ
-# ==============================================================================
+
+# ============================================================================
+# ЛОГИРОВАНИЕ
+# ============================================================================
 
 logging.basicConfig(
     level=logging.INFO,
@@ -168,9 +231,10 @@ logging.basicConfig(
 
 log = logging.getLogger("finder")
 
-# ==============================================================================
-#                         ОБЩИЕ ДАННЫЕ
-# ==============================================================================
+
+# ============================================================================
+# ОБЩЕЕ СОСТОЯНИЕ
+# ============================================================================
 
 thread_local = threading.local()
 
@@ -183,16 +247,27 @@ stats = {
 
 stats_lock = threading.Lock()
 
-# ==============================================================================
-#                         HTTP SESSION
-# ==============================================================================
+server_stats = defaultdict(
+    lambda: {
+        "checked": 0,
+        "ok": 0,
+        "errors": 0,
+        "bad": 0,
+    }
+)
+
+server_stats_lock = threading.Lock()
+
+
+# ============================================================================
+# HTTP SESSION
+# ============================================================================
 
 def get_session():
 
     if not hasattr(thread_local, "session"):
 
         session = requests.Session()
-
         session.headers.update(HEADERS)
 
         adapter = HTTPAdapter(
@@ -217,16 +292,20 @@ def get_session():
     return thread_local.session
 
 
-# ==============================================================================
-#                         НОРМАЛИЗАЦИЯ
-# ==============================================================================
+# ============================================================================
+# НОРМАЛИЗАЦИЯ
+# ============================================================================
 
 def normalize_name(value):
 
     value = unicodedata.normalize("NFKC", value or "")
     value = value.lower().strip()
 
-    value = re.sub(r"\.(ru|com|tv|net)$", "", value)
+    value = re.sub(
+        r"\.(ru|com|tv|net)$",
+        "",
+        value
+    )
 
     value = re.sub(
         r"[^a-zа-яё0-9]+",
@@ -242,7 +321,6 @@ def transliterate(value):
     result = ""
 
     for char in value.lower():
-
         result += TRANSLIT.get(char, char)
 
     return result
@@ -279,9 +357,62 @@ def make_aliases(name):
     return aliases
 
 
-# ==============================================================================
-#                    ИЗВЕСТНЫЕ РУССКОЯЗЫЧНЫЕ КАНАЛЫ
-# ==============================================================================
+def make_slug_candidates(name):
+
+    normalized = normalize_name(name)
+
+    if not normalized:
+        return []
+
+    latin = normalize_name(
+        transliterate(normalized)
+    )
+
+    result = []
+
+    for value in (normalized, latin):
+
+        if not value:
+            continue
+
+        compact = re.sub(
+            r"[^a-z0-9]+",
+            "",
+            value
+        )
+
+        hyphen = re.sub(
+            r"[^a-z0-9]+",
+            "-",
+            value
+        ).strip("-")
+
+        underscore = re.sub(
+            r"[^a-z0-9]+",
+            "_",
+            value
+        ).strip("_")
+
+        for candidate in (
+            compact,
+            hyphen,
+            underscore,
+        ):
+
+            if (
+                MIN_SLUG_LENGTH <= len(candidate)
+                <= MAX_SLUG_LENGTH
+            ):
+
+                if candidate not in result:
+                    result.append(candidate)
+
+    return result[:EPG_MAX_SLUGS_PER_CHANNEL]
+
+
+# ============================================================================
+# ИЗВЕСТНЫЕ АЛИАСЫ
+# ============================================================================
 
 KNOWN_ALIASES = set()
 
@@ -293,15 +424,21 @@ for port_data in PORT_MAP.values():
             make_aliases(channel_name)
         )
 
+for _, display_name, _ in SERVER_2_CHANNELS:
 
-# ==============================================================================
-#                         ЗАГРУЗКА EPG ONE
-# ==============================================================================
+    KNOWN_ALIASES.update(
+        make_aliases(display_name)
+    )
+
+
+# ============================================================================
+# ЗАГРУЗКА EPG
+# ============================================================================
 
 def load_epg():
 
-    log.info("=" * 65)
-    log.info("ЗАГРУЗКА EPG ONE")
+    log.info("=" * 70)
+    log.info("ЗАГРУЗКА ПОЛНОГО EPG")
     log.info("Источник: %s", EPG_URL)
 
     channels = {}
@@ -318,12 +455,9 @@ def load_epg():
 
         content = response.content
 
-        # Проверяем сигнатуру gzip
         if content[:2] == b"\x1f\x8b":
-
             content = gzip.decompress(content)
 
-        # Потоковый разбор XML
         context = ET.iterparse(
             io.BytesIO(content),
             events=("end",)
@@ -331,7 +465,7 @@ def load_epg():
 
         for event, element in context:
 
-            if element.tag == "channel":
+            if element.tag.endswith("channel"):
 
                 channel_id = element.attrib.get(
                     "id",
@@ -340,50 +474,64 @@ def load_epg():
 
                 names = []
                 languages = []
+                logo = ""
 
-                for display in element.findall("display-name"):
+                for display in element:
 
-                    name = "".join(
-                        display.itertext()
-                    ).strip()
+                    if display.tag.endswith("display-name"):
 
-                    if name:
+                        name = "".join(
+                            display.itertext()
+                        ).strip()
 
-                        names.append(name)
+                        if name:
 
-                        lang = (
-                            display.attrib.get("lang")
-                            or display.attrib.get(
-                                "{http://www.w3.org/XML/1998/namespace}lang"
+                            names.append(name)
+
+                            lang = (
+                                display.attrib.get("lang")
+                                or display.attrib.get(
+                                    "{http://www.w3.org/XML/1998/namespace}lang"
+                                )
+                                or ""
                             )
-                            or ""
-                        )
 
-                        languages.append(lang.lower())
+                            languages.append(lang.lower())
+
+                    elif display.tag.endswith("icon"):
+
+                        logo = display.attrib.get(
+                            "src",
+                            ""
+                        ).strip()
 
                 if channel_id and names:
 
-                    channels[channel_id] = {
-                        "id": channel_id,
-                        "names": list(dict.fromkeys(names)),
-                        "languages": languages,
-                        "aliases": set(),
-                    }
+                    names = list(dict.fromkeys(names))
+
+                    aliases = set()
 
                     for name in names:
-
-                        channels[channel_id]["aliases"].update(
+                        aliases.update(
                             make_aliases(name)
                         )
 
+                    channels[channel_id] = {
+                        "id": channel_id,
+                        "names": names,
+                        "languages": languages,
+                        "aliases": aliases,
+                        "logo": logo,
+                    }
+
                 element.clear()
 
-            elif element.tag == "programme":
+            elif element.tag.endswith("programme"):
 
                 element.clear()
 
         log.info(
-            "Всего каналов в EPG: %d",
+            "Всего записей EPG: %d",
             len(channels)
         )
 
@@ -399,18 +547,13 @@ def load_epg():
         return {}
 
 
-# ==============================================================================
-#                    ФИЛЬТРАЦИЯ РУССКОЯЗЫЧНЫХ EPG
-# ==============================================================================
+# ============================================================================
+# ФИЛЬТРАЦИЯ РУССКОЯЗЫЧНЫХ EPG
+# ============================================================================
 
 def is_russian_channel(channel):
 
-    names = channel["names"]
-    languages = channel["languages"]
-    aliases = channel["aliases"]
-
-    # 1. Явная языковая отметка EPG
-    for language in languages:
+    for language in channel["languages"]:
 
         if language in ("ru", "ru-ru", "rus"):
             return True
@@ -418,15 +561,12 @@ def is_russian_channel(channel):
         if language.startswith("ru-"):
             return True
 
-    # 2. Кириллица в названии
-    for name in names:
+    for name in channel["names"]:
 
         if re.search(r"[а-яё]", name.lower()):
             return True
 
-    # 3. Известные каналы нашей карты,
-    # даже если EPG содержит только латиницу
-    if aliases.intersection(KNOWN_ALIASES):
+    if channel["aliases"].intersection(KNOWN_ALIASES):
         return True
 
     return False
@@ -439,7 +579,6 @@ def filter_russian_epg(all_channels):
     for channel_id, channel in all_channels.items():
 
         if is_russian_channel(channel):
-
             result[channel_id] = channel
 
     log.info(
@@ -450,19 +589,72 @@ def filter_russian_epg(all_channels):
     return result
 
 
-# ==============================================================================
-#                         ПОСТРОЕНИЕ ОЧЕРЕДИ
-# ==============================================================================
+# ============================================================================
+# СОЗДАНИЕ ЗАПИСИ КАНДИДАТА
+# ============================================================================
 
-def build_queue():
+def make_record(
+    url,
+    server,
+    technical_name,
+    display_name,
+    group,
+    discovery
+):
 
+    parsed = urlparse(url)
+
+    return {
+        "url": url,
+        "server": server,
+        "host": parsed.hostname or "",
+        "port": parsed.port,
+        "technical_name": technical_name,
+        "display_name": display_name,
+        "group": group,
+        "discovery": discovery,
+    }
+
+
+# ============================================================================
+# ПОСТРОЕНИЕ ОЧЕРЕДИ
+# ============================================================================
+
+def build_queue(epg_channels):
+
+    records = {}
     queue = deque()
-    queued = set()
+
+    def add_record(record):
+
+        url = record["url"]
+
+        if url not in records:
+
+            records[url] = record
+            queue.append(record)
+
+        else:
+
+            # Сохраняем более надёжную информацию
+            # из известной карты, если она появилась позднее.
+
+            if records[url]["discovery"] == "EPG":
+
+                if record["discovery"] != "EPG":
+                    records[url] = record
+
+    log.info("=" * 70)
+    log.info("ПОСТРОЕНИЕ ОЧЕРЕДИ ПОИСКА")
+
+    # ------------------------------------------------------------------------
+    # 1. СТАРАЯ КАРТА ПЕРВОГО СЕРВЕРА
+    # ------------------------------------------------------------------------
 
     for port, data in PORT_MAP.items():
 
         log.info(
-            "Порт %d | %s | каналов в карте: %d",
+            "Сервер 1 | порт %d | %s | каналов: %d",
             port,
             data["title"],
             len(data["channels"])
@@ -481,21 +673,149 @@ def build_queue():
                 for resolution in RESOLUTIONS:
 
                     url = (
-                        f"http://{IP}:{port}/streams/media/"
+                        f"http://{SERVER_1_IP}:{port}"
+                        f"/streams/media/"
                         f"{variant}{resolution}/index.m3u8"
                     )
 
-                    if url not in queued:
+                    add_record(
+                        make_record(
+                            url,
+                            "SERVER_1",
+                            variant + resolution,
+                            name,
+                            data["title"],
+                            "PORT_MAP"
+                        )
+                    )
 
-                        queued.add(url)
-                        queue.append(url)
+    # ------------------------------------------------------------------------
+    # 2. ИЗВЕСТНЫЕ АДРЕСА ВТОРОГО СЕРВЕРА
+    # ------------------------------------------------------------------------
+
+    log.info(
+        "Сервер 2 | известных каналов: %d",
+        len(SERVER_2_CHANNELS)
+    )
+
+    for technical, display, path in SERVER_2_CHANNELS:
+
+        url = (
+            f"http://{SERVER_2_IP}:80/"
+            f"{path}/index.m3u8"
+        )
+
+        add_record(
+            make_record(
+                url,
+                "SERVER_2",
+                technical,
+                display,
+                "Каналы второго узла",
+                "KNOWN_SERVER_2"
+            )
+        )
+
+    # ------------------------------------------------------------------------
+    # 3. ДОПОЛНИТЕЛЬНЫЙ ПОИСК ПО ВСЕМУ EPG
+    # ------------------------------------------------------------------------
+
+    if SEARCH_ALL_EPG:
+
+        log.info(
+            "Дополнительный поиск по всему EPG: %d записей",
+            len(epg_channels)
+        )
+
+        for channel_id, channel in epg_channels.items():
+
+            for display_name in channel["names"]:
+
+                slugs = make_slug_candidates(
+                    display_name
+                )
+
+                for slug in slugs:
+
+                    # --------------------------------------------------------
+                    # Первый сервер: подтверждённый шаблон URL
+                    # --------------------------------------------------------
+
+                    if EPG_SEARCH_SERVER_1:
+
+                        for port, data in PORT_MAP.items():
+
+                            for resolution in RESOLUTIONS:
+
+                                url = (
+                                    f"http://{SERVER_1_IP}:{port}"
+                                    f"/streams/media/"
+                                    f"{slug}{resolution}/index.m3u8"
+                                )
+
+                                add_record(
+                                    make_record(
+                                        url,
+                                        "SERVER_1",
+                                        slug + resolution,
+                                        display_name,
+                                        data["title"],
+                                        "EPG"
+                                    )
+                                )
+
+                    # --------------------------------------------------------
+                    # Второй сервер: подтверждённый шаблон URL
+                    # --------------------------------------------------------
+
+                    if EPG_SEARCH_SERVER_2:
+
+                        url = (
+                            f"http://{SERVER_2_IP}:80/"
+                            f"{slug}/index.m3u8"
+                        )
+
+                        add_record(
+                            make_record(
+                                url,
+                                "SERVER_2",
+                                slug,
+                                display_name,
+                                "Каналы второго узла",
+                                "EPG"
+                            )
+                        )
+
+    log.info("=" * 70)
+    log.info(
+        "Всего уникальных URL для проверки: %d",
+        len(queue)
+    )
+
+    log.info(
+        "Первый сервер: %d",
+        sum(
+            1 for item in queue
+            if item["server"] == "SERVER_1"
+        )
+    )
+
+    log.info(
+        "Второй сервер: %d",
+        sum(
+            1 for item in queue
+            if item["server"] == "SERVER_2"
+        )
+    )
+
+    log.info("=" * 70)
 
     return queue
 
 
-# ==============================================================================
-#                         ПРОВЕРКА M3U8
-# ==============================================================================
+# ============================================================================
+# ПРОВЕРКА HLS
+# ============================================================================
 
 def is_valid_m3u8(response):
 
@@ -507,7 +827,9 @@ def is_valid_m3u8(response):
     if not content.startswith("#EXTM3U"):
         return False
 
-    # Проверяем наличие признаков HLS
+    if not REQUIRE_HLS_MARKERS:
+        return True
+
     hls_markers = (
         "#EXTINF",
         "#EXT-X-STREAM-INF",
@@ -523,7 +845,14 @@ def is_valid_m3u8(response):
     )
 
 
-def check_url(url):
+# ============================================================================
+# ПРОВЕРКА ОДНОГО URL
+# ============================================================================
+
+def check_url(record):
+
+    url = record["url"]
+    server = record["server"]
 
     try:
 
@@ -539,17 +868,25 @@ def check_url(url):
 
             stats["checked"] += 1
 
+        with server_stats_lock:
+
+            server_stats[server]["checked"] += 1
+
         if is_valid_m3u8(response):
 
             with stats_lock:
-
                 stats["ok"] += 1
 
-            return url
+            with server_stats_lock:
+                server_stats[server]["ok"] += 1
+
+            return record
 
         with stats_lock:
-
             stats["bad"] += 1
+
+        with server_stats_lock:
+            server_stats[server]["bad"] += 1
 
         return None
 
@@ -560,89 +897,175 @@ def check_url(url):
             stats["checked"] += 1
             stats["errors"] += 1
 
+        with server_stats_lock:
+
+            server_stats[server]["checked"] += 1
+            server_stats[server]["errors"] += 1
+
         time.sleep(REQUEST_DELAY)
 
         return None
 
-    except Exception:
+    except Exception as error:
 
-        with stats_lock:
-
-            stats["errors"] += 1
-
-        return None
-
-
-# ==============================================================================
-#                         ИМЕНА ПОТОКОВ
-# ==============================================================================
-
-def make_name(url):
-
-    try:
-
-        part = url.split("/streams/media/")[-1]
-
-        name = part.split("/")[0]
-
-        name = name.replace(".m3u8", "")
-
-        return name.replace(
-            "_",
-            " "
-        ).replace(
-            "-",
-            " "
-        ).title()
-
-    except Exception:
-
-        return "Unknown"
-
-
-def get_port(url):
-
-    try:
-
-        return urlparse(url).port
-
-    except Exception:
+        log.debug(
+            "Ошибка проверки %s: %s",
+            url,
+            error
+        )
 
         return None
 
 
-def get_group(url):
+# ============================================================================
+# МОНИТОРИНГ ОЧЕРЕДИ
+# ============================================================================
 
-    port = get_port(url)
+def scan_queue(queue):
 
-    return PORT_MAP.get(
-        port,
-        {}
-    ).get(
-        "title",
-        "Без категории"
+    total = len(queue)
+
+    found = []
+
+    log.info("=" * 70)
+    log.info("НАЧАЛО МОНИТОРИНГА")
+    log.info("Всего URL: %d", total)
+    log.info("Потоков: %d", MAX_WORKERS)
+
+    start_time = time.time()
+
+    with ThreadPoolExecutor(
+        max_workers=MAX_WORKERS
+    ) as executor:
+
+        futures = [
+            executor.submit(check_url, record)
+            for record in queue
+        ]
+
+        for future in as_completed(futures):
+
+            result = future.result()
+
+            if result:
+
+                found.append(result)
+
+                log.info(
+                    "[FOUND] %s | %s | %s",
+                    result["server"],
+                    result["display_name"],
+                    result["url"]
+                )
+
+            with stats_lock:
+
+                checked = stats["checked"]
+                ok = stats["ok"]
+                errors = stats["errors"]
+                bad = stats["bad"]
+
+            if checked and checked % 100 == 0:
+
+                remaining = max(
+                    0,
+                    total - checked
+                )
+
+                log.info(
+                    "Прогресс: %d/%d | найдено: %d | "
+                    "ошибок: %d | некорректных: %d | осталось: %d",
+                    checked,
+                    total,
+                    ok,
+                    errors,
+                    bad,
+                    remaining
+                )
+
+    elapsed = time.time() - start_time
+
+    # Убираем повторения по точному URL.
+
+    unique = {}
+
+    for item in found:
+        unique[item["url"]] = item
+
+    found = list(unique.values())
+
+    log.info("=" * 70)
+    log.info("МОНИТОРИНГ ЗАВЕРШЁН")
+    log.info("Проверено: %d", stats["checked"])
+    log.info("Найдено: %d", len(found))
+    log.info("Ошибок: %d", stats["errors"])
+    log.info("Некорректных ответов: %d", stats["bad"])
+    log.info("Время: %.1f сек.", elapsed)
+
+    return found
+
+
+# ============================================================================
+# ИМЕНА И ГРУППЫ ПОТОКОВ
+# ============================================================================
+
+def make_name(record):
+
+    return (
+        record.get("display_name")
+        or record.get("technical_name")
+        or "Unknown"
     )
 
 
-# ==============================================================================
-#                         СОПОСТАВЛЕНИЕ EPG
-# ==============================================================================
+def get_port(record):
+
+    return record.get("port")
+
+
+def get_group(record):
+
+    return (
+        record.get("group")
+        or "Без категории"
+    )
+
+
+# ============================================================================
+# СОПОСТАВЛЕНИЕ EPG
+# ============================================================================
 
 def match_epg(streams, epg_channels):
 
     matches = {}
+    ambiguous = {}
 
-    for url in streams:
+    log.info("=" * 70)
+    log.info("ПОВТОРНОЕ СОПОСТАВЛЕНИЕ НАЙДЕННЫХ ПОТОКОВ С EPG")
 
-        stream_name = make_name(url)
+    for record in streams:
 
-        stream_aliases = make_aliases(
-            stream_name
-        )
+        url = record["url"]
 
-        candidates = []
+        possible_names = [
+            record.get("display_name", ""),
+            record.get("technical_name", ""),
+        ]
 
-        # Сначала строгое совпадение алиасов
+        stream_aliases = set()
+
+        for name in possible_names:
+
+            stream_aliases.update(
+                make_aliases(name)
+            )
+
+        candidates = {}
+
+        # --------------------------------------------------------------------
+        # 1. ТОЧНОЕ СОВПАДЕНИЕ
+        # --------------------------------------------------------------------
+
         for channel_id, channel in epg_channels.items():
 
             common = stream_aliases.intersection(
@@ -651,67 +1074,82 @@ def match_epg(streams, epg_channels):
 
             if common:
 
-                candidates.append(
-                    (1.0, channel_id)
-                )
+                candidates[channel_id] = 1.0
 
-        # Если точного совпадения нет,
-        # применяем осторожное сравнение
+        # --------------------------------------------------------------------
+        # 2. ПРИБЛИЗИТЕЛЬНОЕ СОВПАДЕНИЕ
+        # --------------------------------------------------------------------
+
         if not candidates:
 
-            stream_normalized = normalize_name(
-                stream_name
-            )
+            normalized_names = [
+                normalize_name(name)
+                for name in possible_names
+                if normalize_name(name)
+            ]
 
             for channel_id, channel in epg_channels.items():
 
-                for alias in channel["aliases"]:
+                best_score = 0.0
 
-                    score = SequenceMatcher(
-                        None,
-                        stream_normalized,
-                        alias
-                    ).ratio()
+                for stream_name in normalized_names:
 
-                    if score >= FUZZY_THRESHOLD:
+                    # Не сравниваем слишком короткие имена.
+                    if len(stream_name) < 4:
+                        continue
 
-                        candidates.append(
-                            (score, channel_id)
+                    for alias in channel["aliases"]:
+
+                        if len(alias) < 4:
+                            continue
+
+                        score = SequenceMatcher(
+                            None,
+                            stream_name,
+                            alias
+                        ).ratio()
+
+                        best_score = max(
+                            best_score,
+                            score
                         )
 
-        # Убираем повторные варианты одного EPG ID
-        unique_candidates = {}
+                if best_score >= FUZZY_THRESHOLD:
 
-        for score, channel_id in candidates:
-
-            unique_candidates[channel_id] = max(
-                score,
-                unique_candidates.get(channel_id, 0)
-            )
+                    candidates[channel_id] = best_score
 
         ranked = sorted(
-            (
-                (score, channel_id)
-                for channel_id, score in unique_candidates.items()
-            ),
+            candidates.items(),
+            key=lambda item: item[1],
             reverse=True
         )
 
         if not ranked:
             continue
 
-        best_score, best_id = ranked[0]
+        best_id, best_score = ranked[0]
 
-        # Не принимаем неоднозначное совпадение
         if len(ranked) > 1:
 
-            second_score = ranked[1][0]
+            second_id, second_score = ranked[1]
 
             if best_score - second_score < FUZZY_MARGIN:
+
+                ambiguous[url] = {
+                    "stream": record,
+                    "first_id": best_id,
+                    "first_score": best_score,
+                    "second_id": second_id,
+                    "second_score": second_score,
+                }
+
                 log.warning(
-                    "[EPG AMBIGUOUS] %s",
-                    stream_name
+                    "[EPG AMBIGUOUS] %s | %s / %s",
+                    make_name(record),
+                    best_id,
+                    second_id
                 )
+
                 continue
 
         if best_score >= FUZZY_THRESHOLD:
@@ -722,21 +1160,33 @@ def match_epg(streams, epg_channels):
                 "id": best_id,
                 "name": channel["names"][0],
                 "score": best_score,
+                "logo": channel.get("logo", ""),
+                "names": channel["names"],
             }
 
             log.info(
-                "[EPG MATCH] %s -> %s | %.2f",
-                stream_name,
+                "[EPG MATCH] %s -> %s | %.3f",
+                make_name(record),
                 best_id,
                 best_score
             )
 
-    return matches
+    log.info(
+        "Успешных совпадений EPG: %d",
+        len(matches)
+    )
+
+    log.info(
+        "Неоднозначных совпадений: %d",
+        len(ambiguous)
+    )
+
+    return matches, ambiguous
 
 
-# ==============================================================================
-#                         M3U ФОРМАТИРОВАНИЕ
-# ==============================================================================
+# ============================================================================
+# M3U ФОРМАТИРОВАНИЕ
+# ============================================================================
 
 def m3u_escape(value):
 
@@ -751,32 +1201,52 @@ def m3u_escape(value):
     )
 
 
-# ==============================================================================
-#                         СОХРАНЕНИЕ
-# ==============================================================================
+# ============================================================================
+# СОХРАНЕНИЕ ТЕКСТОВЫХ СПИСКОВ
+# ============================================================================
 
-def save_results(found, matches, epg_channels):
-
-    log.info("=" * 65)
-    log.info("СОХРАНЕНИЕ РЕЗУЛЬТАТОВ")
-
-    # --------------------------------------------------------------------------
-    # 1. Простой список найденных адресов
-    # --------------------------------------------------------------------------
+def save_text_list(filename, lines):
 
     with open(
-        "working_streams.txt",
+        filename,
         "w",
         encoding="utf-8"
     ) as file:
 
-        for url in found:
+        for line in lines:
+            file.write(str(line) + "\n")
 
-            file.write(url + "\n")
 
-    # --------------------------------------------------------------------------
-    # 2. ЕДИНСТВЕННЫЙ M3U ПЛЕЙЛИСТ
-    # --------------------------------------------------------------------------
+# ============================================================================
+# СОХРАНЕНИЕ РЕЗУЛЬТАТОВ
+# ============================================================================
+
+def save_results(
+    found,
+    matches,
+    ambiguous,
+    all_epg,
+    russian_epg
+):
+
+    log.info("=" * 70)
+    log.info("СОХРАНЕНИЕ РЕЗУЛЬТАТОВ")
+
+    # ------------------------------------------------------------------------
+    # 1. РАБОЧИЕ URL
+    # ------------------------------------------------------------------------
+
+    save_text_list(
+        "working_streams.txt",
+        [
+            item["url"]
+            for item in found
+        ]
+    )
+
+    # ------------------------------------------------------------------------
+    # 2. ЕДИНЫЙ M3U
+    # ------------------------------------------------------------------------
 
     with open(
         "all_streams.m3u",
@@ -785,18 +1255,28 @@ def save_results(found, matches, epg_channels):
     ) as file:
 
         file.write("#EXTM3U\n")
+
         file.write(
-            f"#PLAYLIST:Русские каналы с узла {IP}\n"
+            "#PLAYLIST:Общий плейлист двух серверов\n"
         )
 
         file.write(
             f"#Generated:{datetime.now()}\n\n"
         )
 
-        for url in found:
+        for record in sorted(
+            found,
+            key=lambda item: (
+                item["server"],
+                item["group"],
+                item["display_name"]
+            )
+        ):
 
-            stream_name = make_name(url)
-            group = get_group(url)
+            url = record["url"]
+
+            stream_name = make_name(record)
+            group = get_group(record)
 
             if url in matches:
 
@@ -810,14 +1290,26 @@ def save_results(found, matches, epg_channels):
                     item["name"]
                 )
 
+                logo = item.get("logo", "")
+
+                logo_attribute = ""
+
+                if logo:
+                    logo_attribute = (
+                        f' tvg-logo="{m3u_escape(logo)}"'
+                    )
+
                 display_name = tvg_name
 
             else:
 
                 tvg_id = ""
+
                 tvg_name = m3u_escape(
                     stream_name
                 )
+
+                logo_attribute = ""
 
                 display_name = tvg_name
 
@@ -826,16 +1318,17 @@ def save_results(found, matches, epg_channels):
             file.write(
                 f'#EXTINF:-1 '
                 f'tvg-id="{tvg_id}" '
-                f'tvg-name="{tvg_name}" '
+                f'tvg-name="{tvg_name}"'
+                f'{logo_attribute} '
                 f'group-title="{group}",'
                 f'{display_name}\n'
             )
 
             file.write(url + "\n\n")
 
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
     # 3. ПОДРОБНЫЙ ОТЧЁТ
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
 
     with open(
         "streams_report.txt",
@@ -843,12 +1336,21 @@ def save_results(found, matches, epg_channels):
         encoding="utf-8"
     ) as file:
 
-        file.write("=" * 70 + "\n")
-        file.write("ОТЧЁТ ПО НАЙДЕННЫМ ПОТОКАМ\n")
-        file.write("=" * 70 + "\n")
+        file.write("=" * 75 + "\n")
+        file.write("ОБЩИЙ ОТЧЁТ ПО IPTV FINDER\n")
+        file.write("=" * 75 + "\n")
 
-        file.write(f"Узел: {IP}\n")
-        file.write(f"Дата: {datetime.now()}\n\n")
+        file.write(
+            f"Дата: {datetime.now()}\n\n"
+        )
+
+        file.write(
+            f"Всего EPG-записей: {len(all_epg)}\n"
+        )
+
+        file.write(
+            f"Русскоязычных EPG-записей: {len(russian_epg)}\n"
+        )
 
         file.write(
             f"Проверено URL: {stats['checked']}\n"
@@ -870,16 +1372,69 @@ def save_results(found, matches, epg_channels):
             f"Совпадений EPG: {len(matches)}\n"
         )
 
-        for url in found:
+        file.write(
+            f"Неоднозначных совпадений: {len(ambiguous)}\n"
+        )
 
-            file.write("\n" + "=" * 50 + "\n")
+        for server, title in (
+            ("SERVER_1", SERVER_1_IP),
+            ("SERVER_2", SERVER_2_IP),
+        ):
+
+            item = server_stats[server]
+
+            file.write("\n")
+            file.write("-" * 60 + "\n")
 
             file.write(
-                f"Канал: {make_name(url)}\n"
+                f"{server} ({title})\n"
             )
 
             file.write(
-                f"Группа: {get_group(url)}\n"
+                f"Проверено: {item['checked']}\n"
+            )
+
+            file.write(
+                f"Рабочих: {item['ok']}\n"
+            )
+
+            file.write(
+                f"Ошибок: {item['errors']}\n"
+            )
+
+            file.write(
+                f"Некорректных: {item['bad']}\n"
+            )
+
+        for record in found:
+
+            url = record["url"]
+
+            file.write("\n")
+            file.write("=" * 60 + "\n")
+
+            file.write(
+                f"Сервер: {record['server']}\n"
+            )
+
+            file.write(
+                f"Канал: {make_name(record)}\n"
+            )
+
+            file.write(
+                f"Техническое имя: {record['technical_name']}\n"
+            )
+
+            file.write(
+                f"Группа: {get_group(record)}\n"
+            )
+
+            file.write(
+                f"Источник поиска: {record['discovery']}\n"
+            )
+
+            file.write(
+                f"Порт: {get_port(record)}\n"
             )
 
             file.write(
@@ -908,9 +1463,9 @@ def save_results(found, matches, epg_channels):
                     "EPG: совпадение не найдено\n"
                 )
 
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
     # 4. КАТАЛОГ РУССКОЯЗЫЧНЫХ EPG-КАНАЛОВ
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
 
     with open(
         "epg_russian_channels.txt",
@@ -918,31 +1473,78 @@ def save_results(found, matches, epg_channels):
         encoding="utf-8"
     ) as file:
 
-        for channel_id, channel in epg_channels.items():
+        file.write(
+            "РУССКОЯЗЫЧНЫЕ КАНАЛЫ EPG\n"
+        )
+
+        file.write("=" * 70 + "\n\n")
+
+        for channel_id, channel in sorted(
+            russian_epg.items()
+        ):
+
+            file.write(
+                f"ID: {channel_id}\n"
+            )
+
+            file.write(
+                f"Названия: {' | '.join(channel['names'])}\n"
+            )
+
+            file.write(
+                f"Языки: {', '.join(channel['languages'])}\n"
+            )
+
+            if channel.get("logo"):
+                file.write(
+                    f"Логотип: {channel['logo']}\n"
+                )
 
             file.write("\n")
-            file.write(f"ID: {channel_id}\n")
 
-            for name in channel["names"]:
+    # ------------------------------------------------------------------------
+    # 5. ВСЕ EPG-ЗАПИСИ
+    # ------------------------------------------------------------------------
 
-                file.write(
-                    f"NAME: {name}\n"
-                )
+    with open(
+        "epg_all_channels.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
 
-            for alias in sorted(channel["aliases"]):
+        file.write(
+            "ПОЛНЫЙ КАТАЛОГ EPG\n"
+        )
 
-                file.write(
-                    f"ALIAS: {alias}\n"
-                )
+        file.write("=" * 70 + "\n\n")
 
-    # --------------------------------------------------------------------------
-    # 5. EPG-КАНАЛЫ БЕЗ СОПОСТАВЛЕНИЯ
-    # --------------------------------------------------------------------------
+        for channel_id, channel in sorted(
+            all_epg.items()
+        ):
 
-    matched_ids = {
-        item["id"]
-        for item in matches.values()
-    }
+            file.write(
+                f"ID: {channel_id}\n"
+            )
+
+            file.write(
+                f"Названия: {' | '.join(channel['names'])}\n"
+            )
+
+            file.write(
+                f"Языки: {', '.join(channel['languages'])}\n"
+            )
+
+            file.write("\n")
+
+    # ------------------------------------------------------------------------
+    # 6. ПОТОКИ БЕЗ EPG
+    # ------------------------------------------------------------------------
+
+    without_epg = [
+        item
+        for item in found
+        if item["url"] not in matches
+    ]
 
     with open(
         "epg_unmatched.txt",
@@ -950,197 +1552,214 @@ def save_results(found, matches, epg_channels):
         encoding="utf-8"
     ) as file:
 
-        for channel_id, channel in epg_channels.items():
-
-            if channel_id not in matched_ids:
-
-                file.write("\n")
-                file.write(
-                    f"ID: {channel_id}\n"
-                )
-
-                for name in channel["names"]:
-
-                    file.write(name + "\n")
-
-    # --------------------------------------------------------------------------
-    # 6. СТАТИСТИКА ПО ГРУППАМ
-    # --------------------------------------------------------------------------
-
-    group_stats = {}
-
-    for url in found:
-
-        group = get_group(url)
-
-        group_stats[group] = (
-            group_stats.get(group, 0) + 1
+        file.write(
+            "НАЙДЕННЫЕ ПОТОКИ БЕЗ СОВПАДЕНИЯ EPG\n"
         )
 
-    log.info("-" * 65)
-    log.info("КАНАЛЫ ПО ГРУППАМ")
+        file.write("=" * 70 + "\n\n")
 
-    for group, count in group_stats.items():
+        for record in without_epg:
 
-        log.info(
-            "%s: %d",
-            group,
-            count
+            file.write(
+                f"{make_name(record)}\n"
+            )
+
+            file.write(
+                f"Сервер: {record['server']}\n"
+            )
+
+            file.write(
+                f"URL: {record['url']}\n\n"
+            )
+
+    # ------------------------------------------------------------------------
+    # 7. EPG БЕЗ НАЙДЕННОГО ПОТОКА
+    # ------------------------------------------------------------------------
+
+    matched_ids = {
+        item["id"]
+        for item in matches.values()
+    }
+
+    unmatched_epg = {
+        channel_id: channel
+        for channel_id, channel in all_epg.items()
+        if channel_id not in matched_ids
+    }
+
+    with open(
+        "epg_without_stream.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write(
+            "EPG-ЗАПИСИ БЕЗ НАЙДЕННОГО ПОТОКА\n"
         )
 
+        file.write("=" * 70 + "\n\n")
 
-# ==============================================================================
-#                              MAIN
-# ==============================================================================
+        for channel_id, channel in sorted(
+            unmatched_epg.items()
+        ):
+
+            file.write(
+                f"ID: {channel_id}\n"
+            )
+
+            file.write(
+                f"Названия: {' | '.join(channel['names'])}\n\n"
+            )
+
+    # ------------------------------------------------------------------------
+    # 8. НЕОДНОЗНАЧНЫЕ СОВПАДЕНИЯ
+    # ------------------------------------------------------------------------
+
+    with open(
+        "epg_ambiguous.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write(
+            "НЕОДНОЗНАЧНЫЕ СОВПАДЕНИЯ EPG\n"
+        )
+
+        file.write("=" * 70 + "\n\n")
+
+        for url, item in ambiguous.items():
+
+            file.write(
+                f"Поток: {make_name(item['stream'])}\n"
+            )
+
+            file.write(
+                f"URL: {url}\n"
+            )
+
+            file.write(
+                f"Первый кандидат: {item['first_id']} "
+                f"({item['first_score']:.3f})\n"
+            )
+
+            file.write(
+                f"Второй кандидат: {item['second_id']} "
+                f"({item['second_score']:.3f})\n\n"
+            )
+
+    # ------------------------------------------------------------------------
+    # 9. СПИСОК КАНДИДАТОВ ПОИСКА
+    # ------------------------------------------------------------------------
+
+    with open(
+        "search_candidates.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write(
+            "НАЙДЕННЫЕ ПОТОКИ И ИСТОЧНИК ИХ ОБНАРУЖЕНИЯ\n"
+        )
+
+        file.write("=" * 70 + "\n\n")
+
+        for record in found:
+
+            file.write(
+                f"{record['server']} | "
+                f"{record['discovery']} | "
+                f"{record['display_name']} | "
+                f"{record['url']}\n"
+            )
+
+    log.info("=" * 70)
+    log.info("СОХРАНЕНИЕ ЗАВЕРШЕНО")
+    log.info("Рабочих потоков: %d", len(found))
+    log.info("EPG-сопоставлений: %d", len(matches))
+    log.info("Потоков без EPG: %d", len(without_epg))
+    log.info("EPG без потока: %d", len(unmatched_epg))
+
+
+# ============================================================================
+# ГЛАВНАЯ ФУНКЦИЯ
+# ============================================================================
 
 def main():
 
-    log.info("=" * 65)
-    log.info("ПОИСК РУССКИХ КАНАЛОВ НА УЗЛЕ")
-    log.info("Узел: %s", IP)
-    log.info("Дата: %s", datetime.now())
-    log.info("=" * 65)
+    started = time.time()
 
-    # --------------------------------------------------------------------------
-    # ЭТАП 1. Загрузка EPG
-    # --------------------------------------------------------------------------
+    log.info("")
+    log.info("=" * 75)
+    log.info("IPTV FINDER — ДВА СЕРВЕРА + ПОЛНЫЙ EPG")
+    log.info("=" * 75)
+
+    # ------------------------------------------------------------------------
+    # ЭТАП 1. ЗАГРУЗКА EPG ДО ПОИСКА
+    # ------------------------------------------------------------------------
 
     all_epg = load_epg()
+
+    if not all_epg:
+
+        log.warning(
+            "EPG не загружен. Поиск продолжится без EPG-кандидатов."
+        )
 
     russian_epg = filter_russian_epg(
         all_epg
     )
 
-    # --------------------------------------------------------------------------
-    # ЭТАП 2. Формирование очереди
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # ЭТАП 2. EPG И КАРТА СЕРВЕРОВ ФОРМИРУЮТ ОЧЕРЕДЬ
+    # ------------------------------------------------------------------------
 
-    queue = build_queue()
-
-    log.info(
-        "Всего уникальных URL в очереди: %d",
-        len(queue)
+    queue = build_queue(
+        all_epg
     )
 
-    log.info("Начинаем сканирование...\n")
+    if not queue:
 
-    # --------------------------------------------------------------------------
-    # ЭТАП 3. Сканирование
-    # --------------------------------------------------------------------------
+        log.error(
+            "Очередь проверки пуста."
+        )
 
-    found = []
+        return
 
-    last_report = time.time()
+    # ------------------------------------------------------------------------
+    # ЭТАП 3. МОНИТОРИНГ ОБОИХ СЕРВЕРОВ
+    # ------------------------------------------------------------------------
 
-    with ThreadPoolExecutor(
-        max_workers=MAX_WORKERS
-    ) as executor:
-
-        futures = {}
-
-        while queue or futures:
-
-            while queue and len(futures) < MAX_WORKERS:
-
-                url = queue.popleft()
-
-                future = executor.submit(
-                    check_url,
-                    url
-                )
-
-                futures[future] = url
-
-            if not futures:
-                break
-
-            completed = as_completed(
-                list(futures)
-            )
-
-            for future in completed:
-
-                url = futures.pop(future)
-
-                try:
-
-                    result = future.result()
-
-                except Exception as error:
-
-                    log.error(
-                        "Ошибка обработки %s: %s",
-                        url,
-                        error
-                    )
-
-                    continue
-
-                if result:
-
-                    log.info(
-                        "[НАЙДЕН] %s",
-                        result
-                    )
-
-                    found.append(result)
-
-                # Периодический отчёт
-                now = time.time()
-
-                if now - last_report >= 12:
-
-                    log.info(
-                        "Прогресс → проверено: %d | "
-                        "найдено: %d | ошибок: %d | "
-                        "некорректных: %d | осталось: %d",
-
-                        stats["checked"],
-                        stats["ok"],
-                        stats["errors"],
-                        stats["bad"],
-                        len(queue)
-                    )
-
-                    last_report = now
-
-    # --------------------------------------------------------------------------
-    # ЭТАП 4. Удаление дублей
-    # --------------------------------------------------------------------------
-
-    found[:] = list(
-        dict.fromkeys(found)
+    found = scan_queue(
+        queue
     )
 
-    # --------------------------------------------------------------------------
-    # ЭТАП 5. Сопоставление EPG
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # ЭТАП 4. ПОВТОРНАЯ ПРИВЯЗКА EPG
+    # ------------------------------------------------------------------------
 
-    log.info("=" * 65)
-    log.info("СОПОСТАВЛЕНИЕ С EPG ONE")
-
-    matches = match_epg(
+    matches, ambiguous = match_epg(
         found,
-        russian_epg
+        all_epg
     )
 
-    # --------------------------------------------------------------------------
-    # ЭТАП 6. Сохранение
-    # --------------------------------------------------------------------------
+    # ------------------------------------------------------------------------
+    # ЭТАП 5. СОХРАНЕНИЕ
+    # ------------------------------------------------------------------------
 
     save_results(
         found,
         matches,
+        ambiguous,
+        all_epg,
         russian_epg
     )
 
-    # --------------------------------------------------------------------------
-    # ИТОГ
-    # --------------------------------------------------------------------------
+    elapsed = time.time() - started
 
-    log.info("=" * 65)
-    log.info("ИТОГОВЫЙ РЕЗУЛЬТАТ")
-    log.info("-" * 65)
+    log.info("")
+    log.info("=" * 75)
+    log.info("ИТОГОВАЯ СТАТИСТИКА")
+    log.info("=" * 75)
 
     log.info(
         "Проверено URL: %d",
@@ -1148,23 +1767,8 @@ def main():
     )
 
     log.info(
-        "Найдено рабочих потоков: %d",
+        "Рабочих потоков: %d",
         len(found)
-    )
-
-    log.info(
-        "Ошибок соединения: %d",
-        stats["errors"]
-    )
-
-    log.info(
-        "Некорректных ответов: %d",
-        stats["bad"]
-    )
-
-    log.info(
-        "Каналов EPG: %d",
-        len(russian_epg)
     )
 
     log.info(
@@ -1172,36 +1776,38 @@ def main():
         len(matches)
     )
 
-    log.info("-" * 65)
-
-    log.info("СОЗДАННЫЕ ФАЙЛЫ:")
-
     log.info(
-        "  all_streams.m3u — ЕДИНЫЙ ПЛЕЙЛИСТ"
+        "Неоднозначных совпадений: %d",
+        len(ambiguous)
     )
 
     log.info(
-        "  working_streams.txt — адреса потоков"
+        "Время выполнения: %.1f сек.",
+        elapsed
     )
 
-    log.info(
-        "  streams_report.txt — подробный отчёт"
-    )
+    log.info("=" * 75)
+    log.info("ГОТОВО")
 
-    log.info(
-        "  epg_russian_channels.txt — каталог EPG"
-    )
 
-    log.info(
-        "  epg_unmatched.txt — несопоставленные каналы"
-    )
-
-    log.info(
-        "  finder.log — журнал работы"
-    )
-
-    log.info("=" * 65)
-
+# ============================================================================
+# ЗАПУСК
+# ============================================================================
 
 if __name__ == "__main__":
-    main()
+
+    try:
+
+        main()
+
+    except KeyboardInterrupt:
+
+        log.warning(
+            "Работа остановлена пользователем."
+        )
+
+    except Exception:
+
+        log.exception(
+            "Критическая ошибка."
+        )
