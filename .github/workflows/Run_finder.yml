@@ -1,69 +1,88 @@
-
-
 name: IPTV Finder
 
 on:
   # Ручной запуск
   workflow_dispatch:
 
-  # По расписанию (каждый день в 03:00 UTC)
+  # Ежедневный запуск в 03:00 UTC
   schedule:
     - cron: "0 3 * * *"
 
-  # Запуск при пуше в main (по желанию — можно убрать)
+  # Запуск при пуше в main (при необходимости)
   # push:
   #   branches: [main]
 
 concurrency:
   group: iptv-finder
-  cancel-in-progress: false   # не прерывать уже идущий поиск
+  cancel-in-progress: false
 
 jobs:
   find-streams:
     runs-on: ubuntu-latest
-    timeout-minutes: 360      # 6 часов — скрипт долгий
+    timeout-minutes: 360
 
     permissions:
-      contents: write         # нужно для git commit + push
+      contents: write
 
     steps:
+      # ---------- Получение репозитория ----------
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # ---------- Python ----------
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
 
+      # ---------- Установка зависимостей ----------
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install requests urllib3
 
+      # ---------- Проверка скрипта ----------
+      - name: Verify Finder script
+        run: |
+          echo "=== Проверка Finder_channel.py ==="
+          pwd
+          ls -la
+
+          if [ ! -f "Finder_channel.py" ]; then
+            echo "::error::Finder_channel.py не найден в корне репозитория"
+            echo "=== Все Python-файлы ==="
+            find . -type f -name "*.py" -print
+            exit 1
+          fi
+
+          echo "Finder_channel.py найден"
+
+      # ---------- Запуск IPTV Finder ----------
       - name: Run IPTV Finder
         env:
-          # Можно переопределить переменные окружения при необходимости
           PYTHONUNBUFFERED: "1"
         run: |
-          python finder.py          # ← имя твоего файла
+          python -u Finder_channel.py
 
+      # ---------- Сводка результатов ----------
       - name: Show results summary
         if: always()
         run: |
           echo "=== Статус ==="
           cat Finder_result/finder_checkpoint_status.txt || true
+
           echo ""
           echo "=== Найденные потоки ==="
           wc -l Finder_result/finder_working_streams.txt || true
-          ls -la Finder_result/
 
-      # ---------- Автоматический коммит результатов ----------
-      # Работает только если в скрипте AUTO_GIT_COMMIT = True
-      # или если ты хочешь коммитить всегда
+          echo ""
+          echo "=== Содержимое Finder_result ==="
+          ls -lah Finder_result/ || true
 
+      # ---------- Коммит и push результатов ----------
       - name: Commit & push results
         if: success()
         run: |
@@ -78,4 +97,5 @@ jobs:
           fi
 
           git commit -m "Update IPTV Finder results $(date -u +'%Y-%m-%d %H:%M UTC')"
+
           git push
