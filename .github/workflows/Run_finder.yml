@@ -1,3 +1,4 @@
+
 name: Run Finder
 
 on:
@@ -6,14 +7,30 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: finder-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   run:
     runs-on: ubuntu-latest
     timeout-minutes: 360
 
+    env:
+      PYTHONUNBUFFERED: "1"
+      CHECKPOINT_DIR: checkpoints
+      RESULTS_DIR: results
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -22,29 +39,188 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
+          python -m pip install --upgrade pip
           pip install requests
 
-      - name: Run script
-        run: python Finder_channel.py
+      # --------------------------------------------------
+      # PREPARE DIRECTORIES
+      # --------------------------------------------------
 
-      - name: Commit results to repository
+      - name: Prepare working directories
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          
-          git add .
-          git diff --staged --quiet || git commit -m "Update results $(date -u +%Y-%m-%d_%H-%M)"
-          git push
+          mkdir -p checkpoints
+          mkdir -p results
+          mkdir -p backups
 
-      - name: Upload artifacts
+          touch checkpoints/.gitkeep
+          touch results/.gitkeep
+          touch backups/.gitkeep
+
+          echo "Структура каталогов подготовлена."
+
+      # --------------------------------------------------
+      # RESTORE PREVIOUS CHECKPOINTS
+      # --------------------------------------------------
+
+      - name: Restore previous intermediate results
+        run: |
+          echo "Проверка сохранённого состояния..."
+
+          if [ -d checkpoints ]; then
+            echo "Папка checkpoints найдена."
+
+            find checkpoints -maxdepth 2 -type f -print
+          else
+            echo "Предыдущих checkpoint нет."
+          fi
+
+          if [ -d results ]; then
+            echo "Папка results найдена."
+            find results -maxdepth 2 -type f -print
+          fi
+
+          echo "Восстановление файлов завершено."
+
+      # --------------------------------------------------
+      # RUN FINDER
+      # --------------------------------------------------
+
+      - name: Run Finder with continuous repository saving
+        shell: bash
+        run: |
+          set +e
+
+          BRANCH="${GITHUB_REF_NAME}"
+
+          echo "======================================"
+          echo "IPTV FINDER — CONTINUOUS SAVE"
+          echo "======================================"
+
+          echo "Время старта: $(date -u)"
+
+          python -u Finder_channel.py > finder.log 2>&1 &
+          FINDER_PID=$!
+
+          echo "Finder PID: ${FINDER_PID}"
+
+          save_intermediate() {
+            echo "Проверка новых результатов..."
+
+            git add -A -- checkpoints/ results/ backups/ '*.m3u' '*.txt' '*.csv' '*.json' '*.log'
+
+            if git diff --cached --quiet; then
+              echo "Новых файлов нет."
+              return 0
+            fi
+
+            git commit -m "Finder checkpoint $(date -u +%Y-%m-%d_%H-%M-%S)"
+
+            git fetch origin "${BRANCH}"
+
+            if ! git push origin "HEAD:${BRANCH}"; then
+              echo "Push не прошёл. Синхронизация..."
+
+              git pull --rebase origin "${BRANCH}"
+
+              git push origin "HEAD:${BRANCH}"
+            fi
+
+            echo "Промежуточные данные отправлены."
+          }
+
+          # Сохраняем каждые пять минут.
+          while kill -0 "${FINDER_PID}" 2>/dev/null; do
+            sleep 300
+
+            if kill -0 "${FINDER_PID}" 2>/dev/null; then
+              save_intermediate
+            fi
+          done
+
+          wait "${FINDER_PID}"
+          FINDER_STATUS=$?
+
+          echo "Finder завершён. Код: ${FINDER_STATUS}"
+
+          # Финальное сохранение.
+          save_intermediate
+
+          exit "${FINDER_STATUS}"
+
+      # --------------------------------------------------
+      # FINAL RESULT ORGANIZATION
+      # --------------------------------------------------
+
+      - name: Organize final reports
+        if: always()
+        run: |
+          echo "Проверка итоговых файлов..."
+
+          echo "Корневая папка:"
+          find . -maxdepth 1 -type f -print
+
+          echo "Промежуточные данные:"
+          find checkpoints -type f -print 2>/dev/null || true
+
+          echo "Результаты:"
+          find results -type f -print 2>/dev/null || true
+
+          echo "Резервные копии:"
+          find backups -type f -print 2>/dev/null || true
+
+      # --------------------------------------------------
+      # FINAL COMMIT
+      # --------------------------------------------------
+
+      - name: Commit all final results
+        if: always()
+        run: |
+          BRANCH="${GITHUB_REF_NAME}"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "Изменений для финального сохранения нет."
+          else
+            git commit -m "Finder final results $(date -u +%Y-%m-%d_%H-%M)"
+
+            git fetch origin "${BRANCH}"
+
+            git pull --rebase origin "${BRANCH}" || true
+
+            git push origin "HEAD:${BRANCH}"
+          fi
+
+      # --------------------------------------------------
+      # BACKUP ALL ARTIFACTS
+      # --------------------------------------------------
+
+      - name: Upload all Finder data
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results
+          name: finder-backup-${{ github.run_number }}
           path: |
+            checkpoints/**
+            results/**
+            backups/**
             *.m3u
             *.txt
             *.csv
-            results/**
+            *.json
+            *.log
+            *.db
+            *.sqlite
+            *.sqlite3
+            *.sqlite-wal
+            *.sqlite-shm
           retention-days: 14
+          if-no-files-found: warn
+
+      - name: Finish
+        if: always()
+        run: |
+          echo "======================================"
+          echo "FINDER WORKFLOW FINISHED"
+          echo "======================================"
+          echo "Дата: $(date -u)"
