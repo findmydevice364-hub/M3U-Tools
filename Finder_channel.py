@@ -1,3 +1,4 @@
+
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
@@ -11,11 +12,15 @@ import logging
 import sys
 import threading
 import unicodedata
+import json
+import sqlite3
+import signal
+import os
 
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from collections import deque, defaultdict
+from collections import defaultdict
 from datetime import datetime
 from difflib import SequenceMatcher
 from urllib.parse import urlparse
@@ -27,9 +32,28 @@ from urllib.parse import urlparse
 
 EPG_URL = "http://epg.one/epg2.xml.gz"
 
+SERVER_1_IP = "193.30.239.250"
+SERVER_2_IP = "217.113.17.129"
+
 TIMEOUT = 12
 MAX_WORKERS = 4
 REQUEST_DELAY = 0.05
+
+# Сколько заданий одновременно передавать исполнителю.
+# Не создаём сотни тысяч Future сразу.
+BATCH_SIZE = 250
+
+# Период сохранения результатов.
+CHECKPOINT_INTERVAL = 1000
+
+# SQLite-файл с результатами и состоянием поиска.
+DATABASE_FILE = "finder_checkpoint.sqlite3"
+
+# Повторно проверять адреса, завершившиеся сетевой ошибкой.
+RETRY_PREVIOUS_ERRORS = True
+
+# Не удалять существующую базу при запуске.
+RESET_CHECKPOINT = False
 
 RESOLUTIONS = [
     "_720x576",
@@ -42,21 +66,14 @@ RESOLUTIONS = [
 FUZZY_THRESHOLD = 0.93
 FUZZY_MARGIN = 0.04
 
-# Искать по всему каталогу EPG, а не только по русскоязычным записям.
 SEARCH_ALL_EPG = True
-
-# Дополнительный поиск по EPG на обоих серверах.
 EPG_SEARCH_SERVER_1 = True
 EPG_SEARCH_SERVER_2 = True
 
-# Максимальное количество вариантов имени для одной EPG-записи.
 EPG_MAX_SLUGS_PER_CHANNEL = 3
-
-# Не пытаться генерировать URL из слишком коротких названий.
 MIN_SLUG_LENGTH = 3
 MAX_SLUG_LENGTH = 48
 
-# Проверять только HLS-плейлисты.
 REQUIRE_HLS_MARKERS = True
 
 HEADERS = {
@@ -69,14 +86,6 @@ HEADERS = {
 
 
 # ============================================================================
-# СЕРВЕРЫ
-# ============================================================================
-
-SERVER_1_IP = "193.30.239.250"
-SERVER_2_IP = "217.113.17.129"
-
-
-# ============================================================================
 # КАРТА ПОРТОВ ПЕРВОГО СЕРВЕРА
 # ============================================================================
 
@@ -84,18 +93,23 @@ PORT_MAP = {
     16065: {
         "title": "Кино и Развлечения",
         "channels": [
-            "extreme", "eurokino", "kinosemya", "kinosvidanie",
-            "viju-megahit", "viju", "viju-plus", "vijuplus",
-            "viju-comedy", "viju-premiere", "viju-premier",
-            "viju-serial", "viju-planet", "viju-novella",
-            "viju-romantika", "viju-romantic", "viju-tv1000",
-            "kinohit", "kinopremera", "dom-kino", "domkino",
+            "extreme", "hollywood", "eurokino",
+            "kinosemya", "kinosvidanie",
+            "viju-megahit", "viju", "viju-plus",
+            "vijuplus", "viju-comedy",
+            "viju-premiere", "viju-premier",
+            "viju-serial", "viju-planet",
+            "viju-novella", "viju-romantika",
+            "viju-romantic", "viju-tv1000",
+            "kinohit", "kinopremera",
+            "dom-kino", "domkino",
             "russkiy-roman", "russkiy-bestseller",
             "russkiy-detektiv", "nashe-novoe-kino",
             "star-cinema", "star-family",
             "kinoujas", "horror", "scream", "ujas",
-            "amedia-hit", "amedia-premium", "kineko",
-            "komediya", "muzhskoe-kino", "kamedi",
+            "amedia-hit", "amedia-premium",
+            "kineko", "komediya",
+            "muzhskoe-kino", "kamedi",
         ]
     },
 
@@ -133,7 +147,8 @@ PORT_MAP = {
         "title": "Спорт (подписки)",
         "channels": [
             "boks-tv", "kamedi", "match-planeta",
-            "match-premer", "match-strana", "match-boets",
+            "match-premer", "match-strana",
+            "match-boets",
         ]
     },
 
@@ -150,18 +165,35 @@ PORT_MAP = {
     16060: {
         "title": "Отдельные трансляции",
         "channels": [
-            "match-strana", "match-planeta", "match-premer",
+            "match-strana", "match-planeta",
+            "match-premer",
         ]
     },
 }
 
 
 # ============================================================================
-# ИЗВЕСТНЫЕ КАНАЛЫ ВТОРОГО СЕРВЕРА
+# ПРИНУДИТЕЛЬНАЯ ПРОВЕРКА
 # ============================================================================
 
-# Сохраняем регистр и точные пути!
-# Mir, Mir24 и Ntvmir — разные адреса.
+FORCE_CHECK_URLS = [
+    {
+        "url": (
+            "http://193.30.239.250:16065/"
+            "streams/media/hollywood_720x576/index.m3u8"
+        ),
+        "server": "SERVER_1",
+        "technical_name": "hollywood_720x576",
+        "display_name": "Hollywood",
+        "group": "Кино и Развлечения",
+        "discovery": "FORCED",
+    },
+]
+
+
+# ============================================================================
+# ВТОРОЙ СЕРВЕР
+# ============================================================================
 
 SERVER_2_CHANNELS = [
     ("12kanal", "12 канал", "12kanal"),
@@ -224,7 +256,7 @@ logging.basicConfig(
         logging.FileHandler(
             "finder.log",
             encoding="utf-8",
-            mode="w"
+            mode="a"
         )
     ]
 )
@@ -233,35 +265,35 @@ log = logging.getLogger("finder")
 
 
 # ============================================================================
-# ОБЩЕЕ СОСТОЯНИЕ
+# ОСТАНОВКА ПО СИГНАЛУ
 # ============================================================================
 
-thread_local = threading.local()
+STOP_REQUESTED = False
 
-stats = {
-    "checked": 0,
-    "ok": 0,
-    "errors": 0,
-    "bad": 0,
-}
 
-stats_lock = threading.Lock()
+def request_stop(signum, frame):
+    global STOP_REQUESTED
 
-server_stats = defaultdict(
-    lambda: {
-        "checked": 0,
-        "ok": 0,
-        "errors": 0,
-        "bad": 0,
-    }
-)
+    STOP_REQUESTED = True
 
-server_stats_lock = threading.Lock()
+    log.warning(
+        "Получен сигнал остановки. "
+        "Завершаем текущую партию и сохраняем checkpoint."
+    )
+
+
+signal.signal(signal.SIGINT, request_stop)
+
+if hasattr(signal, "SIGTERM"):
+    signal.signal(signal.SIGTERM, request_stop)
 
 
 # ============================================================================
 # HTTP SESSION
 # ============================================================================
+
+thread_local = threading.local()
+
 
 def get_session():
 
@@ -279,7 +311,9 @@ def get_session():
                 read=0,
                 status=1,
                 backoff_factor=0.25,
-                status_forcelist=[429, 500, 502, 503, 504],
+                status_forcelist=[
+                    429, 500, 502, 503, 504
+                ],
                 allowed_methods=["GET"],
             )
         )
@@ -293,12 +327,164 @@ def get_session():
 
 
 # ============================================================================
+# SQLITE CHECKPOINT
+# ============================================================================
+
+def open_database():
+
+    if RESET_CHECKPOINT and os.path.exists(DATABASE_FILE):
+
+        os.remove(DATABASE_FILE)
+
+    connection = sqlite3.connect(
+        DATABASE_FILE,
+        timeout=60
+    )
+
+    connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA synchronous=NORMAL")
+    connection.execute("PRAGMA busy_timeout=60000")
+
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS checks (
+            url TEXT PRIMARY KEY,
+            status TEXT NOT NULL,
+            record_json TEXT NOT NULL,
+            error TEXT,
+            checked_at TEXT
+        )
+    """)
+
+    connection.execute("""
+        CREATE INDEX IF NOT EXISTS idx_checks_status
+        ON checks(status)
+    """)
+
+    connection.commit()
+
+    log.info(
+        "SQLite checkpoint: %s",
+        DATABASE_FILE
+    )
+
+    return connection
+
+
+def load_completed_urls(connection):
+
+    if RETRY_PREVIOUS_ERRORS:
+        query = """
+            SELECT url FROM checks
+            WHERE status IN ('ok', 'bad')
+        """
+    else:
+        query = """
+            SELECT url FROM checks
+            WHERE status IN ('ok', 'bad', 'error')
+        """
+
+    return {
+        row[0]
+        for row in connection.execute(query)
+    }
+
+
+def load_previous_statistics(connection):
+
+    result = {
+        "checked": 0,
+        "ok": 0,
+        "bad": 0,
+        "errors": 0,
+    }
+
+    for status, count in connection.execute(
+        "SELECT status, COUNT(*) FROM checks GROUP BY status"
+    ):
+
+        if status == "ok":
+            result["ok"] = count
+
+        elif status == "bad":
+            result["bad"] = count
+
+        elif status == "error":
+            result["errors"] = count
+
+    result["checked"] = (
+        result["ok"]
+        + result["bad"]
+        + result["errors"]
+    )
+
+    return result
+
+
+def load_found_from_database(connection):
+
+    found = []
+
+    for row in connection.execute(
+        "SELECT record_json FROM checks WHERE status='ok'"
+    ):
+
+        try:
+            found.append(json.loads(row[0]))
+
+        except Exception:
+            log.warning("Не удалось прочитать запись из checkpoint.")
+
+    unique = {}
+
+    for item in found:
+        unique[item["url"]] = item
+
+    return list(unique.values())
+
+
+def save_batch_to_database(connection, results):
+
+    connection.executemany(
+        """
+        INSERT INTO checks (
+            url, status, record_json, error, checked_at
+        )
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(url) DO UPDATE SET
+            status=excluded.status,
+            record_json=excluded.record_json,
+            error=excluded.error,
+            checked_at=excluded.checked_at
+        """,
+        [
+            (
+                record["url"],
+                status,
+                json.dumps(
+                    record,
+                    ensure_ascii=False
+                ),
+                error,
+                datetime.now().isoformat()
+            )
+            for record, status, error in results
+        ]
+    )
+
+    connection.commit()
+
+
+# ============================================================================
 # НОРМАЛИЗАЦИЯ
 # ============================================================================
 
 def normalize_name(value):
 
-    value = unicodedata.normalize("NFKC", value or "")
+    value = unicodedata.normalize(
+        "NFKC",
+        value or ""
+    )
+
     value = value.lower().strip()
 
     value = re.sub(
@@ -318,12 +504,10 @@ def normalize_name(value):
 
 def transliterate(value):
 
-    result = ""
-
-    for char in value.lower():
-        result += TRANSLIT.get(char, char)
-
-    return result
+    return "".join(
+        TRANSLIT.get(char, char)
+        for char in value.lower()
+    )
 
 
 def make_aliases(name):
@@ -339,12 +523,7 @@ def make_aliases(name):
         transliterate(normalized)
     )
 
-    variants = [
-        normalized,
-        latin,
-    ]
-
-    for value in variants:
+    for value in (normalized, latin):
 
         if not value:
             continue
@@ -375,37 +554,20 @@ def make_slug_candidates(name):
         if not value:
             continue
 
-        compact = re.sub(
-            r"[^a-z0-9]+",
-            "",
-            value
-        )
+        candidates = [
+            re.sub(r"[^a-z0-9]+", "", value),
+            re.sub(r"[^a-z0-9]+", "-", value).strip("-"),
+            re.sub(r"[^a-z0-9]+", "_", value).strip("_"),
+        ]
 
-        hyphen = re.sub(
-            r"[^a-z0-9]+",
-            "-",
-            value
-        ).strip("-")
-
-        underscore = re.sub(
-            r"[^a-z0-9]+",
-            "_",
-            value
-        ).strip("_")
-
-        for candidate in (
-            compact,
-            hyphen,
-            underscore,
-        ):
+        for candidate in candidates:
 
             if (
                 MIN_SLUG_LENGTH <= len(candidate)
                 <= MAX_SLUG_LENGTH
+                and candidate not in result
             ):
-
-                if candidate not in result:
-                    result.append(candidate)
+                result.append(candidate)
 
     return result[:EPG_MAX_SLUGS_PER_CHANNEL]
 
@@ -419,7 +581,6 @@ KNOWN_ALIASES = set()
 for port_data in PORT_MAP.values():
 
     for channel_name in port_data["channels"]:
-
         KNOWN_ALIASES.update(
             make_aliases(channel_name)
         )
@@ -465,7 +626,9 @@ def load_epg():
 
         for event, element in context:
 
-            if element.tag.endswith("channel"):
+            tag = element.tag.split("}")[-1]
+
+            if tag == "channel":
 
                 channel_id = element.attrib.get(
                     "id",
@@ -476,12 +639,14 @@ def load_epg():
                 languages = []
                 logo = ""
 
-                for display in element:
+                for child in element:
 
-                    if display.tag.endswith("display-name"):
+                    child_tag = child.tag.split("}")[-1]
+
+                    if child_tag == "display-name":
 
                         name = "".join(
-                            display.itertext()
+                            child.itertext()
                         ).strip()
 
                         if name:
@@ -489,8 +654,8 @@ def load_epg():
                             names.append(name)
 
                             lang = (
-                                display.attrib.get("lang")
-                                or display.attrib.get(
+                                child.attrib.get("lang")
+                                or child.attrib.get(
                                     "{http://www.w3.org/XML/1998/namespace}lang"
                                 )
                                 or ""
@@ -498,9 +663,9 @@ def load_epg():
 
                             languages.append(lang.lower())
 
-                    elif display.tag.endswith("icon"):
+                    elif child_tag == "icon":
 
-                        logo = display.attrib.get(
+                        logo = child.attrib.get(
                             "src",
                             ""
                         ).strip()
@@ -526,7 +691,7 @@ def load_epg():
 
                 element.clear()
 
-            elif element.tag.endswith("programme"):
+            elif tag == "programme":
 
                 element.clear()
 
@@ -548,7 +713,7 @@ def load_epg():
 
 
 # ============================================================================
-# ФИЛЬТРАЦИЯ РУССКОЯЗЫЧНЫХ EPG
+# РУССКОЯЗЫЧНЫЕ EPG
 # ============================================================================
 
 def is_russian_channel(channel):
@@ -616,6 +781,14 @@ def make_record(
     }
 
 
+DISCOVERY_PRIORITY = {
+    "EPG": 1,
+    "PORT_MAP": 2,
+    "KNOWN_SERVER_2": 3,
+    "FORCED": 4,
+}
+
+
 # ============================================================================
 # ПОСТРОЕНИЕ ОЧЕРЕДИ
 # ============================================================================
@@ -623,33 +796,34 @@ def make_record(
 def build_queue(epg_channels):
 
     records = {}
-    queue = deque()
 
     def add_record(record):
 
         url = record["url"]
 
-        if url not in records:
+        old_record = records.get(url)
 
+        if old_record is None:
             records[url] = record
-            queue.append(record)
+            return
 
-        else:
+        old_priority = DISCOVERY_PRIORITY.get(
+            old_record["discovery"],
+            0
+        )
 
-            # Сохраняем более надёжную информацию
-            # из известной карты, если она появилась позднее.
+        new_priority = DISCOVERY_PRIORITY.get(
+            record["discovery"],
+            0
+        )
 
-            if records[url]["discovery"] == "EPG":
-
-                if record["discovery"] != "EPG":
-                    records[url] = record
+        if new_priority > old_priority:
+            records[url] = record
 
     log.info("=" * 70)
     log.info("ПОСТРОЕНИЕ ОЧЕРЕДИ ПОИСКА")
 
-    # ------------------------------------------------------------------------
-    # 1. СТАРАЯ КАРТА ПЕРВОГО СЕРВЕРА
-    # ------------------------------------------------------------------------
+    # 1. Первый сервер.
 
     for port, data in PORT_MAP.items():
 
@@ -689,9 +863,7 @@ def build_queue(epg_channels):
                         )
                     )
 
-    # ------------------------------------------------------------------------
-    # 2. ИЗВЕСТНЫЕ АДРЕСА ВТОРОГО СЕРВЕРА
-    # ------------------------------------------------------------------------
+    # 2. Второй сервер.
 
     log.info(
         "Сервер 2 | известных каналов: %d",
@@ -716,9 +888,34 @@ def build_queue(epg_channels):
             )
         )
 
-    # ------------------------------------------------------------------------
-    # 3. ДОПОЛНИТЕЛЬНЫЙ ПОИСК ПО ВСЕМУ EPG
-    # ------------------------------------------------------------------------
+    # 3. Принудительные адреса.
+
+    log.info("ДОБАВЛЕНИЕ ПРИНУДИТЕЛЬНЫХ ПРОВЕРОК")
+
+    for item in FORCE_CHECK_URLS:
+
+        parsed = urlparse(item["url"])
+
+        forced_record = {
+            "url": item["url"],
+            "server": item["server"],
+            "host": parsed.hostname or "",
+            "port": parsed.port,
+            "technical_name": item["technical_name"],
+            "display_name": item["display_name"],
+            "group": item["group"],
+            "discovery": "FORCED",
+        }
+
+        add_record(forced_record)
+
+        log.info(
+            "[FORCED] %s | %s",
+            item["display_name"],
+            item["url"]
+        )
+
+    # 4. Полный EPG.
 
     if SEARCH_ALL_EPG:
 
@@ -736,10 +933,6 @@ def build_queue(epg_channels):
                 )
 
                 for slug in slugs:
-
-                    # --------------------------------------------------------
-                    # Первый сервер: подтверждённый шаблон URL
-                    # --------------------------------------------------------
 
                     if EPG_SEARCH_SERVER_1:
 
@@ -764,10 +957,6 @@ def build_queue(epg_channels):
                                     )
                                 )
 
-                    # --------------------------------------------------------
-                    # Второй сервер: подтверждённый шаблон URL
-                    # --------------------------------------------------------
-
                     if EPG_SEARCH_SERVER_2:
 
                         url = (
@@ -786,25 +975,25 @@ def build_queue(epg_channels):
                             )
                         )
 
+    queue = list(records.values())
+
     log.info("=" * 70)
-    log.info(
-        "Всего уникальных URL для проверки: %d",
-        len(queue)
-    )
+    log.info("Всего уникальных URL для проверки: %d", len(queue))
 
-    log.info(
-        "Первый сервер: %d",
-        sum(
+    for server in ("SERVER_1", "SERVER_2"):
+
+        count = sum(
             1 for item in queue
-            if item["server"] == "SERVER_1"
+            if item["server"] == server
         )
-    )
+
+        log.info("%s: %d", server, count)
 
     log.info(
-        "Второй сервер: %d",
+        "Принудительных URL: %d",
         sum(
             1 for item in queue
-            if item["server"] == "SERVER_2"
+            if item["discovery"] == "FORCED"
         )
     )
 
@@ -830,7 +1019,7 @@ def is_valid_m3u8(response):
     if not REQUIRE_HLS_MARKERS:
         return True
 
-    hls_markers = (
+    markers = (
         "#EXTINF",
         "#EXT-X-STREAM-INF",
         "#EXT-X-TARGETDURATION",
@@ -841,172 +1030,249 @@ def is_valid_m3u8(response):
 
     return any(
         marker in content
-        for marker in hls_markers
+        for marker in markers
     )
 
 
 # ============================================================================
 # ПРОВЕРКА ОДНОГО URL
 # ============================================================================
+# Возвращает запись и статус. SQLite изменяет только главный поток.
+# ============================================================================
 
 def check_url(record):
-
-    url = record["url"]
-    server = record["server"]
 
     try:
 
         response = get_session().get(
-            url,
+            record["url"],
             timeout=TIMEOUT,
             allow_redirects=True
         )
 
-        time.sleep(REQUEST_DELAY)
-
-        with stats_lock:
-
-            stats["checked"] += 1
-
-        with server_stats_lock:
-
-            server_stats[server]["checked"] += 1
-
-        if is_valid_m3u8(response):
-
-            with stats_lock:
-                stats["ok"] += 1
-
-            with server_stats_lock:
-                server_stats[server]["ok"] += 1
-
-            return record
-
-        with stats_lock:
-            stats["bad"] += 1
-
-        with server_stats_lock:
-            server_stats[server]["bad"] += 1
-
-        return None
-
-    except requests.RequestException:
-
-        with stats_lock:
-
-            stats["checked"] += 1
-            stats["errors"] += 1
-
-        with server_stats_lock:
-
-            server_stats[server]["checked"] += 1
-            server_stats[server]["errors"] += 1
+        try:
+            valid = is_valid_m3u8(response)
+        finally:
+            response.close()
 
         time.sleep(REQUEST_DELAY)
 
-        return None
+        if valid:
+            return record, "ok", None
+
+        return record, "bad", None
+
+    except requests.RequestException as error:
+
+        return record, "error", str(error)
 
     except Exception as error:
 
-        log.debug(
-            "Ошибка проверки %s: %s",
-            url,
-            error
-        )
-
-        return None
+        return record, "error", repr(error)
 
 
 # ============================================================================
-# МОНИТОРИНГ ОЧЕРЕДИ
+# МОНИТОРИНГ С ВОЗОБНОВЛЕНИЕМ
 # ============================================================================
 
-def scan_queue(queue):
+def scan_queue(queue, connection):
+
+    global STOP_REQUESTED
 
     total = len(queue)
 
-    found = []
+    completed_urls = load_completed_urls(
+        connection
+    )
+
+    previous_stats = load_previous_statistics(
+        connection
+    )
+
+    found = load_found_from_database(
+        connection
+    )
 
     log.info("=" * 70)
-    log.info("НАЧАЛО МОНИТОРИНГА")
+    log.info("ВОЗОБНОВЛЯЕМЫЙ МОНИТОРИНГ")
     log.info("Всего URL: %d", total)
     log.info("Потоков: %d", MAX_WORKERS)
+    log.info("Размер партии: %d", BATCH_SIZE)
+    log.info("Уже завершено ранее: %d", len(completed_urls))
+    log.info("Ранее найдено рабочих потоков: %d", len(found))
 
-    start_time = time.time()
+    pending = [
+        record
+        for record in queue
+        if record["url"] not in completed_urls
+    ]
 
-    with ThreadPoolExecutor(
+    log.info(
+        "Осталось проверить в этом запуске: %d",
+        len(pending)
+    )
+
+    if not pending:
+
+        log.info("Все адреса уже проверены. Используем сохранённые результаты.")
+        return found
+
+    started = time.time()
+
+    processed_this_run = 0
+    results_buffer = []
+
+    executor = ThreadPoolExecutor(
         max_workers=MAX_WORKERS
-    ) as executor:
+    )
 
-        futures = [
-            executor.submit(check_url, record)
-            for record in queue
-        ]
+    try:
 
-        for future in as_completed(futures):
+        for offset in range(0, len(pending), BATCH_SIZE):
 
-            result = future.result()
+            if STOP_REQUESTED:
+                break
 
-            if result:
+            batch = pending[
+                offset:offset + BATCH_SIZE
+            ]
 
-                found.append(result)
+            futures = {
+                executor.submit(check_url, record): record
+                for record in batch
+            }
 
-                log.info(
-                    "[FOUND] %s | %s | %s",
-                    result["server"],
-                    result["display_name"],
-                    result["url"]
+            batch_results = []
+
+            for future in as_completed(futures):
+
+                try:
+                    record, status, error = future.result()
+
+                except Exception as exception:
+
+                    record = futures[future]
+                    status = "error"
+                    error = repr(exception)
+
+                batch_results.append(
+                    (record, status, error)
                 )
 
-            with stats_lock:
+            # Сначала сохраняем всю партию в SQLite.
+            save_batch_to_database(
+                connection,
+                batch_results
+            )
 
-                checked = stats["checked"]
-                ok = stats["ok"]
-                errors = stats["errors"]
-                bad = stats["bad"]
+            processed_this_run += len(batch_results)
 
-            if checked and checked % 100 == 0:
+            completed_urls.update(
+                record["url"]
+                for record, status, error in batch_results
+            )
+
+            # Добавляем найденные рабочие потоки.
+            for record, status, error in batch_results:
+
+                if status == "ok":
+
+                    found.append(record)
+
+                    log.info(
+                        "[FOUND] [%s] [%s] %s | %s",
+                        record["discovery"],
+                        record["server"],
+                        record["display_name"],
+                        record["url"]
+                    )
+
+            # Периодически выводим статистику.
+            if (
+                processed_this_run % CHECKPOINT_INTERVAL < BATCH_SIZE
+                or STOP_REQUESTED
+                or processed_this_run == len(pending)
+            ):
+
+                current_stats = load_previous_statistics(
+                    connection
+                )
+
+                done = len(completed_urls)
 
                 remaining = max(
                     0,
-                    total - checked
+                    total - done
+                )
+
+                elapsed = time.time() - started
+
+                speed = (
+                    processed_this_run / elapsed
+                    if elapsed > 0 else 0
                 )
 
                 log.info(
                     "Прогресс: %d/%d | найдено: %d | "
-                    "ошибок: %d | некорректных: %d | осталось: %d",
-                    checked,
+                    "ошибок: %d | некорректных: %d | "
+                    "осталось: %d | скорость: %.1f URL/с",
+                    done,
                     total,
-                    ok,
-                    errors,
-                    bad,
-                    remaining
+                    current_stats["ok"],
+                    current_stats["errors"],
+                    current_stats["bad"],
+                    remaining,
+                    speed
                 )
 
-    elapsed = time.time() - start_time
+                log.info(
+                    "CHECKPOINT СОХРАНЁН | проверено в этом запуске: %d",
+                    processed_this_run
+                )
 
-    # Убираем повторения по точному URL.
+            if STOP_REQUESTED:
+                break
 
-    unique = {}
+    finally:
 
-    for item in found:
-        unique[item["url"]] = item
+        executor.shutdown(
+            wait=True,
+            cancel_futures=True
+        )
 
-    found = list(unique.values())
+        connection.commit()
+
+    # Перечитываем результаты из SQLite:
+    # это исключает потерю результатов и повторов.
+    found = load_found_from_database(
+        connection
+    )
+
+    current_stats = load_previous_statistics(
+        connection
+    )
+
+    elapsed = time.time() - started
 
     log.info("=" * 70)
-    log.info("МОНИТОРИНГ ЗАВЕРШЁН")
-    log.info("Проверено: %d", stats["checked"])
+
+    if STOP_REQUESTED:
+        log.warning("МОНИТОРИНГ ПРИОСТАНОВЛЕН.")
+        log.warning("Checkpoint сохранён. Продолжить можно следующим запуском.")
+    else:
+        log.info("МОНИТОРИНГ ЗАВЕРШЁН.")
+
+    log.info("Всего проверено: %d", current_stats["checked"])
     log.info("Найдено: %d", len(found))
-    log.info("Ошибок: %d", stats["errors"])
-    log.info("Некорректных ответов: %d", stats["bad"])
-    log.info("Время: %.1f сек.", elapsed)
+    log.info("Ошибок: %d", current_stats["errors"])
+    log.info("Некорректных: %d", current_stats["bad"])
+    log.info("Время текущего запуска: %.1f сек.", elapsed)
 
     return found
 
 
 # ============================================================================
-# ИМЕНА И ГРУППЫ ПОТОКОВ
+# ИМЕНА И ГРУППЫ
 # ============================================================================
 
 def make_name(record):
@@ -1025,10 +1291,7 @@ def get_port(record):
 
 def get_group(record):
 
-    return (
-        record.get("group")
-        or "Без категории"
-    )
+    return record.get("group") or "Без категории"
 
 
 # ============================================================================
@@ -1041,30 +1304,27 @@ def match_epg(streams, epg_channels):
     ambiguous = {}
 
     log.info("=" * 70)
-    log.info("ПОВТОРНОЕ СОПОСТАВЛЕНИЕ НАЙДЕННЫХ ПОТОКОВ С EPG")
+    log.info("ПОВТОРНАЯ ПРИВЯЗКА EPG")
 
-    for record in streams:
+    for index, record in enumerate(streams, 1):
 
         url = record["url"]
 
-        possible_names = [
+        names = [
             record.get("display_name", ""),
             record.get("technical_name", ""),
         ]
 
         stream_aliases = set()
 
-        for name in possible_names:
-
+        for name in names:
             stream_aliases.update(
                 make_aliases(name)
             )
 
         candidates = {}
 
-        # --------------------------------------------------------------------
-        # 1. ТОЧНОЕ СОВПАДЕНИЕ
-        # --------------------------------------------------------------------
+        # Точное совпадение.
 
         for channel_id, channel in epg_channels.items():
 
@@ -1073,18 +1333,15 @@ def match_epg(streams, epg_channels):
             )
 
             if common:
-
                 candidates[channel_id] = 1.0
 
-        # --------------------------------------------------------------------
-        # 2. ПРИБЛИЗИТЕЛЬНОЕ СОВПАДЕНИЕ
-        # --------------------------------------------------------------------
+        # Приблизительное совпадение.
 
         if not candidates:
 
             normalized_names = [
                 normalize_name(name)
-                for name in possible_names
+                for name in names
                 if normalize_name(name)
             ]
 
@@ -1094,7 +1351,6 @@ def match_epg(streams, epg_channels):
 
                 for stream_name in normalized_names:
 
-                    # Не сравниваем слишком короткие имена.
                     if len(stream_name) < 4:
                         continue
 
@@ -1115,7 +1371,6 @@ def match_epg(streams, epg_channels):
                         )
 
                 if best_score >= FUZZY_THRESHOLD:
-
                     candidates[channel_id] = best_score
 
         ranked = sorted(
@@ -1171,50 +1426,32 @@ def match_epg(streams, epg_channels):
                 best_score
             )
 
-    log.info(
-        "Успешных совпадений EPG: %d",
-        len(matches)
-    )
+        if index % 100 == 0:
+            log.info(
+                "EPG сопоставление: %d/%d",
+                index,
+                len(streams)
+            )
 
-    log.info(
-        "Неоднозначных совпадений: %d",
-        len(ambiguous)
-    )
+    log.info("Совпадений EPG: %d", len(matches))
+    log.info("Неоднозначных совпадений: %d", len(ambiguous))
 
     return matches, ambiguous
 
 
 # ============================================================================
-# M3U ФОРМАТИРОВАНИЕ
+# M3U
 # ============================================================================
 
 def m3u_escape(value):
 
-    value = str(value or "")
-
     return (
-        value
+        str(value or "")
         .replace("&", "&amp;")
         .replace('"', "&quot;")
         .replace("\r", " ")
         .replace("\n", " ")
     )
-
-
-# ============================================================================
-# СОХРАНЕНИЕ ТЕКСТОВЫХ СПИСКОВ
-# ============================================================================
-
-def save_text_list(filename, lines):
-
-    with open(
-        filename,
-        "w",
-        encoding="utf-8"
-    ) as file:
-
-        for line in lines:
-            file.write(str(line) + "\n")
 
 
 # ============================================================================
@@ -1226,27 +1463,29 @@ def save_results(
     matches,
     ambiguous,
     all_epg,
-    russian_epg
+    russian_epg,
+    connection
 ):
 
     log.info("=" * 70)
     log.info("СОХРАНЕНИЕ РЕЗУЛЬТАТОВ")
 
-    # ------------------------------------------------------------------------
-    # 1. РАБОЧИЕ URL
-    # ------------------------------------------------------------------------
-
-    save_text_list(
-        "working_streams.txt",
-        [
-            item["url"]
-            for item in found
-        ]
+    current_stats = load_previous_statistics(
+        connection
     )
 
-    # ------------------------------------------------------------------------
-    # 2. ЕДИНЫЙ M3U
-    # ------------------------------------------------------------------------
+    # 1. Рабочие URL.
+
+    with open(
+        "working_streams.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        for item in found:
+            file.write(item["url"] + "\n")
+
+    # 2. Единый M3U.
 
     with open(
         "all_streams.m3u",
@@ -1255,14 +1494,8 @@ def save_results(
     ) as file:
 
         file.write("#EXTM3U\n")
-
-        file.write(
-            "#PLAYLIST:Общий плейлист двух серверов\n"
-        )
-
-        file.write(
-            f"#Generated:{datetime.now()}\n\n"
-        )
+        file.write("#PLAYLIST:Общий плейлист двух серверов\n")
+        file.write(f"#Generated:{datetime.now()}\n\n")
 
         for record in sorted(
             found,
@@ -1274,7 +1507,6 @@ def save_results(
         ):
 
             url = record["url"]
-
             stream_name = make_name(record)
             group = get_group(record)
 
@@ -1282,13 +1514,8 @@ def save_results(
 
                 item = matches[url]
 
-                tvg_id = m3u_escape(
-                    item["id"]
-                )
-
-                tvg_name = m3u_escape(
-                    item["name"]
-                )
+                tvg_id = m3u_escape(item["id"])
+                tvg_name = m3u_escape(item["name"])
 
                 logo = item.get("logo", "")
 
@@ -1304,31 +1531,22 @@ def save_results(
             else:
 
                 tvg_id = ""
-
-                tvg_name = m3u_escape(
-                    stream_name
-                )
-
+                tvg_name = m3u_escape(stream_name)
                 logo_attribute = ""
-
                 display_name = tvg_name
-
-            group = m3u_escape(group)
 
             file.write(
                 f'#EXTINF:-1 '
                 f'tvg-id="{tvg_id}" '
                 f'tvg-name="{tvg_name}"'
                 f'{logo_attribute} '
-                f'group-title="{group}",'
+                f'group-title="{m3u_escape(group)}",'
                 f'{display_name}\n'
             )
 
             file.write(url + "\n\n")
 
-    # ------------------------------------------------------------------------
-    # 3. ПОДРОБНЫЙ ОТЧЁТ
-    # ------------------------------------------------------------------------
+    # 3. Подробный отчёт.
 
     with open(
         "streams_report.txt",
@@ -1337,135 +1555,60 @@ def save_results(
     ) as file:
 
         file.write("=" * 75 + "\n")
-        file.write("ОБЩИЙ ОТЧЁТ ПО IPTV FINDER\n")
-        file.write("=" * 75 + "\n")
+        file.write("ОБЩИЙ ОТЧЁТ IPTV FINDER\n")
+        file.write("=" * 75 + "\n\n")
 
-        file.write(
-            f"Дата: {datetime.now()}\n\n"
-        )
+        file.write(f"Дата: {datetime.now()}\n")
+        file.write(f"Всего EPG: {len(all_epg)}\n")
+        file.write(f"Русскоязычных EPG: {len(russian_epg)}\n")
+        file.write(f"Проверено URL: {current_stats['checked']}\n")
+        file.write(f"Рабочих потоков: {len(found)}\n")
+        file.write(f"Ошибок: {current_stats['errors']}\n")
+        file.write(f"Некорректных ответов: {current_stats['bad']}\n")
+        file.write(f"Совпадений EPG: {len(matches)}\n")
+        file.write(f"Неоднозначных совпадений: {len(ambiguous)}\n")
 
-        file.write(
-            f"Всего EPG-записей: {len(all_epg)}\n"
-        )
-
-        file.write(
-            f"Русскоязычных EPG-записей: {len(russian_epg)}\n"
-        )
-
-        file.write(
-            f"Проверено URL: {stats['checked']}\n"
-        )
-
-        file.write(
-            f"Рабочих потоков: {len(found)}\n"
-        )
-
-        file.write(
-            f"Ошибок соединения: {stats['errors']}\n"
-        )
-
-        file.write(
-            f"Некорректных ответов: {stats['bad']}\n"
-        )
-
-        file.write(
-            f"Совпадений EPG: {len(matches)}\n"
-        )
-
-        file.write(
-            f"Неоднозначных совпадений: {len(ambiguous)}\n"
-        )
-
-        for server, title in (
+        for server, address in (
             ("SERVER_1", SERVER_1_IP),
             ("SERVER_2", SERVER_2_IP),
         ):
 
-            item = server_stats[server]
+            file.write("\n" + "-" * 60 + "\n")
+            file.write(f"{server}: {address}\n")
 
-            file.write("\n")
-            file.write("-" * 60 + "\n")
+            item_stats = defaultdict(int)
 
-            file.write(
-                f"{server} ({title})\n"
-            )
+            for item in found:
+                if item["server"] == server:
+                    item_stats["ok"] += 1
 
-            file.write(
-                f"Проверено: {item['checked']}\n"
-            )
-
-            file.write(
-                f"Рабочих: {item['ok']}\n"
-            )
-
-            file.write(
-                f"Ошибок: {item['errors']}\n"
-            )
-
-            file.write(
-                f"Некорректных: {item['bad']}\n"
-            )
+            file.write(f"Рабочих потоков: {item_stats['ok']}\n")
 
         for record in found:
 
             url = record["url"]
 
-            file.write("\n")
-            file.write("=" * 60 + "\n")
-
-            file.write(
-                f"Сервер: {record['server']}\n"
-            )
-
-            file.write(
-                f"Канал: {make_name(record)}\n"
-            )
-
-            file.write(
-                f"Техническое имя: {record['technical_name']}\n"
-            )
-
-            file.write(
-                f"Группа: {get_group(record)}\n"
-            )
-
-            file.write(
-                f"Источник поиска: {record['discovery']}\n"
-            )
-
-            file.write(
-                f"Порт: {get_port(record)}\n"
-            )
-
-            file.write(
-                f"URL: {url}\n"
-            )
+            file.write("\n" + "=" * 60 + "\n")
+            file.write(f"Сервер: {record['server']}\n")
+            file.write(f"Канал: {make_name(record)}\n")
+            file.write(f"Техническое имя: {record['technical_name']}\n")
+            file.write(f"Группа: {get_group(record)}\n")
+            file.write(f"Источник: {record['discovery']}\n")
+            file.write(f"Порт: {get_port(record)}\n")
+            file.write(f"URL: {url}\n")
 
             if url in matches:
 
                 item = matches[url]
 
-                file.write(
-                    f"EPG ID: {item['id']}\n"
-                )
-
-                file.write(
-                    f"EPG Name: {item['name']}\n"
-                )
-
-                file.write(
-                    f"Match: {item['score']:.3f}\n"
-                )
+                file.write(f"EPG ID: {item['id']}\n")
+                file.write(f"EPG Name: {item['name']}\n")
+                file.write(f"Match: {item['score']:.3f}\n")
 
             else:
+                file.write("EPG: совпадение не найдено\n")
 
-                file.write(
-                    "EPG: совпадение не найдено\n"
-                )
-
-    # ------------------------------------------------------------------------
-    # 4. КАТАЛОГ РУССКОЯЗЫЧНЫХ EPG-КАНАЛОВ
-    # ------------------------------------------------------------------------
+    # 4. Русскоязычный EPG.
 
     with open(
         "epg_russian_channels.txt",
@@ -1473,38 +1616,21 @@ def save_results(
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            "РУССКОЯЗЫЧНЫЕ КАНАЛЫ EPG\n"
-        )
-
+        file.write("РУССКОЯЗЫЧНЫЕ КАНАЛЫ EPG\n")
         file.write("=" * 70 + "\n\n")
 
-        for channel_id, channel in sorted(
-            russian_epg.items()
-        ):
+        for channel_id, channel in sorted(russian_epg.items()):
 
-            file.write(
-                f"ID: {channel_id}\n"
-            )
-
-            file.write(
-                f"Названия: {' | '.join(channel['names'])}\n"
-            )
-
-            file.write(
-                f"Языки: {', '.join(channel['languages'])}\n"
-            )
+            file.write(f"ID: {channel_id}\n")
+            file.write(f"Названия: {' | '.join(channel['names'])}\n")
+            file.write(f"Языки: {', '.join(channel['languages'])}\n")
 
             if channel.get("logo"):
-                file.write(
-                    f"Логотип: {channel['logo']}\n"
-                )
+                file.write(f"Логотип: {channel['logo']}\n")
 
             file.write("\n")
 
-    # ------------------------------------------------------------------------
-    # 5. ВСЕ EPG-ЗАПИСИ
-    # ------------------------------------------------------------------------
+    # 5. Полный EPG.
 
     with open(
         "epg_all_channels.txt",
@@ -1512,33 +1638,16 @@ def save_results(
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            "ПОЛНЫЙ КАТАЛОГ EPG\n"
-        )
-
+        file.write("ПОЛНЫЙ КАТАЛОГ EPG\n")
         file.write("=" * 70 + "\n\n")
 
-        for channel_id, channel in sorted(
-            all_epg.items()
-        ):
+        for channel_id, channel in sorted(all_epg.items()):
 
-            file.write(
-                f"ID: {channel_id}\n"
-            )
+            file.write(f"ID: {channel_id}\n")
+            file.write(f"Названия: {' | '.join(channel['names'])}\n")
+            file.write(f"Языки: {', '.join(channel['languages'])}\n\n")
 
-            file.write(
-                f"Названия: {' | '.join(channel['names'])}\n"
-            )
-
-            file.write(
-                f"Языки: {', '.join(channel['languages'])}\n"
-            )
-
-            file.write("\n")
-
-    # ------------------------------------------------------------------------
-    # 6. ПОТОКИ БЕЗ EPG
-    # ------------------------------------------------------------------------
+    # 6. Потоки без EPG.
 
     without_epg = [
         item
@@ -1552,29 +1661,17 @@ def save_results(
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            "НАЙДЕННЫЕ ПОТОКИ БЕЗ СОВПАДЕНИЯ EPG\n"
-        )
-
+        file.write("ПОТОКИ БЕЗ EPG\n")
         file.write("=" * 70 + "\n\n")
 
         for record in without_epg:
 
-            file.write(
-                f"{make_name(record)}\n"
-            )
+            file.write(f"{make_name(record)}\n")
+            file.write(f"Сервер: {record['server']}\n")
+            file.write(f"Источник: {record['discovery']}\n")
+            file.write(f"URL: {record['url']}\n\n")
 
-            file.write(
-                f"Сервер: {record['server']}\n"
-            )
-
-            file.write(
-                f"URL: {record['url']}\n\n"
-            )
-
-    # ------------------------------------------------------------------------
-    # 7. EPG БЕЗ НАЙДЕННОГО ПОТОКА
-    # ------------------------------------------------------------------------
+    # 7. EPG без потока.
 
     matched_ids = {
         item["id"]
@@ -1593,27 +1690,15 @@ def save_results(
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            "EPG-ЗАПИСИ БЕЗ НАЙДЕННОГО ПОТОКА\n"
-        )
-
+        file.write("EPG БЕЗ НАЙДЕННОГО ПОТОКА\n")
         file.write("=" * 70 + "\n\n")
 
-        for channel_id, channel in sorted(
-            unmatched_epg.items()
-        ):
+        for channel_id, channel in sorted(unmatched_epg.items()):
 
-            file.write(
-                f"ID: {channel_id}\n"
-            )
+            file.write(f"ID: {channel_id}\n")
+            file.write(f"Названия: {' | '.join(channel['names'])}\n\n")
 
-            file.write(
-                f"Названия: {' | '.join(channel['names'])}\n\n"
-            )
-
-    # ------------------------------------------------------------------------
-    # 8. НЕОДНОЗНАЧНЫЕ СОВПАДЕНИЯ
-    # ------------------------------------------------------------------------
+    # 8. Неоднозначные совпадения.
 
     with open(
         "epg_ambiguous.txt",
@@ -1621,21 +1706,13 @@ def save_results(
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            "НЕОДНОЗНАЧНЫЕ СОВПАДЕНИЯ EPG\n"
-        )
-
+        file.write("НЕОДНОЗНАЧНЫЕ СОВПАДЕНИЯ EPG\n")
         file.write("=" * 70 + "\n\n")
 
         for url, item in ambiguous.items():
 
-            file.write(
-                f"Поток: {make_name(item['stream'])}\n"
-            )
-
-            file.write(
-                f"URL: {url}\n"
-            )
+            file.write(f"Поток: {make_name(item['stream'])}\n")
+            file.write(f"URL: {url}\n")
 
             file.write(
                 f"Первый кандидат: {item['first_id']} "
@@ -1647,9 +1724,7 @@ def save_results(
                 f"({item['second_score']:.3f})\n\n"
             )
 
-    # ------------------------------------------------------------------------
-    # 9. СПИСОК КАНДИДАТОВ ПОИСКА
-    # ------------------------------------------------------------------------
+    # 9. Источники обнаружения.
 
     with open(
         "search_candidates.txt",
@@ -1657,10 +1732,7 @@ def save_results(
         encoding="utf-8"
     ) as file:
 
-        file.write(
-            "НАЙДЕННЫЕ ПОТОКИ И ИСТОЧНИК ИХ ОБНАРУЖЕНИЯ\n"
-        )
-
+        file.write("ИСТОЧНИКИ ОБНАРУЖЕНИЯ ПОТОКОВ\n")
         file.write("=" * 70 + "\n\n")
 
         for record in found:
@@ -1672,11 +1744,70 @@ def save_results(
                 f"{record['url']}\n"
             )
 
+    # 10. Принудительные проверки.
+
+    found_urls = {
+        item["url"]: item
+        for item in found
+    }
+
+    with open(
+        "forced_checks_report.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write("ОТЧЁТ ПРИНУДИТЕЛЬНЫХ ПРОВЕРОК\n")
+        file.write("=" * 70 + "\n\n")
+
+        for forced in FORCE_CHECK_URLS:
+
+            url = forced["url"]
+
+            file.write(f"Канал: {forced['display_name']}\n")
+            file.write(f"URL: {url}\n")
+
+            if url in found_urls:
+
+                file.write("Результат: РАБОЧИЙ\n")
+                file.write("Статус: FORCED\n")
+
+                if url in matches:
+                    file.write(f"EPG ID: {matches[url]['id']}\n")
+                    file.write(f"EPG Name: {matches[url]['name']}\n")
+                else:
+                    file.write("EPG: совпадение не найдено\n")
+
+            else:
+                file.write("Результат: НЕ НАЙДЕН В РАБОЧИХ ПОТОКАХ\n")
+
+            file.write("\n")
+
+    # 11. Состояние поиска.
+
+    completed_count = connection.execute(
+        "SELECT COUNT(*) FROM checks"
+    ).fetchone()[0]
+
+    with open(
+        "finder_checkpoint_status.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write("СОСТОЯНИЕ FINDER\n")
+        file.write("=" * 60 + "\n")
+        file.write(f"Всего кандидатов: {completed_count}\n")
+        file.write(f"Найдено потоков: {len(found)}\n")
+        file.write(f"Проверено: {current_stats['checked']}\n")
+        file.write(f"Ошибок: {current_stats['errors']}\n")
+        file.write(f"Некорректных: {current_stats['bad']}\n")
+
     log.info("=" * 70)
-    log.info("СОХРАНЕНИЕ ЗАВЕРШЕНО")
+    log.info("РЕЗУЛЬТАТЫ СОХРАНЕНЫ")
     log.info("Рабочих потоков: %d", len(found))
-    log.info("EPG-сопоставлений: %d", len(matches))
-    log.info("Потоков без EPG: %d", len(without_epg))
+    log.info("Совпадений EPG: %d", len(matches))
+    log.info("Без EPG: %d", len(without_epg))
     log.info("EPG без потока: %d", len(unmatched_epg))
 
 
@@ -1690,104 +1821,120 @@ def main():
 
     log.info("")
     log.info("=" * 75)
-    log.info("IPTV FINDER — ДВА СЕРВЕРА + ПОЛНЫЙ EPG")
+    log.info("IPTV FINDER — ДВА СЕРВЕРА + ПОЛНЫЙ EPG + CHECKPOINT")
     log.info("=" * 75)
 
-    # ------------------------------------------------------------------------
-    # ЭТАП 1. ЗАГРУЗКА EPG ДО ПОИСКА
-    # ------------------------------------------------------------------------
+    connection = open_database()
 
-    all_epg = load_epg()
+    try:
 
-    if not all_epg:
+        # Этап 1. EPG.
 
-        log.warning(
-            "EPG не загружен. Поиск продолжится без EPG-кандидатов."
+        all_epg = load_epg()
+
+        if not all_epg:
+
+            log.warning(
+                "EPG не загружен. Поиск продолжится без EPG-кандидатов."
+            )
+
+        russian_epg = filter_russian_epg(
+            all_epg
         )
 
-    russian_epg = filter_russian_epg(
-        all_epg
-    )
+        # Этап 2. Построение очереди.
 
-    # ------------------------------------------------------------------------
-    # ЭТАП 2. EPG И КАРТА СЕРВЕРОВ ФОРМИРУЮТ ОЧЕРЕДЬ
-    # ------------------------------------------------------------------------
-
-    queue = build_queue(
-        all_epg
-    )
-
-    if not queue:
-
-        log.error(
-            "Очередь проверки пуста."
+        queue = build_queue(
+            all_epg
         )
 
-        return
+        if not queue:
 
-    # ------------------------------------------------------------------------
-    # ЭТАП 3. МОНИТОРИНГ ОБОИХ СЕРВЕРОВ
-    # ------------------------------------------------------------------------
+            log.error("Очередь проверки пуста.")
+            return
 
-    found = scan_queue(
-        queue
-    )
+        # Этап 3. Мониторинг с восстановлением.
 
-    # ------------------------------------------------------------------------
-    # ЭТАП 4. ПОВТОРНАЯ ПРИВЯЗКА EPG
-    # ------------------------------------------------------------------------
+        found = scan_queue(
+            queue,
+            connection
+        )
 
-    matches, ambiguous = match_epg(
-        found,
-        all_epg
-    )
+        # Этап 4. Привязка EPG.
 
-    # ------------------------------------------------------------------------
-    # ЭТАП 5. СОХРАНЕНИЕ
-    # ------------------------------------------------------------------------
+        matches, ambiguous = match_epg(
+            found,
+            all_epg
+        )
 
-    save_results(
-        found,
-        matches,
-        ambiguous,
-        all_epg,
-        russian_epg
-    )
+        # Этап 5. Сохранение даже при остановленном поиске.
 
-    elapsed = time.time() - started
+        save_results(
+            found,
+            matches,
+            ambiguous,
+            all_epg,
+            russian_epg,
+            connection
+        )
 
-    log.info("")
-    log.info("=" * 75)
-    log.info("ИТОГОВАЯ СТАТИСТИКА")
-    log.info("=" * 75)
+        current_stats = load_previous_statistics(
+            connection
+        )
 
-    log.info(
-        "Проверено URL: %d",
-        stats["checked"]
-    )
+        elapsed = time.time() - started
 
-    log.info(
-        "Рабочих потоков: %d",
-        len(found)
-    )
+        log.info("")
+        log.info("=" * 75)
+        log.info("ИТОГОВАЯ СТАТИСТИКА")
+        log.info("=" * 75)
 
-    log.info(
-        "Совпадений EPG: %d",
-        len(matches)
-    )
+        log.info(
+            "Проверено URL: %d",
+            current_stats["checked"]
+        )
 
-    log.info(
-        "Неоднозначных совпадений: %d",
-        len(ambiguous)
-    )
+        log.info(
+            "Рабочих потоков: %d",
+            len(found)
+        )
 
-    log.info(
-        "Время выполнения: %.1f сек.",
-        elapsed
-    )
+        log.info(
+            "Совпадений EPG: %d",
+            len(matches)
+        )
 
-    log.info("=" * 75)
-    log.info("ГОТОВО")
+        log.info(
+            "Неоднозначных совпадений: %d",
+            len(ambiguous)
+        )
+
+        log.info(
+            "Ошибок: %d",
+            current_stats["errors"]
+        )
+
+        log.info(
+            "Некорректных: %d",
+            current_stats["bad"]
+        )
+
+        log.info(
+            "Время этого запуска: %.1f сек.",
+            elapsed
+        )
+
+        if STOP_REQUESTED:
+            log.warning("Поиск приостановлен. Можно продолжить следующим запуском.")
+        else:
+            log.info("ВСЯ ОЧЕРЕДЬ ПРОВЕРЕНА.")
+
+        log.info("=" * 75)
+
+    finally:
+
+        connection.commit()
+        connection.close()
 
 
 # ============================================================================
@@ -1797,17 +1944,18 @@ def main():
 if __name__ == "__main__":
 
     try:
-
         main()
 
     except KeyboardInterrupt:
 
         log.warning(
-            "Работа остановлена пользователем."
+            "Работа остановлена пользователем. "
+            "Ранее сохранённые результаты находятся в SQLite."
         )
 
     except Exception:
 
         log.exception(
-            "Критическая ошибка."
+            "Критическая ошибка. "
+            "Проверьте finder_checkpoint.sqlite3 перед повторным запуском."
         )
