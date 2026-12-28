@@ -1,0 +1,169 @@
+#EXTM3U
+#PLAYLIST:Общий плейлист двух серверов
+#Generated:2026-12-28T11:16:57.421134
+
+#EXTINF:-1 tvg-id="" tvg-name="extreme" group-title="Кино и Развлечения",extreme
+http://193.30.239.250:16065/streams/media/extreme_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Star Cinema" group-title="Кино и Развлечения",Star Cinema
+http://193.30.239.250:16063/streams/media/star-cinema_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Star Family" group-title="Кино и Развлечения",Star Family
+http://193.30.239.250:16063/streams/media/star-family_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="viju-megahit" group-title="Кино и Развлечения",viju-megahit
+http://193.30.239.250:16065/streams/media/viju-megahit_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Голливуд" group-title="Кино и Развлечения",Голливуд
+http://193.30.239.250:16065/streams/media/hollywood_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Киносвидание" group-title="Кино и Развлечения",Киносвидание
+http://193.30.239.250:16065/streams/media/kinosvidanie_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Киносемья" group-title="Кино и Развлечения",Киносемья
+http://193.30.239.250:16065/streams/media/kinosemya_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Русский бестселлер" group-title="Кино и Развлечения",Русский бестселлер
+http://193.30.239.250:16063/streams/media/russkiy-bestseller_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Русский детектив" group-title="Кино и Развлечения",Русский детектив
+http://193.30.239.250:16063/streams/media/russkiy-detektiv_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="match-strana" group-title="Отдельные трансляции",match-strana
+http://193.30.239.250:16060/streams/media/match-strana_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Моя планета" group-title="Познавательные",Моя планета
+http://193.30.239.250:16063/streams/media/moya-planeta_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="khl" group-title="Спорт",khl
+http://193.30.239.250:16064/streams/media/khl_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="ntv-serial" group-title="Спорт",ntv-serial
+http://193.30.239.250:16064/streams/media/ntv-serial_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="o" group-title="Спорт",o
+http://193.30.239.250:16064/streams/media/o_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="boks-tv" group-title="Спорт (подписки)",boks-tv
+http://193.30.239.250:16062/streams/media/boks-tv_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="kamedi" group-title="Спорт (подписки)",kamedi
+http://193.30.239.250:16062/streams/media/kamedi_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="match-planeta" group-title="Спорт (подписки)",match-planeta
+http://193.30.239.250:16062/streams/media/match-planeta_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="match-premer" group-title="Спорт (подписки)",match-premer
+http://193.30.239.250:16062/streams/media/match-premer_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="dikiy" group-title="Федеральные и Познавательные",dikiy
+http://193.30.239.250:16063/streams/media/dikiy_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="dom-kino-premium-hd" group-title="Федеральные и Познавательные",dom-kino-premium-hd
+http://193.30.239.250:16063/streams/media/dom-kino-premium-hd_1920x1080/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="istoriya" group-title="Федеральные и Познавательные",istoriya
+http://193.30.239.250:16063/streams/media/istoriya_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="karusel" group-title="Федеральные и Познавательные",karusel
+http://193.30.239.250:16063/streams/media/karusel_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="amedia-hit" group-title="Фильмовые пакеты",amedia-hit
+http://193.30.239.250:16061/streams/media/amedia-hit_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="amedia-premium" group-title="Фильмовые пакеты",amedia-premium
+http://193.30.239.250:16061/streams/media/amedia-premium_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="kineko" group-title="Фильмовые пакеты",kineko
+http://193.30.239.250:16061/streams/media/kineko_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="kinohit" group-title="Фильмовые пакеты",kinohit
+http://193.30.239.250:16061/streams/media/kinohit_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="komediya" group-title="Фильмовые пакеты",komediya
+http://193.30.239.250:16061/streams/media/komediya_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="muzhskoe-kino" group-title="Фильмовые пакеты",muzhskoe-kino
+http://193.30.239.250:16061/streams/media/muzhskoe-kino_720x576/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="12 канал" group-title="Каналы второго узла",12 канал
+http://217.113.17.129:80/12kanal/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="360" group-title="Каналы второго узла",360
+http://217.113.17.129:80/360/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Amedia Premium" group-title="Каналы второго узла",Amedia Premium
+http://217.113.17.129:80/Amedia_Premium/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="ATV" group-title="Каналы второго узла",ATV
+http://217.113.17.129:80/Atv/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Discovery" group-title="Каналы второго узла",Discovery
+http://217.113.17.129:80/Discovery/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Food Network" group-title="Каналы второго узла",Food Network
+http://217.113.17.129:80/Food_network/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="France 24" group-title="Каналы второго узла",France 24
+http://217.113.17.129:80/France_24/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="H2" group-title="Каналы второго узла",H2
+http://217.113.17.129:80/H2/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Luxury" group-title="Каналы второго узла",Luxury
+http://217.113.17.129:80/Luxury/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Shant" group-title="Каналы второго узла",Shant
+http://217.113.17.129:80/Shant/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="TLC" group-title="Каналы второго узла",TLC
+http://217.113.17.129:80/Tlc/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Армения" group-title="Каналы второго узла",Армения
+http://217.113.17.129:80/Armenia/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Кентрон" group-title="Каналы второго узла",Кентрон
+http://217.113.17.129:80/Kentron/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Кто куда" group-title="Каналы второго узла",Кто куда
+http://217.113.17.129:80/Ktokuda/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Мир" group-title="Каналы второго узла",Мир
+http://217.113.17.129:80/Mir/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Мир 24" group-title="Каналы второго узла",Мир 24
+http://217.113.17.129:80/Mir24/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Москва 24" group-title="Каналы второго узла",Москва 24
+http://217.113.17.129:80/Moskva24/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Ностальгия" group-title="Каналы второго узла",Ностальгия
+http://217.113.17.129:80/Nostalgia/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="НТВ Мир" group-title="Каналы второго узла",НТВ Мир
+http://217.113.17.129:80/Ntvmir/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="НТВ Право" group-title="Каналы второго узла",НТВ Право
+http://217.113.17.129:80/Ntvpravo/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="НТВ Хит" group-title="Каналы второго узла",НТВ Хит
+http://217.113.17.129:80/Ntvxit/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="НТВ-Сериал" group-title="Каналы второго узла",НТВ-Сериал
+http://217.113.17.129:80/Ntvserial/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Россия 1" group-title="Каналы второго узла",Россия 1
+http://217.113.17.129:80/Russia1/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Россия 24" group-title="Каналы второго узла",Россия 24
+http://217.113.17.129:80/Russia24/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Суббота" group-title="Каналы второго узла",Суббота
+http://217.113.17.129:80/Subota/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="ТНТ" group-title="Каналы второго узла",ТНТ
+http://217.113.17.129:80/Tnt/index.m3u8
+
+#EXTINF:-1 tvg-id="" tvg-name="Че" group-title="Каналы второго узла",Че
+http://217.113.17.129:80/Che/index.m3u8
+
