@@ -18,8 +18,9 @@ jobs:
 
     env:
       PYTHONUNBUFFERED: "1"
-      CHECKPOINT_DIR: checkpoints
-      RESULTS_DIR: results
+      STALL_SECONDS: "1200"
+      SAVE_INTERVAL: "300"
+      MAX_RESTARTS: "2"
 
     steps:
       - name: Checkout repository
@@ -42,13 +43,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      # --------------------------------------------------
+      # ------------------------------------------------
       # PREPARE DIRECTORIES
-      # --------------------------------------------------
+      # ------------------------------------------------
 
-      - name: Prepare working directories
+      - name: Prepare storage
         run: |
-          mkdir -p checkpoints
+          mkdir -p checkpoints/sqlite
           mkdir -p results
           mkdir -p backups
 
@@ -56,144 +57,340 @@ jobs:
           touch results/.gitkeep
           touch backups/.gitkeep
 
-          echo "Структура каталогов подготовлена."
+          echo "Storage initialized."
 
-      # --------------------------------------------------
-      # RESTORE PREVIOUS CHECKPOINTS
-      # --------------------------------------------------
+      # ------------------------------------------------
+      # RESTORE SQLITE SNAPSHOTS
+      # ------------------------------------------------
 
-      - name: Restore previous intermediate results
-        run: |
-          echo "Проверка сохранённого состояния..."
-
-          if [ -d checkpoints ]; then
-            echo "Папка checkpoints найдена."
-
-            find checkpoints -maxdepth 2 -type f -print
-          else
-            echo "Предыдущих checkpoint нет."
-          fi
-
-          if [ -d results ]; then
-            echo "Папка results найдена."
-            find results -maxdepth 2 -type f -print
-          fi
-
-          echo "Восстановление файлов завершено."
-
-      # --------------------------------------------------
-      # RUN FINDER
-      # --------------------------------------------------
-
-      - name: Run Finder with continuous repository saving
+      - name: Restore previous SQLite checkpoints
         shell: bash
         run: |
-          set +e
+          python - <<'PY'
+          import json
+          import sqlite3
+          import os
+          from pathlib import Path
+
+          manifest = Path("checkpoints/sqlite/manifest.json")
+
+          if not manifest.exists():
+              print("No previous SQLite snapshots.")
+              raise SystemExit(0)
+
+          data = json.loads(manifest.read_text(encoding="utf-8"))
+
+          for item in data.get("databases", []):
+              source = Path(item["source"])
+              snapshot = Path(item["snapshot"])
+
+              if not snapshot.exists():
+                  continue
+
+              source.parent.mkdir(parents=True, exist_ok=True)
+              temporary = source.with_name(source.name + ".restore.tmp")
+
+              try:
+                  with sqlite3.connect(str(snapshot)) as src:
+                      with sqlite3.connect(str(temporary)) as dst:
+                          src.backup(dst)
+
+                  os.replace(temporary, source)
+                  print(f"Restored: {source}")
+
+              except Exception as exc:
+                  if temporary.exists():
+                      temporary.unlink()
+                  print(f"Restore error for {source}: {exc}")
+                  raise
+          PY
+
+      # ------------------------------------------------
+      # RUN FINDER WITH WATCHDOG AND CONTINUOUS SAVE
+      # ------------------------------------------------
+
+      - name: Run Finder with watchdog and continuous saving
+        shell: bash
+        run: |
+          set -u
 
           BRANCH="${GITHUB_REF_NAME}"
+          RESTARTS=0
 
-          echo "======================================"
-          echo "IPTV FINDER — CONTINUOUS SAVE"
-          echo "======================================"
+          get_progress() {
+            grep -oE 'Прогресс:[[:space:]]*[0-9]+/[0-9]+' finder.log 2>/dev/null \
+              | tail -n 1 \
+              | grep -oE '[0-9]+/[0-9]+' || true
+          }
 
-          echo "Время старта: $(date -u)"
+          backup_sqlite() {
+            python - <<'PY'
+          import sqlite3
+          import json
+          import os
+          from pathlib import Path
 
-          python -u Finder_channel.py > finder.log 2>&1 &
-          FINDER_PID=$!
+          root = Path(".")
+          backup_root = Path("checkpoints/sqlite")
+          backup_root.mkdir(parents=True, exist_ok=True)
 
-          echo "Finder PID: ${FINDER_PID}"
+          excluded = {
+              ".git",
+              "checkpoints",
+              ".venv",
+              "venv",
+              "__pycache__"
+          }
 
-          save_intermediate() {
-            echo "Проверка новых результатов..."
+          extensions = {".db", ".sqlite", ".sqlite3"}
+          databases = []
 
-            git add -A -- checkpoints/ results/ backups/ '*.m3u' '*.txt' '*.csv' '*.json' '*.log'
+          for source in root.rglob("*"):
+              if not source.is_file():
+                  continue
+
+              if any(part in excluded for part in source.parts):
+                  continue
+
+              if source.suffix.lower() not in extensions:
+                  continue
+
+              relative = source.relative_to(root)
+              name = relative.as_posix().replace("/", "__")
+
+              snapshot = backup_root / (name + ".sqlite.backup")
+              temporary = snapshot.with_suffix(snapshot.suffix + ".tmp")
+
+              try:
+                  with sqlite3.connect(str(source), timeout=30) as src:
+                      with sqlite3.connect(str(temporary)) as dst:
+                          src.backup(dst)
+
+                  os.replace(temporary, snapshot)
+
+                  databases.append({
+                      "source": relative.as_posix(),
+                      "snapshot": snapshot.as_posix()
+                  })
+
+                  print(f"SQLite backup: {relative}")
+
+              except Exception as exc:
+                  if temporary.exists():
+                      temporary.unlink()
+
+                  print(f"SQLite backup warning: {relative}: {exc}")
+
+          manifest = {
+              "databases": databases
+          }
+
+          manifest_path = backup_root / "manifest.json"
+          temporary_manifest = backup_root / "manifest.json.tmp"
+
+          temporary_manifest.write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2),
+              encoding="utf-8"
+          )
+
+          os.replace(temporary_manifest, manifest_path)
+
+          print(f"SQLite databases backed up: {len(databases)}")
+          PY
+          }
+
+          save_to_repository() {
+            echo "Saving intermediate results..."
+
+            backup_sqlite || return 1
+
+            git add -A
+
+            # Исключаем живые SQLite-базы и WAL/SHM.
+            # Их резервные копии сохраняются отдельно.
+            git reset -q -- '*.db' '*.sqlite' '*.sqlite3' '*-wal' '*-shm' || true
 
             if git diff --cached --quiet; then
-              echo "Новых файлов нет."
+              echo "No new changes."
               return 0
             fi
 
-            git commit -m "Finder checkpoint $(date -u +%Y-%m-%d_%H-%M-%S)"
+            git commit -m "Finder checkpoint $(date -u +%Y-%m-%d_%H-%M-%S)" || return 1
 
-            git fetch origin "${BRANCH}"
+            for attempt in 1 2; do
+              git fetch origin "${BRANCH}" || return 1
 
-            if ! git push origin "HEAD:${BRANCH}"; then
-              echo "Push не прошёл. Синхронизация..."
+              if ! git rebase "origin/${BRANCH}"; then
+                git rebase --abort || true
+                echo "Rebase conflict. Saving must be retried."
+                return 1
+              fi
 
-              git pull --rebase origin "${BRANCH}"
+              if git push origin "HEAD:${BRANCH}"; then
+                echo "Repository checkpoint saved."
+                return 0
+              fi
 
-              git push origin "HEAD:${BRANCH}"
-            fi
+              echo "Push attempt ${attempt} failed."
+            done
 
-            echo "Промежуточные данные отправлены."
+            return 1
           }
 
-          # Сохраняем каждые пять минут.
-          while kill -0 "${FINDER_PID}" 2>/dev/null; do
-            sleep 300
+          # ------------------------------------------------
+          # MAIN RUN / WATCHDOG
+          # ------------------------------------------------
 
-            if kill -0 "${FINDER_PID}" 2>/dev/null; then
-              save_intermediate
+          while true; do
+            echo "======================================"
+            echo "IPTV FINDER — CONTINUOUS SAVE"
+            echo "======================================"
+
+            echo "Start: $(date -u)"
+            echo "Restart count: ${RESTARTS}"
+
+            python -u Finder_channel.py >> finder.log 2>&1 &
+            FINDER_PID=$!
+
+            echo "Finder PID: ${FINDER_PID}"
+
+            LAST_PROGRESS="$(get_progress)"
+            LAST_CHANGE=$(date +%s)
+            LAST_SAVE=$(date +%s)
+
+            RESTART_REQUESTED=0
+
+            while kill -0 "${FINDER_PID}" 2>/dev/null; do
+              sleep 60
+
+              if ! kill -0 "${FINDER_PID}" 2>/dev/null; then
+                break
+              fi
+
+              NOW=$(date +%s)
+              CURRENT_PROGRESS="$(get_progress)"
+
+              if [ -n "${CURRENT_PROGRESS}" ] && \
+                 [ "${CURRENT_PROGRESS}" != "${LAST_PROGRESS}" ]; then
+
+                echo "Progress: ${CURRENT_PROGRESS}"
+
+                LAST_PROGRESS="${CURRENT_PROGRESS}"
+                LAST_CHANGE=${NOW}
+              fi
+
+              if [ $((NOW - LAST_SAVE)) -ge "${SAVE_INTERVAL}" ]; then
+                if save_to_repository; then
+                  LAST_SAVE=${NOW}
+                else
+                  echo "WARNING: intermediate save failed."
+                fi
+              fi
+
+              if [ $((NOW - LAST_CHANGE)) -ge "${STALL_SECONDS}" ]; then
+                echo "WARNING: no progress for ${STALL_SECONDS} seconds."
+                echo "Requesting graceful Finder shutdown."
+
+                kill -INT "${FINDER_PID}" 2>/dev/null || true
+
+                for i in $(seq 1 120); do
+                  if ! kill -0 "${FINDER_PID}" 2>/dev/null; then
+                    break
+                  fi
+                  sleep 1
+                done
+
+                if kill -0 "${FINDER_PID}" 2>/dev/null; then
+                  echo "Graceful shutdown timeout."
+                  kill -TERM "${FINDER_PID}" 2>/dev/null || true
+                fi
+
+                wait "${FINDER_PID}" || true
+
+                echo "Saving checkpoint before restart."
+
+                save_to_repository || {
+                  echo "CRITICAL: checkpoint save failed."
+                  exit 1
+                }
+
+                RESTARTS=$((RESTARTS + 1))
+
+                if [ "${RESTARTS}" -gt "${MAX_RESTARTS}" ]; then
+                  echo "Maximum automatic restarts reached."
+                  exit 124
+                fi
+
+                RESTART_REQUESTED=1
+                break
+              fi
+            done
+
+            if [ "${RESTART_REQUESTED}" -eq 1 ]; then
+              echo "Restarting Finder from saved checkpoint."
+              continue
             fi
+
+            wait "${FINDER_PID}"
+            FINDER_STATUS=$?
+
+            echo "Finder exit code: ${FINDER_STATUS}"
+
+            save_to_repository || {
+              echo "WARNING: final repository save failed."
+            }
+
+            exit "${FINDER_STATUS}"
           done
 
-          wait "${FINDER_PID}"
-          FINDER_STATUS=$?
+      # ------------------------------------------------
+      # FINAL INVENTORY
+      # ------------------------------------------------
 
-          echo "Finder завершён. Код: ${FINDER_STATUS}"
-
-          # Финальное сохранение.
-          save_intermediate
-
-          exit "${FINDER_STATUS}"
-
-      # --------------------------------------------------
-      # FINAL RESULT ORGANIZATION
-      # --------------------------------------------------
-
-      - name: Organize final reports
+      - name: Inspect final files
         if: always()
         run: |
-          echo "Проверка итоговых файлов..."
-
-          echo "Корневая папка:"
+          echo "ROOT:"
           find . -maxdepth 1 -type f -print
 
-          echo "Промежуточные данные:"
+          echo "CHECKPOINTS:"
           find checkpoints -type f -print 2>/dev/null || true
 
-          echo "Результаты:"
+          echo "RESULTS:"
           find results -type f -print 2>/dev/null || true
 
-          echo "Резервные копии:"
+          echo "BACKUPS:"
           find backups -type f -print 2>/dev/null || true
 
-      # --------------------------------------------------
-      # FINAL COMMIT
-      # --------------------------------------------------
+      # ------------------------------------------------
+      # FINAL REPOSITORY SAVE
+      # ------------------------------------------------
 
-      - name: Commit all final results
+      - name: Commit final results
         if: always()
         run: |
           BRANCH="${GITHUB_REF_NAME}"
 
           git add -A
 
+          # Исключаем живые SQLite-базы и служебные файлы WAL/SHM.
+          git reset -q -- '*.db' '*.sqlite' '*.sqlite3' '*-wal' '*-shm' || true
+
           if git diff --cached --quiet; then
-            echo "Изменений для финального сохранения нет."
+            echo "No final changes."
           else
             git commit -m "Finder final results $(date -u +%Y-%m-%d_%H-%M)"
 
             git fetch origin "${BRANCH}"
 
-            git pull --rebase origin "${BRANCH}" || true
+            git rebase "origin/${BRANCH}"
 
             git push origin "HEAD:${BRANCH}"
           fi
 
-      # --------------------------------------------------
-      # BACKUP ALL ARTIFACTS
-      # --------------------------------------------------
+      # ------------------------------------------------
+      # ARTIFACT BACKUP
+      # ------------------------------------------------
 
       - name: Upload all Finder data
         uses: actions/upload-artifact@v4
@@ -204,6 +401,7 @@ jobs:
             checkpoints/**
             results/**
             backups/**
+            finder.log
             *.m3u
             *.txt
             *.csv
@@ -217,10 +415,14 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
-      - name: Finish
+      # ------------------------------------------------
+      # WORKFLOW SUMMARY
+      # ------------------------------------------------
+
+      - name: Workflow summary
         if: always()
         run: |
           echo "======================================"
-          echo "FINDER WORKFLOW FINISHED"
+          echo "IPTV FINDER FINISHED"
           echo "======================================"
-          echo "Дата: $(date -u)"
+          echo "UTC: $(date -u)"
