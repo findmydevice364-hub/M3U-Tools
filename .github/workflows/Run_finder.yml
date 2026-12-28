@@ -22,6 +22,14 @@ jobs:
       SAVE_INTERVAL: "300"
       STALL_SECONDS: "1800"
       MAX_RESTARTS: "2"
+
+      RECOVERY_SHA256: "c9db2b4c0f0f8a7cc7ed8c2aba21ab21969b3f5e26600dee0bc5e687c4e2b0a3"
+      SOURCE_WORKFLOW_ID: "470665838"
+
+      FINDER_DB: "Finder_result/finder_checkpoint.sqlite3"
+      FINDER_RECOVERY_SEED: "Finder_result/recovery/seed_58.m3u"
+      FINDER_USE_RECOVERY_SEED: "1"
+
       GH_TOKEN: ${{ github.token }}
 
     steps:
@@ -51,27 +59,47 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      # ============================================================
-      # 2. ПОИСК ПО ВСЕМ ПРЕДЫДУЩИМ ACTIONS ARTIFACTS
-      # ============================================================
-
-      - name: Scan previous artifacts and restore best checkpoint
+      - name: Prepare Finder output directories
         shell: bash
         run: |
           set -euo pipefail
 
           mkdir -p Finder_result
           mkdir -p Finder_result/checkpoints
+          mkdir -p Finder_result/intermediate
+          mkdir -p Finder_result/recovery
           mkdir -p Finder_result/history
+          mkdir -p Finder_result/reports
+          mkdir -p Finder_result/final
 
-          python - <<'PY'
+          touch Finder_result/finder.log
+
+      # ============================================================
+      # 2. ВОССТАНОВЛЕНИЕ ПРЕДЫДУЩИХ ДАННЫХ
+      #
+      # Приоритет:
+      # 1. Лучшая совместимая SQLite из предыдущих артефактов.
+      # 2. Если SQLite нет — точный SHA-256 старого артефакта.
+      # 3. Извлечение 58 URL из лога.
+      #
+      # ZIP скачивается во временную папку RUNNER_TEMP.
+      # В Finder_result ZIP не сохраняется.
+      # ============================================================
+
+      - name: Restore checkpoint or recover 58 channels
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat > "$RUNNER_TEMP/recover.py" <<'PY'
           import os
           import re
           import json
-          import time
+          import hashlib
           import shutil
           import sqlite3
           import zipfile
@@ -79,6 +107,7 @@ jobs:
           import requests
 
           from pathlib import Path, PurePosixPath
+          from datetime import datetime, timezone
           from concurrent.futures import ThreadPoolExecutor, as_completed
 
           REPO = os.environ["GITHUB_REPOSITORY"]
@@ -89,12 +118,27 @@ jobs:
           )
 
           CURRENT_RUN = int(os.environ["GITHUB_RUN_ID"])
-          RESULT = Path("Finder_result")
-          HISTORY = RESULT / "history"
-          LIVE_DB = RESULT / "finder_checkpoint.sqlite3"
+          SOURCE_WORKFLOW_ID = int(os.environ["SOURCE_WORKFLOW_ID"])
 
-          RESULT.mkdir(parents=True, exist_ok=True)
-          HISTORY.mkdir(parents=True, exist_ok=True)
+          TARGET_SHA = (
+              os.environ["RECOVERY_SHA256"]
+              .lower()
+              .removeprefix("sha256:")
+          )
+
+          ROOT = Path("Finder_result")
+          RECOVERY = ROOT / "recovery"
+          CHECKPOINTS = ROOT / "checkpoints"
+
+          LIVE_DB = Path(os.environ["FINDER_DB"])
+          SEED_M3U = Path(os.environ["FINDER_RECOVERY_SEED"])
+
+          TEMP = Path(tempfile.mkdtemp(
+              prefix="iptv-recovery-"
+          ))
+
+          for path in (ROOT, RECOVERY, CHECKPOINTS, LIVE_DB.parent):
+              path.mkdir(parents=True, exist_ok=True)
 
           HEADERS = {
               "Authorization": f"Bearer {TOKEN}",
@@ -102,17 +146,19 @@ jobs:
               "X-GitHub-Api-Version": "2022-11-28"
           }
 
+          session = requests.Session()
+          session.headers.update(HEADERS)
+
           def api_get(url, params=None):
-              response = requests.get(
+              response = session.get(
                   url,
-                  headers=HEADERS,
                   params=params,
-                  timeout=(20, 90)
+                  timeout=(20, 120)
               )
               response.raise_for_status()
               return response.json()
 
-          def get_all_pages(url, key):
+          def pages(url, key):
               result = []
               page = 1
 
@@ -123,6 +169,7 @@ jobs:
                   )
 
                   items = data.get(key, [])
+
                   if not items:
                       break
 
@@ -135,215 +182,61 @@ jobs:
 
               return result
 
-          print("=" * 65)
-          print("IPTV FINDER — FAST ARTIFACT HISTORY SCAN")
-          print("=" * 65)
+          def sha256_file(path):
+              digest = hashlib.sha256()
 
-          # --------------------------------------------------------
-          # Находим workflow по имени.
-          # --------------------------------------------------------
+              with open(path, "rb") as file:
+                  for chunk in iter(
+                      lambda: file.read(1024 * 1024),
+                      b""
+                  ):
+                      digest.update(chunk)
 
-          workflows = get_all_pages(
-              f"{API}/repos/{REPO}/actions/workflows",
-              "workflows"
-          )
+              return digest.hexdigest()
 
-          matching = [
-              item for item in workflows
-              if item.get("name") == "Run Finder"
-          ]
-
-          if not matching:
-              raise RuntimeError(
-                  "Workflow 'Run Finder' не найден."
-              )
-
-          WORKFLOW_ID = matching[0]["id"]
-
-          print(f"Workflow ID: {WORKFLOW_ID}")
-
-          # --------------------------------------------------------
-          # Получаем все предыдущие запуски.
-          # --------------------------------------------------------
-
-          runs = get_all_pages(
-              f"{API}/repos/{REPO}/actions/workflows/"
-              f"{WORKFLOW_ID}/runs",
-              "workflow_runs"
-          )
-
-          run_map = {
-              int(run["id"]): run
-              for run in runs
-              if int(run["id"]) != CURRENT_RUN
-          }
-
-          print(f"Предыдущих запусков найдено: {len(run_map)}")
-
-          # --------------------------------------------------------
-          # Получаем список всех артефактов репозитория.
-          # Затем оставляем только артефакты нашего workflow.
-          # --------------------------------------------------------
-
-          artifacts = get_all_pages(
-              f"{API}/repos/{REPO}/actions/artifacts",
-              "artifacts"
-          )
-
-          selected_artifacts = []
-
-          for artifact in artifacts:
-              if artifact.get("expired"):
-                  continue
-
-              workflow_run = artifact.get("workflow_run") or {}
-              run_id = workflow_run.get("id")
-
-              if not run_id:
-                  continue
-
-              run_id = int(run_id)
-
-              if run_id not in run_map:
-                  continue
-
-              selected_artifacts.append(artifact)
-
-          selected_artifacts.sort(
-              key=lambda a: (
-                  a.get("created_at", ""),
-                  a.get("id", 0)
-              ),
-              reverse=True
-          )
-
-          print(
-              "Доступных артефактов предыдущих запусков: "
-              f"{len(selected_artifacts)}"
-          )
-
-          if not selected_artifacts:
-              print("Артефактов для восстановления нет.")
-              raise SystemExit(0)
-
-          total_bytes = sum(
-              int(a.get("size_in_bytes", 0))
-              for a in selected_artifacts
-          )
-
-          print(
-              f"Общий размер архивов: "
-              f"{total_bytes / (1024 * 1024):.1f} MB"
-          )
-
-          # --------------------------------------------------------
-          # Скачивание ZIP параллельно.
-          # Не распаковываем всё на диск заранее.
-          # --------------------------------------------------------
-
-          TEMP = Path(tempfile.mkdtemp(prefix="iptv-history-"))
-          downloaded = []
-
-          def download_artifact(artifact):
+          def download(artifact, destination):
               artifact_id = int(artifact["id"])
-              zip_path = TEMP / f"artifact_{artifact_id}.zip"
 
               url = (
                   f"{API}/repos/{REPO}/actions/artifacts/"
                   f"{artifact_id}/zip"
               )
 
-              response = requests.get(
+              response = session.get(
                   url,
-                  headers=HEADERS,
                   stream=True,
-                  timeout=(30, 240)
+                  timeout=(30, 300)
               )
               response.raise_for_status()
 
-              with open(zip_path, "wb") as file:
+              with open(destination, "wb") as file:
                   for chunk in response.iter_content(
                       chunk_size=1024 * 1024
                   ):
                       if chunk:
                           file.write(chunk)
 
-              return artifact, zip_path
-
-          print("\nНачинаем параллельное скачивание архивов...")
-
-          with ThreadPoolExecutor(max_workers=8) as pool:
-              futures = [
-                  pool.submit(download_artifact, artifact)
-                  for artifact in selected_artifacts
-              ]
-
-              for future in as_completed(futures):
-                  try:
-                      artifact, zip_path = future.result()
-                      downloaded.append((artifact, zip_path))
-
-                      print(
-                          "Получен архив: "
-                          f"{artifact.get('name')} "
-                          f"| run={artifact['workflow_run']['id']}"
-                      )
-
-                  except Exception as exc:
-                      print(f"Ошибка скачивания архива: {exc}")
-
-          print(
-              f"\nУспешно скачано архивов: {len(downloaded)}"
-          )
-
-          if not downloaded:
-              raise RuntimeError(
-                  "Не удалось скачать ни одного предыдущего артефакта."
-              )
-
-          # --------------------------------------------------------
-          # Вспомогательные функции.
-          # --------------------------------------------------------
-
-          def parse_m3u_bytes(data):
-              text = data.decode("utf-8", errors="replace")
-              lines = text.splitlines()
-
-              entries = {}
-              block = []
-
-              for raw in lines:
-                  line = raw.strip()
-
-                  if not line or line == "#EXTM3U":
-                      continue
-
-                  if line.startswith("#EXTINF"):
-                      block = [line]
-
-                  elif block:
-                      block.append(line)
-
-                      if not line.startswith("#"):
-                          entries.setdefault(
-                              line,
-                              block[:]
-                          )
-                          block = []
-
-              return entries
+              return destination
 
           def database_stats(path):
               try:
-                  con = sqlite3.connect(
+                  connection = sqlite3.connect(
                       f"file:{path.resolve()}?mode=ro",
                       uri=True,
                       timeout=30
                   )
 
+                  integrity = connection.execute(
+                      "PRAGMA integrity_check"
+                  ).fetchone()
+
+                  if not integrity or integrity[0] != "ok":
+                      connection.close()
+                      return None
+
                   tables = {
                       row[0]
-                      for row in con.execute("""
+                      for row in connection.execute("""
                           SELECT name
                           FROM sqlite_master
                           WHERE type='table'
@@ -351,12 +244,12 @@ jobs:
                   }
 
                   if "checks" not in tables:
-                      con.close()
+                      connection.close()
                       return None
 
                   columns = {
                       row[1]
-                      for row in con.execute(
+                      for row in connection.execute(
                           "PRAGMA table_info(checks)"
                       )
                   }
@@ -370,24 +263,20 @@ jobs:
                   }
 
                   if not required.issubset(columns):
-                      con.close()
+                      connection.close()
                       return None
 
-                  row = con.execute("""
+                  row = connection.execute("""
                       SELECT
-                          SUM(
-                              CASE WHEN status='ok'
-                              THEN 1 ELSE 0 END
-                          ),
-                          SUM(
-                              CASE WHEN status IN ('ok','bad')
-                              THEN 1 ELSE 0 END
-                          ),
+                          SUM(CASE WHEN status='ok'
+                              THEN 1 ELSE 0 END),
+                          SUM(CASE WHEN status IN ('ok','bad')
+                              THEN 1 ELSE 0 END),
                           COUNT(*)
                       FROM checks
                   """).fetchone()
 
-                  con.close()
+                  connection.close()
 
                   return {
                       "ok": int(row[0] or 0),
@@ -398,436 +287,1270 @@ jobs:
               except Exception:
                   return None
 
-          # --------------------------------------------------------
-          # Анализируем каждый ZIP.
-          # M3U читаем прямо из архива.
-          # SQLite извлекаем во временную папку для проверки.
-          # --------------------------------------------------------
-
-          db_candidates = []
-          all_m3u_entries = {}
-          artifact_reports = []
-
-          for artifact, zip_path in downloaded:
-              artifact_id = int(artifact["id"])
-              run_id = int(artifact["workflow_run"]["id"])
-
-              run_info = run_map.get(run_id, {})
-
-              run_number = run_info.get("run_number")
-              artifact_name = artifact.get("name", "")
-
-              archive_m3u_count = 0
-              archive_db_count = 0
-
-              print(
-                  f"\nАнализ: run #{run_number} "
-                  f"| artifact={artifact_name}"
+          def parse_m3u(data):
+              text = data.decode(
+                  "utf-8-sig",
+                  errors="replace"
               )
 
-              try:
-                  archive = zipfile.ZipFile(zip_path)
+              result = {}
+              current_info = "#EXTINF:-1,Recovered channel"
 
-              except Exception as exc:
-                  print(f"Повреждённый ZIP: {exc}")
+              for raw in text.splitlines():
+                  line = raw.strip()
+
+                  if not line:
+                      continue
+
+                  if line.startswith("#EXTINF"):
+                      current_info = line
+
+                  elif line.startswith("#"):
+                      continue
+
+                  elif line.startswith("http"):
+                      result.setdefault(line, current_info)
+
+              return result
+
+          def extract_found_urls(data):
+              text = data.decode(
+                  "utf-8-sig",
+                  errors="replace"
+              )
+
+              result = {}
+
+              url_pattern = re.compile(
+                  r"https?://[^\s<>\"']+",
+                  re.IGNORECASE
+              )
+
+              for line in text.splitlines():
+                  if not re.search(
+                      r"\bFOUND\b",
+                      line,
+                      re.IGNORECASE
+                  ):
+                      continue
+
+                  for url in url_pattern.findall(line):
+                      url = url.rstrip(".,;)]}")
+
+                      if ".m3u8" not in url.lower():
+                          continue
+
+                      name = "Recovered channel"
+
+                      match = re.search(
+                          r"\bFOUND\b\s*[:| -]*\s*(.*?)\s+https?://",
+                          line,
+                          re.IGNORECASE
+                      )
+
+                      if match and match.group(1).strip():
+                          name = match.group(1).strip()[:120]
+
+                      result.setdefault(url, name)
+
+              return result
+
+          def write_m3u(entries, destination):
+              lines = ["#EXTM3U"]
+
+              for url, name in entries.items():
+                  name = (
+                      str(name)
+                      .replace('"', "'")
+                      .replace("\n", " ")
+                  )
+
+                  lines.append(
+                      f'#EXTINF:-1 tvg-name="{name}",{name}'
+                  )
+                  lines.append(url)
+
+              destination.write_text(
+                  "\n".join(lines) + "\n",
+                  encoding="utf-8"
+              )
+
+          print("=" * 70)
+          print("IPTV FINDER — CHECKPOINT RESTORE")
+          print("=" * 70)
+
+          print(f"Current run: {CURRENT_RUN}")
+          print(f"Target SHA-256: {TARGET_SHA}")
+
+          # --------------------------------------------------------
+          # Получаем артефакты только нужного workflow.
+          # --------------------------------------------------------
+
+          artifacts = pages(
+              f"{API}/repos/{REPO}/actions/artifacts",
+              "artifacts"
+          )
+
+          selected = []
+
+          for artifact in artifacts:
+              if artifact.get("expired"):
                   continue
 
-              with archive:
-                  for info in archive.infolist():
-                      if info.is_dir():
-                          continue
+              run = artifact.get("workflow_run") or {}
 
-                      name = info.filename
-                      lower = name.lower()
-                      base = PurePosixPath(name).name
+              if not run:
+                  continue
 
-                      # ............................................
-                      # M3U: читаем содержимое без распаковки на диск.
-                      # ............................................
+              if int(run.get("id", 0)) == CURRENT_RUN:
+                  continue
 
-                      if lower.endswith(".m3u"):
-                          try:
-                              with archive.open(info) as file:
-                                  entries = parse_m3u_bytes(
-                                      file.read()
-                                  )
+              if int(run.get("workflow_id", 0)) != SOURCE_WORKFLOW_ID:
+                  continue
 
-                              archive_m3u_count = max(
-                                  archive_m3u_count,
-                                  len(entries)
-                              )
+              selected.append(artifact)
 
-                              for url, block in entries.items():
-                                  all_m3u_entries.setdefault(
-                                      url,
-                                      block
-                                  )
+          selected.sort(
+              key=lambda item: (
+                  item.get("created_at", ""),
+                  int(item.get("id", 0))
+              ),
+              reverse=True
+          )
 
-                          except Exception as exc:
-                              print(
-                                  f"Ошибка чтения M3U {name}: {exc}"
-                              )
+          print(
+              f"Предыдущих артефактов: {len(selected)}"
+          )
 
-                      # ............................................
-                      # SQLite: пропускаем WAL и SHM.
-                      # ............................................
+          # --------------------------------------------------------
+          # Сначала проверяем checkpoint, уже находящиеся
+          # в репозитории после предыдущих сохранений.
+          # --------------------------------------------------------
 
-                      is_database = (
-                          lower.endswith(".db")
-                          or lower.endswith(".sqlite")
-                          or lower.endswith(".sqlite3")
-                          or lower.endswith(".sqlite.backup")
-                          or lower.endswith(".db.backup")
-                      )
+          database_candidates = []
 
-                      if not is_database:
-                          continue
+          for path in CHECKPOINTS.glob("*.sqlite3"):
+              stats = database_stats(path)
 
-                      if base.endswith("-wal") or base.endswith("-shm"):
-                          continue
+              if stats:
+                  database_candidates.append({
+                      "path": path,
+                      "stats": stats,
+                      "created_at": str(
+                          path.stat().st_mtime
+                      ),
+                      "source": "repository"
+                  })
 
-                      safe_name = re.sub(
-                          r"[^A-Za-z0-9_.-]+",
-                          "_",
-                          base
-                      )
+          # --------------------------------------------------------
+          # Скачиваем старые артефакты.
+          # --------------------------------------------------------
 
-                      db_path = (
-                          TEMP
-                          / f"db_{artifact_id}_{archive_db_count}_{safe_name}"
-                      )
+          downloaded = []
 
+          def download_job(artifact):
+              artifact_id = int(artifact["id"])
+              path = TEMP / f"artifact_{artifact_id}.zip"
+
+              download(artifact, path)
+
+              return artifact, path
+
+          if selected:
+              with ThreadPoolExecutor(max_workers=8) as pool:
+                  futures = [
+                      pool.submit(download_job, item)
+                      for item in selected
+                  ]
+
+                  for future in as_completed(futures):
                       try:
-                          with archive.open(info) as source:
-                              with open(db_path, "wb") as target:
-                                  shutil.copyfileobj(
-                                      source,
-                                      target
-                                  )
+                          artifact, path = future.result()
+                          downloaded.append((artifact, path))
 
-                          stats = database_stats(db_path)
-
-                          if stats is None:
-                              db_path.unlink(missing_ok=True)
-                              continue
-
-                          db_candidates.append({
-                              "path": db_path,
-                              "artifact_id": artifact_id,
-                              "run_id": run_id,
-                              "run_number": run_number,
-                              "artifact_name": artifact_name,
-                              "file": name,
-                              "created_at": artifact.get(
-                                  "created_at", ""
-                              ),
-                              "stats": stats,
-                              "m3u_count": archive_m3u_count
-                          })
-
-                          archive_db_count += 1
+                          print(
+                              f"Скачан artifact={artifact['id']} "
+                              f"name={artifact.get('name')}"
+                          )
 
                       except Exception as exc:
                           print(
-                              f"Ошибка чтения SQLite {name}: {exc}"
+                              f"Ошибка скачивания артефакта: {exc}"
                           )
 
-              artifact_reports.append({
-                  "artifact_id": artifact_id,
-                  "run_id": run_id,
-                  "run_number": run_number,
-                  "artifact_name": artifact_name,
-                  "m3u_count": archive_m3u_count,
-                  "database_count": archive_db_count,
-                  "size": artifact.get("size_in_bytes", 0)
-              })
+          # --------------------------------------------------------
+          # Проверяем SQLite внутри старых артефактов.
+          # --------------------------------------------------------
 
-              print(
-                  f"M3U потоков: {archive_m3u_count} "
-                  f"| подходящих баз: {archive_db_count}"
+          exact_artifact = None
+          historical_m3u = {}
+
+          for artifact, zip_path in downloaded:
+              digest = (
+                  str(artifact.get("digest", ""))
+                  .lower()
+                  .removeprefix("sha256:")
               )
 
+              if digest == TARGET_SHA:
+                  exact_artifact = (artifact, zip_path)
+
+              try:
+                  with zipfile.ZipFile(zip_path) as archive:
+                      for info in archive.infolist():
+                          if info.is_dir():
+                              continue
+
+                          lower = info.filename.lower()
+
+                          if lower.endswith(".m3u"):
+                              with archive.open(info) as file:
+                                  entries = parse_m3u(file.read())
+
+                              for url, name in entries.items():
+                                  historical_m3u.setdefault(url, name)
+
+                          if not lower.endswith((
+                              ".db",
+                              ".sqlite",
+                              ".sqlite3"
+                          )):
+                              continue
+
+                          base = PurePosixPath(
+                              info.filename
+                          ).name.lower()
+
+                          if base.endswith(("-wal", "-shm")):
+                              continue
+
+                          db_path = TEMP / (
+                              f"db_{artifact['id']}_"
+                              f"{len(database_candidates)}.sqlite3"
+                          )
+
+                          with archive.open(info) as source:
+                              with open(db_path, "wb") as target:
+                                  shutil.copyfileobj(source, target)
+
+                          stats = database_stats(db_path)
+
+                          if stats:
+                              database_candidates.append({
+                                  "path": db_path,
+                                  "stats": stats,
+                                  "created_at": artifact.get(
+                                      "created_at", ""
+                                  ),
+                                  "source": (
+                                      f"artifact:{artifact['id']}"
+                                  )
+                              })
+                          else:
+                              db_path.unlink(missing_ok=True)
+
+              except Exception as exc:
+                  print(
+                      f"Ошибка анализа ZIP {zip_path.name}: {exc}"
+                  )
+
           # --------------------------------------------------------
-          # Выбираем наиболее результативную базу.
-          # Главный критерий — число успешных потоков.
+          # Выбираем лучшую SQLite.
           # --------------------------------------------------------
 
-          print("\n" + "=" * 65)
-          print("РЕЙТИНГ SQLITE CHECKPOINT")
-          print("=" * 65)
-
-          db_candidates.sort(
+          database_candidates.sort(
               key=lambda item: (
                   item["stats"]["ok"],
                   item["stats"]["processed"],
-                  item["m3u_count"],
+                  item["stats"]["total"],
                   item["created_at"]
               ),
               reverse=True
           )
 
-          for item in db_candidates:
-              stats = item["stats"]
+          recovery_mode = "seed"
+
+          if database_candidates:
+              best = database_candidates[0]
+
+              print("\nВыбрана лучшая SQLite:")
+              print(f"Источник: {best['source']}")
+              print(f"OK: {best['stats']['ok']}")
+              print(f"Processed: {best['stats']['processed']}")
+              print(f"Total: {best['stats']['total']}")
+
+              temporary_db = LIVE_DB.with_suffix(".restore.tmp")
+
+              shutil.copy2(
+                  best["path"],
+                  temporary_db
+              )
+
+              stats = database_stats(temporary_db)
+
+              if not stats:
+                  raise RuntimeError(
+                      "Контрольная копия SQLite не прошла проверку."
+                  )
+
+              temporary_db.replace(LIVE_DB)
+              recovery_mode = "sqlite"
+
+          else:
+              print(
+                  "\nСовместимая SQLite не найдена. "
+                  "Включаем восстановление по SHA-256."
+              )
+
+          # --------------------------------------------------------
+          # Резервный режим: строго заданный артефакт.
+          # --------------------------------------------------------
+
+          if recovery_mode == "seed":
+              if exact_artifact is None:
+                  raise RuntimeError(
+                      "Не найден артефакт с заданным SHA-256. "
+                      "Нельзя безопасно восстановить исходные 58 URL."
+                  )
+
+              artifact, source_zip = exact_artifact
+
+              actual_sha = sha256_file(source_zip)
+
+              if actual_sha != TARGET_SHA:
+                  raise RuntimeError(
+                      "SHA-256 скачанного ZIP не совпадает: "
+                      f"{actual_sha}"
+                  )
 
               print(
-                  f"Run #{item['run_number']} "
-                  f"| {item['artifact_name']} "
-                  f"| OK={stats['ok']} "
-                  f"| processed={stats['processed']} "
-                  f"| total={stats['total']}"
+                  f"Точный артефакт подтверждён: {artifact['id']}"
               )
 
-          if not db_candidates:
-              raise RuntimeError(
-                  "В предыдущих артефактах не найдено "
-                  "ни одной подходящей SQLite-базы checks. "
-                  "Не запускаем Finder с пустой базой, "
-                  "чтобы не потерять прежний прогресс."
-              )
+              log_candidates = []
 
-          best = db_candidates[0]
+              with zipfile.ZipFile(source_zip) as archive:
+                  for info in archive.infolist():
+                      if info.is_dir():
+                          continue
 
-          print("\nВЫБРАН ЛУЧШИЙ CHECKPOINT")
-          print(f"Run: #{best['run_number']}")
-          print(f"Artifact: {best['artifact_name']}")
-          print(f"Database: {best['file']}")
-          print(f"Успешных потоков: {best['stats']['ok']}")
-          print(f"Обработано адресов: {best['stats']['processed']}")
+                      lower = info.filename.lower()
 
-          # --------------------------------------------------------
-          # Восстанавливаем выбранную базу.
-          # --------------------------------------------------------
+                      if not lower.endswith((
+                          ".txt",
+                          ".log",
+                          ".out"
+                      )):
+                          continue
 
-          if LIVE_DB.exists():
-              LIVE_DB.unlink()
+                      try:
+                          with archive.open(info) as file:
+                              data = file.read()
 
-          shutil.copy2(best["path"], LIVE_DB)
+                          urls = extract_found_urls(data)
 
-          # --------------------------------------------------------
-          # Объединяем записи из всех найденных баз.
-          # Приоритет: ok > bad > error.
-          # При одинаковом статусе выигрывает более свежая запись.
-          # --------------------------------------------------------
+                          if urls:
+                              log_candidates.append({
+                                  "name": info.filename,
+                                  "data": data,
+                                  "urls": urls
+                              })
 
-          merge_sql = """
-              INSERT INTO checks (
-                  url,
-                  status,
-                  record_json,
-                  error,
-                  checked_at
-              )
-              VALUES (?, ?, ?, ?, ?)
+                      except Exception as exc:
+                          print(
+                              f"Ошибка чтения {info.filename}: {exc}"
+                          )
 
-              ON CONFLICT(url) DO UPDATE SET
-
-                  status = CASE
-                      WHEN
-                          CASE excluded.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                          >
-                          CASE checks.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                      OR (
-                          excluded.status = checks.status
-                          AND COALESCE(excluded.checked_at, '')
-                              > COALESCE(checks.checked_at, '')
-                      )
-                      THEN excluded.status
-                      ELSE checks.status
-                  END,
-
-                  record_json = CASE
-                      WHEN
-                          CASE excluded.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                          >
-                          CASE checks.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                      OR (
-                          excluded.status = checks.status
-                          AND COALESCE(excluded.checked_at, '')
-                              > COALESCE(checks.checked_at, '')
-                      )
-                      THEN excluded.record_json
-                      ELSE checks.record_json
-                  END,
-
-                  error = CASE
-                      WHEN
-                          CASE excluded.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                          >
-                          CASE checks.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                      OR (
-                          excluded.status = checks.status
-                          AND COALESCE(excluded.checked_at, '')
-                              > COALESCE(checks.checked_at, '')
-                      )
-                      THEN excluded.error
-                      ELSE checks.error
-                  END,
-
-                  checked_at = CASE
-                      WHEN
-                          CASE excluded.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                          >
-                          CASE checks.status
-                              WHEN 'ok' THEN 3
-                              WHEN 'bad' THEN 2
-                              WHEN 'error' THEN 1
-                              ELSE 0
-                          END
-                      OR (
-                          excluded.status = checks.status
-                          AND COALESCE(excluded.checked_at, '')
-                              > COALESCE(checks.checked_at, '')
-                      )
-                      THEN excluded.checked_at
-                      ELSE checks.checked_at
-                  END
-          """
-
-          destination = sqlite3.connect(
-              str(LIVE_DB),
-              timeout=120
-          )
-
-          destination.execute("PRAGMA journal_mode=WAL")
-          destination.execute("PRAGMA synchronous=FULL")
-
-          merged_rows = 0
-          source_databases = 0
-
-          for item in db_candidates:
-              source_path = item["path"]
-
-              if source_path.resolve() == best["path"].resolve():
-                  continue
-
-              try:
-                  source = sqlite3.connect(
-                      f"file:{source_path.resolve()}?mode=ro",
-                      uri=True,
-                      timeout=60
+              if not log_candidates:
+                  raise RuntimeError(
+                      "В точном архиве не найден лог "
+                      "с записями FOUND."
                   )
 
-                  cursor = source.execute("""
-                      SELECT
-                          url,
-                          status,
-                          record_json,
-                          error,
-                          checked_at
-                      FROM checks
-                  """)
+              log_candidates.sort(
+                  key=lambda item: len(item["urls"]),
+                  reverse=True
+              )
 
-                  while True:
-                      rows = cursor.fetchmany(2000)
+              best_log = log_candidates[0]
+              recovered = best_log["urls"]
 
-                      if not rows:
-                          break
-
-                      destination.executemany(
-                          merge_sql,
-                          rows
-                      )
-
-                      merged_rows += len(rows)
-
-                  source.close()
-                  source_databases += 1
-
-              except Exception as exc:
-                  print(
-                      f"Ошибка объединения базы {source_path}: {exc}"
+              if len(recovered) != 58:
+                  raise RuntimeError(
+                      "Восстановлено не 58 уникальных URL: "
+                      f"{len(recovered)}. "
+                      "Не используем неполный набор."
                   )
 
-          destination.commit()
+              # Сохраняем исходный лог для аудита.
+              # ZIP при этом остаётся во временной папке.
+              (RECOVERY / "source_0_run.log").write_bytes(
+                  best_log["data"]
+              )
 
-          final_stats = destination.execute("""
-              SELECT
-                  SUM(CASE WHEN status='ok' THEN 1 ELSE 0 END),
-                  SUM(CASE WHEN status IN ('ok','bad') THEN 1 ELSE 0 END),
-                  COUNT(*)
-              FROM checks
-          """).fetchone()
+              write_m3u(recovered, SEED_M3U)
 
-          destination.execute("PRAGMA wal_checkpoint(FULL)")
-          destination.close()
+              urls_path = RECOVERY / "seed_58_urls.txt"
 
-          # --------------------------------------------------------
-          # Создаём объединённый промежуточный M3U.
-          # --------------------------------------------------------
-
-          if all_m3u_entries:
-              output = ["#EXTM3U"]
-
-              for block in all_m3u_entries.values():
-                  output.extend(block)
-
-              (RESULT / "finder_all_streams.m3u").write_text(
-                  "\n".join(output) + "\n",
+              urls_path.write_text(
+                  "\n".join(recovered.keys()) + "\n",
                   encoding="utf-8"
               )
 
+              seed_hash = sha256_file(urls_path)
+
+              (RECOVERY / "seed_58.sha256").write_text(
+                  seed_hash + "\n",
+                  encoding="utf-8"
+              )
+
+              metadata = {
+                  "mode": "seed",
+                  "source_sha256": TARGET_SHA,
+                  "source_artifact_id": artifact["id"],
+                  "source_log": best_log["name"],
+                  "recovered_count": len(recovered),
+                  "unique_urls": len(recovered),
+                  "seed_sha256": seed_hash,
+                  "created_at": datetime.now(
+                      timezone.utc
+                  ).isoformat()
+              }
+
+              (RECOVERY / "recovery_status.json").write_text(
+                  json.dumps(
+                      metadata,
+                      ensure_ascii=False,
+                      indent=2
+                  ),
+                  encoding="utf-8"
+              )
+
+              print("\nВосстановлены все 58 URL.")
+              print(f"Seed: {SEED_M3U}")
+              print(f"SHA-256 списка: {seed_hash}")
+
           # --------------------------------------------------------
-          # Сохраняем отчёт о найденных архивах и выборе базы.
+          # Сохраняем исторические M3U отдельно.
           # --------------------------------------------------------
 
-          report = {
-              "workflow": "Run Finder",
+          if historical_m3u:
+              write_m3u(
+                  historical_m3u,
+                  ROOT / "history" / "historical_streams.m3u"
+              )
+
+          inventory = {
               "current_run": CURRENT_RUN,
-              "previous_runs_scanned": len(run_map),
-              "artifacts_found": len(selected_artifacts),
+              "source_workflow_id": SOURCE_WORKFLOW_ID,
               "artifacts_downloaded": len(downloaded),
-              "database_candidates": len(db_candidates),
-              "selected_run_id": best["run_id"],
-              "selected_run_number": best["run_number"],
-              "selected_artifact": best["artifact_name"],
-              "selected_database": best["file"],
-              "selected_ok": best["stats"]["ok"],
-              "selected_processed": best["stats"]["processed"],
-              "merged_source_databases": source_databases,
-              "merged_rows_read": merged_rows,
-              "final_ok": int(final_stats[0] or 0),
-              "final_processed": int(final_stats[1] or 0),
-              "final_rows": int(final_stats[2] or 0),
-              "merged_m3u_unique_urls": len(all_m3u_entries),
-              "artifact_details": artifact_reports
+              "compatible_databases": len(database_candidates),
+              "historical_m3u_urls": len(historical_m3u),
+              "recovery_mode": recovery_mode,
+              "created_at": datetime.now(
+                  timezone.utc
+              ).isoformat()
           }
 
-          (RESULT / "history_scan_report.json").write_text(
+          (RECOVERY / "artifact_inventory.json").write_text(
+              json.dumps(
+                  inventory,
+                  ensure_ascii=False,
+                  indent=2
+              ),
+              encoding="utf-8"
+          )
+
+          with open(
+              os.environ["GITHUB_ENV"],
+              "a",
+              encoding="utf-8"
+          ) as file:
+              file.write(f"RECOVERY_MODE={recovery_mode}\n")
+
+          print("\nРЕЖИМ ВОССТАНОВЛЕНИЯ:", recovery_mode)
+
+          if LIVE_DB.exists():
+              print("SQLite checkpoint восстановлен.")
+
+          if SEED_M3U.exists():
+              print("Seed-файл восстановленных каналов доступен.")
+
+          PY
+
+          python "$RUNNER_TEMP/recover.py"
+
+      # ============================================================
+      # 3. ПЕРЕДАЧА ПУТИ К SEED В PYTHON
+      #
+      # Сам Python пока не переписываем.
+      # Путь доступен для последующей интеграции.
+      # ============================================================
+
+      - name: Prepare Finder environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Режим восстановления: ${RECOVERY_MODE:-unknown}"
+
+          echo "FINDER_DB=$FINDER_DB" >> "$GITHUB_ENV"
+          echo "FINDER_RECOVERY_SEED=$FINDER_RECOVERY_SEED" >> "$GITHUB_ENV"
+          echo "FINDER_USE_RECOVERY_SEED=1" >> "$GITHUB_ENV"
+
+          if [[ -f "$FINDER_RECOVERY_SEED" ]]; then
+            echo "Восстановленный M3U найден."
+
+            SEED_COUNT=$(grep -c '^https\?://' "$FINDER_RECOVERY_SEED" || true)
+
+            echo "Восстановленных URL: $SEED_COUNT"
+
+            if [[ "$SEED_COUNT" -ne 58 ]]; then
+              echo "Ошибка: восстановленный список содержит не 58 URL."
+              exit 1
+            fi
+          fi
+
+          if [[ -f "$FINDER_DB" ]]; then
+            echo "SQLite checkpoint:"
+            ls -lh "$FINDER_DB"
+          else
+            echo "SQLite отсутствует. Finder начнёт с доступного состояния."
+          fi
+
+      # ============================================================
+      # 4. СОЗДАНИЕ SUPERVISOR
+      #
+      # Снимки SQLite создаются через backup API.
+      # Живая база не копируется обычным cp.
+      # ============================================================
+
+      - name: Create checkpoint supervisor
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat > "$RUNNER_TEMP/supervisor.py" <<'PY'
+          import os
+          import sys
+          import time
+          import json
+          import shutil
+          import sqlite3
+          import signal
+          import hashlib
+          import subprocess
+
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          ROOT = Path("Finder_result")
+          DB = Path(os.environ["FINDER_DB"])
+          LOG = ROOT / "finder.log"
+
+          CHECKPOINTS = ROOT / "checkpoints"
+          INTERMEDIATE = ROOT / "intermediate"
+
+          SAVE_INTERVAL = int(
+              os.environ.get("SAVE_INTERVAL", "300")
+          )
+
+          STALL_SECONDS = int(
+              os.environ.get("STALL_SECONDS", "1800")
+          )
+
+          MAX_RESTARTS = int(
+              os.environ.get("MAX_RESTARTS", "2")
+          )
+
+          SCRIPT = Path("Finder_channel.py")
+
+          if not SCRIPT.exists():
+              raise SystemExit(
+                  "Finder_channel.py не найден."
+              )
+
+          CHECKPOINTS.mkdir(parents=True, exist_ok=True)
+          INTERMEDIATE.mkdir(parents=True, exist_ok=True)
+
+          def utc_now():
+              return datetime.now(
+                  timezone.utc
+              ).isoformat()
+
+          def file_hash(path):
+              if not path.exists():
+                  return None
+
+              digest = hashlib.sha256()
+
+              with open(path, "rb") as file:
+                  for chunk in iter(
+                      lambda: file.read(1024 * 1024),
+                      b""
+                  ):
+                      digest.update(chunk)
+
+              return digest.hexdigest()
+
+          def db_stats(path):
+              if not path.exists():
+                  return {"exists": False}
+
+              connection = sqlite3.connect(
+                  f"file:{path.resolve()}?mode=ro",
+                  uri=True,
+                  timeout=30
+              )
+
+              result = {
+                  "exists": True,
+                  "size": path.stat().st_size,
+                  "sha256": file_hash(path),
+                  "integrity": connection.execute(
+                      "PRAGMA integrity_check"
+                  ).fetchone()[0]
+              }
+
+              tables = {
+                  row[0]
+                  for row in connection.execute("""
+                      SELECT name
+                      FROM sqlite_master
+                      WHERE type='table'
+                  """)
+              }
+
+              result["tables"] = sorted(tables)
+
+              if "checks" in tables:
+                  columns = {
+                      row[1]
+                      for row in connection.execute(
+                          "PRAGMA table_info(checks)"
+                      )
+                  }
+
+                  if "url" in columns:
+                      result["url_count"] = connection.execute(
+                          "SELECT COUNT(*) FROM checks"
+                      ).fetchone()[0]
+
+                  if "status" in columns:
+                      result["statuses"] = {
+                          str(status): int(count)
+                          for status, count in connection.execute("""
+                              SELECT status, COUNT(*)
+                              FROM checks
+                              GROUP BY status
+                          """)
+                      }
+
+              connection.close()
+              return result
+
+          def snapshot_database(destination):
+              if not DB.exists():
+                  return False
+
+              temporary = destination.with_suffix(
+                  destination.suffix + ".tmp"
+              )
+
+              source = None
+              target = None
+
+              try:
+                  source = sqlite3.connect(
+                      str(DB),
+                      timeout=60
+                  )
+
+                  target = sqlite3.connect(
+                      str(temporary),
+                      timeout=60
+                  )
+
+                  source.backup(
+                      target,
+                      pages=1000,
+                      sleep=0.1
+                  )
+
+                  integrity = target.execute(
+                      "PRAGMA integrity_check"
+                  ).fetchone()
+
+                  if not integrity or integrity[0] != "ok":
+                      raise RuntimeError(
+                          "SQLite snapshot integrity check failed."
+                      )
+
+                  target.close()
+                  target = None
+
+                  source.close()
+                  source = None
+
+                  temporary.replace(destination)
+                  return True
+
+              except Exception as exc:
+                  print(
+                      f"[CHECKPOINT] SQLite snapshot error: {exc}",
+                      flush=True
+                  )
+
+                  temporary.unlink(missing_ok=True)
+                  return False
+
+              finally:
+                  if target:
+                      target.close()
+
+                  if source:
+                      source.close()
+
+          def playlist_snapshot(destination):
+              candidates = [
+                  ROOT / "finder_all_streams_final.m3u",
+                  ROOT / "all_streams.m3u",
+                  ROOT / "found_streams.m3u",
+                  ROOT / "finder_result.m3u"
+              ]
+
+              source = next(
+                  (
+                      path for path in candidates
+                      if path.exists()
+                  ),
+                  None
+              )
+
+              if source is None:
+                  return None
+
+              temporary = destination.with_suffix(
+                  destination.suffix + ".tmp"
+              )
+
+              shutil.copy2(source, temporary)
+              temporary.replace(destination)
+
+              return {
+                  "source": str(source),
+                  "snapshot": str(destination),
+                  "sha256": file_hash(destination),
+                  "size": destination.stat().st_size
+              }
+
+          def save_checkpoint(pass_number, save_number):
+              stamp = datetime.now(
+                  timezone.utc
+              ).strftime("%Y%m%dT%H%M%SZ")
+
+              pass_dir = (
+                  INTERMEDIATE
+                  / f"pass_{pass_number:03d}"
+              )
+
+              pass_dir.mkdir(
+                  parents=True,
+                  exist_ok=True
+              )
+
+              db_path = (
+                  CHECKPOINTS
+                  / f"checkpoint_{save_number:05d}_{stamp}.sqlite3"
+              )
+
+              db_saved = snapshot_database(db_path)
+
+              playlist = playlist_snapshot(
+                  pass_dir
+                  / f"streams_{save_number:05d}_{stamp}.m3u"
+              )
+
+              # Сохраняем лог отдельным снимком.
+              log_snapshot = None
+
+              if LOG.exists():
+                  log_snapshot = (
+                      pass_dir
+                      / f"progress_{save_number:05d}_{stamp}.log"
+                  )
+
+                  temporary = log_snapshot.with_suffix(".tmp")
+                  shutil.copy2(LOG, temporary)
+                  temporary.replace(log_snapshot)
+
+              metadata = {
+                  "timestamp": utc_now(),
+                  "pass": pass_number,
+                  "save_number": save_number,
+                  "database_snapshot": (
+                      str(db_path) if db_saved else None
+                  ),
+                  "database_snapshot_sha256": (
+                      file_hash(db_path) if db_saved else None
+                  ),
+                  "database": (
+                      db_stats(db_path) if db_saved else None
+                  ),
+                  "playlist": playlist,
+                  "log_snapshot": (
+                      str(log_snapshot) if log_snapshot else None
+                  ),
+                  "log_sha256": (
+                      file_hash(log_snapshot)
+                      if log_snapshot else None
+                  )
+              }
+
+              metadata_path = (
+                  pass_dir
+                  / f"checkpoint_{save_number:05d}_{stamp}.json"
+              )
+
+              temporary = metadata_path.with_suffix(".tmp")
+
+              temporary.write_text(
+                  json.dumps(
+                      metadata,
+                      ensure_ascii=False,
+                      indent=2
+                  ),
+                  encoding="utf-8"
+              )
+
+              temporary.replace(metadata_path)
+
+              latest_dir = INTERMEDIATE / "latest"
+              latest_dir.mkdir(parents=True, exist_ok=True)
+
+              latest_path = latest_dir / "checkpoint.json"
+              latest_tmp = latest_path.with_suffix(".tmp")
+
+              latest_tmp.write_text(
+                  json.dumps(
+                      metadata,
+                      ensure_ascii=False,
+                      indent=2
+                  ),
+                  encoding="utf-8"
+              )
+
+              latest_tmp.replace(latest_path)
+
+              print(
+                  "[CHECKPOINT] "
+                  f"pass={pass_number} "
+                  f"save={save_number} "
+                  f"db_saved={db_saved}",
+                  flush=True
+              )
+
+              return metadata
+
+          def publish_checkpoint():
+              # Публикуем только готовые снимки и рабочие данные.
+              # Живую SQLite во время записи не коммитим.
+              subprocess.run(
+                  [
+                      "git",
+                      "add",
+                      "-f",
+                      "Finder_result/checkpoints",
+                      "Finder_result/intermediate",
+                      "Finder_result/recovery",
+                      "Finder_result/history"
+                  ],
+                  check=False
+              )
+
+              changed = (
+                  subprocess.run(
+                      ["git", "diff", "--cached", "--quiet"]
+                  ).returncode != 0
+              )
+
+              if not changed:
+                  return
+
+              message = (
+                  "IPTV Finder checkpoint "
+                  + datetime.now(
+                      timezone.utc
+                  ).strftime("%Y-%m-%d %H:%M:%S UTC")
+              )
+
+              subprocess.run(
+                  ["git", "commit", "-m", message],
+                  check=False
+              )
+
+              result = subprocess.run(
+                  ["git", "push"],
+                  text=True,
+                  capture_output=True
+              )
+
+              if result.returncode == 0:
+                  print(
+                      "[GIT] Контрольная точка опубликована.",
+                      flush=True
+                  )
+              else:
+                  print(
+                      "[GIT] Push error: "
+                      + result.stderr[-1500:],
+                      flush=True
+                  )
+
+          def stop_process(process):
+              if process.poll() is not None:
+                  return
+
+              print(
+                  "[SUPERVISOR] Отправляем SIGINT.",
+                  flush=True
+              )
+
+              process.send_signal(signal.SIGINT)
+
+              try:
+                  process.wait(timeout=60)
+
+              except subprocess.TimeoutExpired:
+                  print(
+                      "[SUPERVISOR] SIGINT не помог. SIGTERM.",
+                      flush=True
+                  )
+
+                  process.terminate()
+
+                  try:
+                      process.wait(timeout=30)
+                  except subprocess.TimeoutExpired:
+                      process.kill()
+                      process.wait()
+
+          restarts = 0
+          pass_number = 1
+          save_number = 0
+
+          while True:
+              print(
+                  f"\n[SUPERVISOR] Запуск Finder: проход {pass_number}",
+                  flush=True
+              )
+
+              with open(
+                  LOG,
+                  "a",
+                  encoding="utf-8"
+              ) as log_file:
+
+                  process = subprocess.Popen(
+                      [sys.executable, "-u", str(SCRIPT)],
+                      stdout=log_file,
+                      stderr=subprocess.STDOUT,
+                      env=os.environ.copy()
+                  )
+
+                  last_save = time.time()
+
+                  last_log_change = (
+                      LOG.stat().st_mtime
+                      if LOG.exists()
+                      else time.time()
+                  )
+
+                  stalled = False
+
+                  while process.poll() is None:
+                      time.sleep(10)
+
+                      current = time.time()
+
+                      if LOG.exists():
+                          mtime = LOG.stat().st_mtime
+
+                          if mtime > last_log_change:
+                              last_log_change = mtime
+
+                      if current - last_save >= SAVE_INTERVAL:
+                          save_number += 1
+
+                          save_checkpoint(
+                              pass_number,
+                              save_number
+                          )
+
+                          publish_checkpoint()
+                          last_save = current
+
+                      if current - last_log_change >= STALL_SECONDS:
+                          print(
+                              "[SUPERVISOR] Обнаружено отсутствие "
+                              "обновления лога. Возможное зависание.",
+                              flush=True
+                          )
+
+                          stalled = True
+                          stop_process(process)
+                          break
+
+              exit_code = process.wait()
+
+              # Финальная точка текущего прохода.
+              save_number += 1
+
+              save_checkpoint(
+                  pass_number,
+                  save_number
+              )
+
+              publish_checkpoint()
+
+              if not stalled and exit_code == 0:
+                  print(
+                      "[SUPERVISOR] Finder завершился успешно.",
+                      flush=True
+                  )
+                  break
+
+              if restarts >= MAX_RESTARTS:
+                  raise SystemExit(
+                      "Достигнут лимит перезапусков. "
+                      "Последние сохранённые точки оставлены."
+                  )
+
+              restarts += 1
+              pass_number += 1
+
+              print(
+                  f"[SUPERVISOR] Перезапуск {restarts}/{MAX_RESTARTS}.",
+                  flush=True
+              )
+
+          print(
+              "[SUPERVISOR] Работа завершена.",
+              flush=True
+          )
+
+          PY
+
+      # ============================================================
+      # 5. ЗАПУСК FINDER
+      # ============================================================
+
+      - name: Run Finder with automatic checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f Finder_channel.py ]]; then
+            echo "Finder_channel.py не найден."
+            exit 1
+          fi
+
+          python -u "$RUNNER_TEMP/supervisor.py"
+
+      # ============================================================
+      # 6. ФИНАЛЬНАЯ СБОРКА
+      #
+      # Собираем M3U из рабочих результатов.
+      # Дубликаты удаляются по URL.
+      # ============================================================
+
+      - name: Build final playlist and audit report
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python - <<'PY'
+          import json
+          import hashlib
+          import sqlite3
+
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          ROOT = Path("Finder_result")
+          FINAL = ROOT / "final"
+
+          FINAL.mkdir(parents=True, exist_ok=True)
+
+          def sha256(path):
+              digest = hashlib.sha256()
+
+              with open(path, "rb") as file:
+                  for chunk in iter(
+                      lambda: file.read(1024 * 1024),
+                      b""
+                  ):
+                      digest.update(chunk)
+
+              return digest.hexdigest()
+
+          entries = {}
+
+          for path in ROOT.rglob("*.m3u"):
+              if FINAL in path.parents:
+                  continue
+
+              if "intermediate" in path.parts:
+                  continue
+
+              try:
+                  lines = path.read_text(
+                      encoding="utf-8-sig",
+                      errors="replace"
+                  ).splitlines()
+
+                  current_info = "#EXTINF:-1,Recovered channel"
+
+                  for raw in lines:
+                      line = raw.strip()
+
+                      if not line:
+                          continue
+
+                      if line.startswith("#EXTINF"):
+                          current_info = line
+
+                      elif line.startswith("#"):
+                          continue
+
+                      elif line.lower().startswith("http"):
+                          entries.setdefault(
+                              line,
+                              current_info
+                          )
+
+              except Exception as exc:
+                  print(
+                      f"Ошибка чтения {path}: {exc}"
+                  )
+
+          final_lines = ["#EXTM3U"]
+
+          for url, info in entries.items():
+              final_lines.append(info)
+              final_lines.append(url)
+
+          final_m3u = (
+              FINAL / "finder_all_streams_final.m3u"
+          )
+
+          temporary = final_m3u.with_suffix(".tmp")
+
+          temporary.write_text(
+              "\n".join(final_lines) + "\n",
+              encoding="utf-8"
+          )
+
+          temporary.replace(final_m3u)
+
+          # --------------------------------------------------------
+          # Аудит SQLite.
+          # --------------------------------------------------------
+
+          db_path = ROOT / "finder_checkpoint.sqlite3"
+
+          db_report = {
+              "exists": db_path.exists()
+          }
+
+          if db_path.exists():
+              try:
+                  connection = sqlite3.connect(
+                      f"file:{db_path.resolve()}?mode=ro",
+                      uri=True,
+                      timeout=30
+                  )
+
+                  db_report["integrity"] = connection.execute(
+                      "PRAGMA integrity_check"
+                  ).fetchone()[0]
+
+                  tables = {
+                      row[0]
+                      for row in connection.execute("""
+                          SELECT name
+                          FROM sqlite_master
+                          WHERE type='table'
+                      """)
+                  }
+
+                  db_report["tables"] = sorted(tables)
+
+                  if "checks" in tables:
+                      db_report["records"] = connection.execute(
+                          "SELECT COUNT(*) FROM checks"
+                      ).fetchone()[0]
+
+                      columns = {
+                          row[1]
+                          for row in connection.execute(
+                              "PRAGMA table_info(checks)"
+                          )
+                      }
+
+                      if "status" in columns:
+                          db_report["statuses"] = {
+                              str(status): int(count)
+                              for status, count in connection.execute("""
+                                  SELECT status, COUNT(*)
+                                  FROM checks
+                                  GROUP BY status
+                              """)
+                          }
+
+                  connection.close()
+
+              except Exception as exc:
+                  db_report["error"] = str(exc)
+
+          # --------------------------------------------------------
+          # Аудит восстановленного набора.
+          # --------------------------------------------------------
+
+          seed_urls = ROOT / "recovery" / "seed_58_urls.txt"
+
+          seed_report = {
+              "exists": seed_urls.exists()
+          }
+
+          if seed_urls.exists():
+              urls = [
+                  line.strip()
+                  for line in seed_urls.read_text(
+                      encoding="utf-8"
+                  ).splitlines()
+                  if line.strip()
+              ]
+
+              seed_report["count"] = len(urls)
+              seed_report["unique"] = len(set(urls))
+              seed_report["sha256"] = sha256(seed_urls)
+
+          report = {
+              "created_at": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "final_playlist": str(final_m3u),
+              "unique_playlist_urls": len(entries),
+              "playlist_sha256": sha256(final_m3u),
+              "database": db_report,
+              "recovery_seed": seed_report
+          }
+
+          report_path = FINAL / "finder_final_report.json"
+
+          report_path.write_text(
               json.dumps(
                   report,
                   ensure_ascii=False,
@@ -836,281 +1559,66 @@ jobs:
               encoding="utf-8"
           )
 
-          print("\n" + "=" * 65)
-          print("ВОССТАНОВЛЕНИЕ ЗАВЕРШЕНО")
-          print("=" * 65)
-          print(json.dumps(report, ensure_ascii=False, indent=2))
+          print(
+              json.dumps(
+                  report,
+                  ensure_ascii=False,
+                  indent=2
+              )
+          )
 
-          # --------------------------------------------------------
-          # Сохраняем отчёт и метаданные.
-          # Временные архивы не попадают в репозиторий.
-          # --------------------------------------------------------
-
-          shutil.rmtree(TEMP, ignore_errors=True)
           PY
 
       # ============================================================
-      # 3. ЗАПУСК FINDER С ВОССТАНОВЛЕННОЙ БАЗОЙ
+      # 7. ПУБЛИКАЦИЯ ТОЛЬКО FINDER_RESULT
+      #
+      # В Git не добавляются:
+      # - Finder_channel.py
+      # - YAML workflow
+      # - исходный репозиторий целиком
+      # - временные ZIP
+      # - RUNNER_TEMP
+      #
+      # Публикуется только рабочая папка Finder_result.
       # ============================================================
 
-      - name: Run Finder with continuous save
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-
-          RESULT="Finder_result"
-          DB="$RESULT/finder_checkpoint.sqlite3"
-          LOG="$RESULT/finder.log"
-
-          mkdir -p "$RESULT/checkpoints"
-          touch "$LOG"
-
-          echo "======================================"
-          echo "IPTV FINDER — CONTINUOUS SAVE"
-          echo "======================================"
-          echo "Start: $(date -u)"
-          echo "Database: $DB"
-
-          if [ ! -f Finder_channel.py ]; then
-            echo "ОШИБКА: Finder_channel.py не найден."
-            exit 1
-          fi
-
-          if [ ! -s "$DB" ]; then
-            echo "ОШИБКА: восстановленная SQLite-база отсутствует."
-            echo "Останавливаем запуск, чтобы не потерять прогресс."
-            exit 1
-          fi
-
-          save_checkpoint() {
-            local attempt_dir
-            attempt_dir="$RESULT/checkpoints/run_${GITHUB_RUN_ID}_attempt_${GITHUB_RUN_ATTEMPT}_restart_${RESTARTS}"
-
-            mkdir -p "$attempt_dir"
-
-            echo "Снимок SQLite: $(date -u)"
-
-            python - "$DB" "$attempt_dir/finder_checkpoint.sqlite3" <<'PY'
-          import sqlite3
-          import sys
-          from pathlib import Path
-
-          source_path = Path(sys.argv[1])
-          target_path = Path(sys.argv[2])
-
-          if not source_path.exists():
-              print("SQLite ещё не создана.")
-              raise SystemExit(0)
-
-          source = sqlite3.connect(
-              str(source_path),
-              timeout=120
-          )
-
-          destination = sqlite3.connect(
-              str(target_path),
-              timeout=120
-          )
-
-          source.backup(destination)
-
-          destination.close()
-          source.close()
-
-          print(f"Checkpoint сохранён: {target_path}")
-          PY
-
-            git add -A -- Finder_result
-
-            # Живая SQLite не отправляется в Git.
-            # Снимки SQLite остаются в checkpoints и в артефакте.
-            git reset -q -- \
-              "$DB" \
-              "$DB-wal" \
-              "$DB-shm" \
-              || true
-
-            if ! git diff --cached --quiet; then
-              git commit -m "IPTV Finder intermediate save $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-
-              git pull --rebase origin "$GITHUB_REF_NAME"
-
-              git push origin "HEAD:$GITHUB_REF_NAME"
-            else
-              echo "Новых изменений для Git нет."
-            fi
-          }
-
-          start_finder() {
-            echo "Запуск Finder..."
-            python -u Finder_channel.py >> "$LOG" 2>&1 &
-            PID=$!
-            echo "Finder PID: $PID"
-          }
-
-          RESTARTS=0
-          EXIT_CODE=0
-
-          : > "$LOG"
-
-          start_finder
-
-          LAST_PROGRESS=""
-          LAST_CHANGE="$(date +%s)"
-          LAST_SAVE="$(date +%s)"
-
-          while true; do
-            sleep 60
-
-            NOW="$(date +%s)"
-
-            CURRENT_PROGRESS="$(
-              grep -E 'Прогресс: [0-9]+/[0-9]+' "$LOG" \
-                2>/dev/null \
-                | tail -n 1 \
-                | sed -E 's/.*Прогресс: ([0-9]+\/[0-9]+).*/\1/' \
-                || true
-            )"
-
-            if [ -n "$CURRENT_PROGRESS" ] \
-              && [ "$CURRENT_PROGRESS" != "$LAST_PROGRESS" ]; then
-
-              LAST_PROGRESS="$CURRENT_PROGRESS"
-              LAST_CHANGE="$NOW"
-
-              echo "Новый прогресс: $CURRENT_PROGRESS"
-            fi
-
-            # Периодическое сохранение каждые 5 минут.
-            if [ $((NOW - LAST_SAVE)) -ge "$SAVE_INTERVAL" ]; then
-              save_checkpoint
-              LAST_SAVE="$NOW"
-            fi
-
-            # Проверка завершения процесса.
-            if ! kill -0 "$PID" 2>/dev/null; then
-              set +e
-              wait "$PID"
-              EXIT_CODE=$?
-              set -e
-
-              echo "Finder завершил работу. Код: $EXIT_CODE"
-              break
-            fi
-
-            # Проверка отсутствия прогресса.
-            if [ $((NOW - LAST_CHANGE)) -ge "$STALL_SECONDS" ]; then
-              echo "Нет изменения прогресса $STALL_SECONDS секунд."
-              echo "Запрашиваем корректное сохранение."
-
-              kill -INT "$PID" 2>/dev/null || true
-
-              WAITED=0
-
-              while kill -0 "$PID" 2>/dev/null \
-                && [ "$WAITED" -lt 120 ]; do
-                sleep 5
-                WAITED=$((WAITED + 5))
-              done
-
-              if kill -0 "$PID" 2>/dev/null; then
-                echo "SIGINT не завершил процесс. Отправляем SIGTERM."
-                kill -TERM "$PID" 2>/dev/null || true
-              fi
-
-              set +e
-              wait "$PID"
-              EXIT_CODE=$?
-              set -e
-
-              save_checkpoint
-
-              if [ "$RESTARTS" -ge "$MAX_RESTARTS" ]; then
-                echo "Достигнут лимит перезапусков."
-                exit 1
-              fi
-
-              RESTARTS=$((RESTARTS + 1))
-
-              echo "Перезапуск Finder: $RESTARTS/$MAX_RESTARTS"
-
-              LAST_PROGRESS=""
-              LAST_CHANGE="$(date +%s)"
-              LAST_SAVE="$LAST_CHANGE"
-
-              start_finder
-            fi
-          done
-
-          echo "Финальное сохранение..."
-          save_checkpoint
-
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "Finder завершился с кодом $EXIT_CODE"
-            exit "$EXIT_CODE"
-          fi
-
-      # ============================================================
-      # 4. ПУБЛИКАЦИЯ ПОЛНОГО РЕЗУЛЬТАТА
-      # ============================================================
-
-      - name: Publish completed playlist
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          FINAL="Finder_result/finder_all_streams_final.m3u"
-
-          if [ -s "$FINAL" ]; then
-            cp "$FINAL" finder_all_streams_final.m3u
-            echo "Финальный плейлист опубликован."
-          else
-            echo "Finder не создал финальный плейлист."
-            echo "Промежуточные результаты сохраняются отдельно."
-          fi
-
-      # ============================================================
-      # 5. ФИНАЛЬНЫЙ COMMIT
-      # ============================================================
-
-      - name: Commit results to repository
+      - name: Publish Finder working results
         if: always()
         shell: bash
         run: |
           set -euo pipefail
 
-          git add -A -- \
-            Finder_result \
-            finder_all_streams_final.m3u
-
-          git reset -q -- \
-            Finder_result/finder_checkpoint.sqlite3 \
-            Finder_result/finder_checkpoint.sqlite3-wal \
-            Finder_result/finder_checkpoint.sqlite3-shm \
-            || true
-
-          if ! git diff --cached --quiet; then
-            git commit -m "IPTV Finder results $(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
-
-            git pull --rebase origin "$GITHUB_REF_NAME"
-
-            git push origin "HEAD:$GITHUB_REF_NAME"
-          else
-            echo "Новых изменений для публикации нет."
+          if [[ ! -d Finder_result ]]; then
+            echo "Рабочая папка Finder_result отсутствует."
+            exit 0
           fi
 
+          git add -f Finder_result/
+
+          if git diff --cached --quiet; then
+            echo "Новых результатов Finder нет."
+            exit 0
+          fi
+
+          git commit -m \
+            "IPTV Finder: working results and recovery checkpoints"
+
+          git push
+
       # ============================================================
-      # 6. АРХИВ ТЕКУЩЕГО ЗАПУСКА
+      # 8. ACTIONS ARTIFACT
+      #
+      # Загружаем только Finder_result.
+      # Весь репозиторий не архивируется.
       # ============================================================
 
-      - name: Upload complete Finder artifacts
+      - name: Upload Finder working results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: finder-results-${{ github.run_id }}-${{ github.run_attempt }}
+          name: finder-results-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             Finder_result/
-            finder_all_streams_final.m3u
           if-no-files-found: warn
+          compression-level: 6
           retention-days: 90
