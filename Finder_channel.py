@@ -33,11 +33,36 @@ from urllib.parse import urlparse
 # ============================================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-RESULT_DIR = BASE_DIR / "Finder_result"
+
+
+def env_flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on", "да"}
+
+
+def configured_path(name, default):
+    value = os.environ.get(name, "").strip()
+    path = Path(value).expanduser() if value else Path(default)
+    if not path.is_absolute():
+        path = BASE_DIR / path
+    return path.resolve()
+
+
+RESULT_DIR = configured_path("FINDER_RESULT_DIR", "Finder_result")
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
 
-DATABASE_FILE = RESULT_DIR / "finder_checkpoint.sqlite3"
-LOG_FILE = RESULT_DIR / "finder.log"
+DATABASE_FILE = configured_path(
+    "FINDER_DB", RESULT_DIR / "finder_checkpoint.sqlite3"
+)
+LOG_FILE = configured_path("FINDER_LOG", RESULT_DIR / "finder.log")
+RECOVERY_SEED_FILE = configured_path(
+    "FINDER_RECOVERY_SEED", RESULT_DIR / "recovery" / "seed_58.m3u"
+) if os.environ.get("FINDER_RECOVERY_SEED", "").strip() else None
+USE_RECOVERY_SEED = env_flag(
+    "FINDER_USE_RECOVERY_SEED", RECOVERY_SEED_FILE is not None
+)
 
 EPG_URL = "http://epg.one/epg2.xml.gz"
 
@@ -45,16 +70,17 @@ SERVER_1_IP = "193.30.239.250"
 SERVER_2_IP = "217.113.17.129"
 
 TIMEOUT = 12
-MAX_WORKERS = 4
+MAX_WORKERS = 24
 REQUEST_DELAY = 0.05
 
 BATCH_SIZE = 250
 CHECKPOINT_INTERVAL = 1000
 
-RETRY_PREVIOUS_ERRORS = True
-RESET_CHECKPOINT = False
+RETRY_PREVIOUS_ERRORS = env_flag("FINDER_RETRY_PREVIOUS_ERRORS", True)
+RESET_CHECKPOINT = env_flag("FINDER_RESET_CHECKPOINT", False)
 
-AUTO_GIT_COMMIT = False
+# GitHub Actions workflow обычно публикует Finder_result самостоятельно.
+AUTO_GIT_COMMIT = env_flag("FINDER_AUTO_GIT_COMMIT", False)
 
 RESOLUTIONS = [
     "_720x576",
@@ -620,19 +646,124 @@ def make_slug_candidates(name):
 # ЛОГИРОВАНИЕ
 # ============================================================================
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)-7s | %(message)s",
-    datefmt="%H:%M:%S",
-    handlers=[
-        logging.StreamHandler(sys.stdout),
-        logging.FileHandler(
-            LOG_FILE,
-            encoding="utf-8",
-            mode="a"
+class RussianLogFormatter(logging.Formatter):
+    """Форматирует журнал событий на русском языке, включая сообщения urllib3."""
+
+    LEVEL_NAMES = {
+        "DEBUG": "ОТЛАДКА",
+        "INFO": "ИНФОРМАЦИЯ",
+        "WARNING": "ВНИМАНИЕ",
+        "ERROR": "ОШИБКА",
+        "CRITICAL": "КРИТИЧНО",
+    }
+
+    TEXT_REPLACEMENTS = (
+        ("[FOUND]", "[НАЙДЕН ПОТОК]"),
+        ("[EPG MATCH]", "[СОВПАДЕНИЕ В ПРОГРАММЕ ПЕРЕДАЧ]"),
+        ("[EPG AMBIGUOUS]", "[НЕОДНОЗНАЧНОЕ СОВПАДЕНИЕ В ПРОГРАММЕ ПЕРЕДАЧ]"),
+        ("SERVER_1", "СЕРВЕР 1"),
+        ("SERVER_2", "СЕРВЕР 2"),
+        ("Recovery seed", "список восстановления"),
+        ("recovery seed", "список восстановления"),
+        ("SQLite checkpoint", "контрольная точка SQLite"),
+        ("checkpoint", "контрольная точка"),
+        ("Checkpoint", "Контрольная точка"),
+        ("path:", "путь:"),
+        ("URL", "адрес"),
+    )
+
+    @staticmethod
+    def translate_urllib3_retry(message):
+        """Переводит предупреждение urllib3, сохраняя все диагностические поля."""
+        retry_match = re.search(
+            r"Retry\(total=(?P<total>[^,]+),\s*connect=(?P<connect>[^,]+),"
+            r"\s*read=(?P<read>[^,]+),\s*redirect=(?P<redirect>[^,]+),"
+            r"\s*status=(?P<status>[^)]+)\)",
+            message,
         )
-    ]
+        host_match = re.search(r"HTTPConnection\(host='(?P<host>[^']+)',\s*port=(?P<port>\d+)\)", message)
+        timeout_match = re.search(r"connect timeout=(?P<timeout>[0-9.]+)", message)
+        path_match = re.search(r"timed out[^']*'\):\s*(?P<path>/[^\s']+)", message)
+        if not path_match:
+            path_match = re.search(r"':\s*(?P<path>/[^\s']+)", message)
+
+        if "ConnectTimeoutError" in message:
+            lines = ["Повторная попытка соединения после превышения времени ожидания."]
+            if retry_match:
+                r = retry_match.groupdict()
+                lines.append(
+                    "Параметры повторных попыток: "
+                    f"всего осталось={r['total']}; подключение={r['connect']}; "
+                    f"чтение={r['read']}; перенаправление={r['redirect']}; "
+                    f"ответ сервера={r['status']}."
+                )
+            if host_match:
+                lines.append(
+                    "Соединение по протоколу HTTP: "
+                    f"узел={host_match.group('host')}; порт={host_match.group('port')}."
+                )
+            if timeout_match:
+                lines.append(
+                    f"Причина: узел не ответил за {timeout_match.group('timeout')} секунд."
+                )
+            if path_match:
+                lines.append(f"Запрошенный путь: {path_match.group('path')}")
+            lines.append("Тип сетевой ошибки: превышено время ожидания подключения.")
+            return " | ".join(lines)
+
+        if "ReadTimeoutError" in message:
+            return "Превышено время ожидания ответа при чтении данных. Подробности: " + message
+        if "NewConnectionError" in message:
+            return "Не удалось установить новое соединение. Подробности: " + message
+        if "ProtocolError" in message:
+            return "Нарушение протокола передачи данных. Подробности: " + message
+        return message
+
+    def format(self, record):
+        original_level = record.levelname
+        original_message = record.msg
+        original_args = record.args
+        try:
+            if record.name.startswith(("urllib3", "requests.packages.urllib3")):
+                try:
+                    raw_message = record.getMessage()
+                except Exception:
+                    raw_message = str(record.msg)
+                record.msg = self.translate_urllib3_retry(raw_message)
+                record.args = ()
+
+            record.levelname = self.LEVEL_NAMES.get(
+                original_level, original_level
+            )
+            rendered = super().format(record)
+            for source, target in self.TEXT_REPLACEMENTS:
+                rendered = rendered.replace(source, target)
+            return rendered
+        finally:
+            record.levelname = original_level
+            record.msg = original_message
+            record.args = original_args
+
+
+_formatter = RussianLogFormatter(
+    "%(asctime)s | %(levelname)-8s | %(message)s",
+    datefmt="%H:%M:%S"
 )
+
+_stream_handler = logging.StreamHandler(sys.stdout)
+_stream_handler.setFormatter(_formatter)
+_file_handler = logging.FileHandler(
+    LOG_FILE,
+    encoding="utf-8",
+    mode="a"
+)
+_file_handler.setFormatter(_formatter)
+
+_root_logger = logging.getLogger()
+_root_logger.setLevel(logging.INFO)
+_root_logger.handlers.clear()
+_root_logger.addHandler(_stream_handler)
+_root_logger.addHandler(_file_handler)
 
 log = logging.getLogger("finder")
 
@@ -715,8 +846,8 @@ def get_session():
         session.headers.update(HEADERS)
 
         adapter = HTTPAdapter(
-            pool_connections=4,
-            pool_maxsize=4,
+            pool_connections=24,
+            pool_maxsize=24,
             max_retries=Retry(
                 total=1,
                 connect=1,
@@ -747,6 +878,8 @@ def open_database():
 
             if target.exists():
                 target.unlink()
+
+    DATABASE_FILE.parent.mkdir(parents=True, exist_ok=True)
 
     connection = sqlite3.connect(
         str(DATABASE_FILE),
@@ -1545,6 +1678,121 @@ def build_queue(epg_channels):
 
 
 # ============================================================================
+# ВОССТАНОВЛЕНИЕ ИСТОРИЧЕСКИХ URL
+# ============================================================================
+
+def load_recovery_seed_records():
+    """Загружает исторические URL как кандидатов для повторной проверки.
+
+    Историческая запись сама по себе не считается рабочей: каждый URL
+    проходит обычную проверку HLS и сохраняется в SQLite по её результату.
+    Допускаются только два сервера, заданные в конфигурации Finder.
+    """
+    if not USE_RECOVERY_SEED:
+        log.info("Список восстановления отключён настройкой FINDER_USE_RECOVERY_SEED.")
+        return []
+
+    if RECOVERY_SEED_FILE is None:
+        log.info("Список восстановления не задан; используется обычная очередь.")
+        return []
+
+    seed_path = RECOVERY_SEED_FILE
+    if seed_path.is_dir():
+        candidates = [seed_path / "seed_58_urls.txt", seed_path / "seed_58.m3u"]
+        seed_path = next((item for item in candidates if item.is_file()), candidates[0])
+    elif not seed_path.is_file():
+        alternatives = [
+            seed_path.with_name("seed_58_urls.txt"),
+            seed_path.with_name("seed_58.m3u"),
+        ]
+        found_alternative = next((item for item in alternatives if item.is_file()), None)
+        if found_alternative:
+            seed_path = found_alternative
+
+    if not seed_path.is_file():
+        log.warning("Файл списка восстановления не найден: %s", seed_path)
+        return []
+
+    try:
+        content = seed_path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError as error:
+        log.error("Не удалось прочитать список восстановления %s: %s", seed_path, error)
+        return []
+
+    url_pattern = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+    unique_urls = set()
+    records = []
+    skipped = 0
+
+    for raw_url in url_pattern.findall(content):
+        url = raw_url.rstrip("),;]}")
+        if url in unique_urls:
+            continue
+        unique_urls.add(url)
+
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        path = parsed.path.rstrip("/")
+        if not path.lower().endswith(".m3u8"):
+            skipped += 1
+            continue
+
+        if host not in {SERVER_1_IP.lower(), SERVER_2_IP.lower()}:
+            skipped += 1
+            continue
+
+        parts = [part for part in path.split("/") if part]
+        technical_name = parts[-2] if len(parts) >= 2 else "recovered_stream"
+        technical_name = re.sub(r"\.m3u8$", "", technical_name, flags=re.IGNORECASE)
+        display_name = re.sub(
+            r"[_-](1920x1080|1280x720|720x576|854x480|640x360|hd|fhd|uhd|4k)$",
+            "", technical_name, flags=re.IGNORECASE
+        )
+        display_name = re.sub(r"[_-]+", " ", display_name).strip() or technical_name
+
+        if host == SERVER_1_IP.lower():
+            server = "SERVER_1"
+            port = parsed.port
+            group = PORT_MAP.get(port, {}).get("title", "Восстановленные адреса")
+        else:
+            server = "SERVER_2"
+            port = parsed.port or 80
+            group = "Каналы второго узла"
+
+        record = make_record(
+            url, server, technical_name, display_name, group, "RECOVERY_SEED"
+        )
+        records.append(record)
+
+    log.info(
+        "Список восстановления: файл=%s | уникальных адресов=%d | принято=%d | пропущено=%d",
+        seed_path, len(unique_urls), len(records), skipped
+    )
+    return records
+
+
+def merge_recovery_seed(queue):
+    """Добавляет seed-кандидатов, не дублируя основную очередь."""
+    seed_records = load_recovery_seed_records()
+    if not seed_records:
+        return queue
+
+    existing = {item["url"] for item in queue}
+    added = 0
+    for record in seed_records:
+        if record["url"] not in existing:
+            queue.append(record)
+            existing.add(record["url"])
+            added += 1
+
+    log.info(
+        "Адреса из списка восстановления добавлены в очередь: новых=%d | уже были в очереди=%d | всего в очереди=%d",
+        added, len(seed_records) - added, len(queue)
+    )
+    return queue
+
+
+# ============================================================================
 # ПРОВЕРКА HLS
 # ============================================================================
 
@@ -1691,7 +1939,7 @@ def build_m3u(found, matches=None, final=False):
         lines.append(url)
         lines.append("")
 
-    return "\n".join(lines) + "\n"
+    return " | ".join(lines) + "\n"
 
 
 # ============================================================================
@@ -1741,7 +1989,7 @@ def save_intermediate_results(
         f"Всего кандидатов текущей очереди: {total_candidates}",
         f"Завершено в текущей очереди: {completed_current}",
         f"Осталось кандидатов: {remaining}",
-        f"Записей в checkpoint: {connection.execute('SELECT COUNT(*) FROM checks').fetchone()[0]}",
+        f"Записей в контрольной базе: {connection.execute('SELECT COUNT(*) FROM checks').fetchone()[0]}",
         f"Проверено всего: {stats['checked']}",
         f"Рабочих потоков: {len(found)}",
         f"Некорректных ответов: {stats['bad']}",
@@ -1868,9 +2116,12 @@ def scan_queue(queue, connection):
 
             processed_this_run += len(batch_results)
 
+            # Сетевые ошибки остаются незавершёнными: они будут повторены
+            # при следующем запуске, поэтому не уменьшают счётчик остатка.
             completed_current.update(
                 record["url"]
-                for record, _, _ in batch_results
+                for record, status, _ in batch_results
+                if status in ("ok", "bad")
             )
 
             for record, status, error in batch_results:
@@ -2189,7 +2440,7 @@ def save_results(
 
     lines = [
         "=" * 75,
-        "ОБЩИЙ ОТЧЁТ IPTV FINDER",
+        "ОБЩИЙ ОТЧЁТ ПРОГРАММЫ IPTV FINDER",
         "=" * 75,
         "",
         f"Дата: {datetime.now()}",
@@ -2243,8 +2494,8 @@ def save_results(
 
             lines.extend([
                 f"EPG ID: {item['id']}",
-                f"EPG Name: {item['name']}",
-                f"Match: {item['score']:.3f}",
+                f"Название в программе передач: {item['name']}",
+                f"Оценка совпадения: {item['score']:.3f}",
                 f"Язык: {item.get('language', 'UNKNOWN')}",
                 f"Причина: {item.get('language_reason', '')}",
             ])
@@ -2275,7 +2526,7 @@ def save_results(
             f"Языки названий: {', '.join(channel['languages'])}",
             f"Языки передач: {', '.join(channel.get('content_languages', []))}",
             f"Всего передач: {channel.get('programme_total', 0)}",
-            f"Передач с lang=ru: {channel.get('programme_russian_explicit', 0)}",
+            f"Передач с явной отметкой русского языка: {channel.get('programme_russian_explicit', 0)}",
             f"Передач с русским текстом: {channel.get('programme_russian_text', 0)}",
             f"Доля передач с русским текстом: {channel.get('russian_ratio', 0):.2f}",
             f"Причина: {channel.get('language_reason', '')}",
@@ -2500,14 +2751,14 @@ def save_results(
 
             lines.extend([
                 "Результат: РАБОЧИЙ",
-                "Статус: FORCED",
+                "Статус: ПРИНУДИТЕЛЬНАЯ ПРОВЕРКА",
             ])
 
             if url in matches:
 
                 lines.extend([
                     f"EPG ID: {matches[url]['id']}",
-                    f"EPG Name: {matches[url]['name']}",
+                    f"Название в программе передач: {matches[url]['name']}",
                 ])
 
             else:
@@ -2537,7 +2788,7 @@ def save_results(
         "СОСТОЯНИЕ FINDER",
         "=" * 65,
         f"Дата: {datetime.now()}",
-        f"Записей checkpoint: {completed_count}",
+        f"Записей в контрольной базе: {completed_count}",
         f"Проверено: {stats['checked']}",
         f"Найдено потоков: {len(found)}",
         f"Ошибок: {stats['errors']}",
@@ -2665,10 +2916,14 @@ def main():
     log.info("")
     log.info("=" * 75)
     log.info(
-        "IPTV FINDER — ДВА СЕРВЕРА + ПОЛНЫЙ EPG + CHECKPOINT"
+        "IPTV FINDER — ДВА СЕРВЕРА + ПОЛНАЯ ПРОГРАММА ПЕРЕДАЧ + КОНТРОЛЬНЫЕ ТОЧКИ"
     )
     log.info("=" * 75)
     log.info("Каталог результатов: %s", RESULT_DIR)
+    log.info("SQLite checkpoint: %s", DATABASE_FILE)
+    log.info("Использование списка восстановления включено: %s", USE_RECOVERY_SEED)
+    if RECOVERY_SEED_FILE is not None:
+        log.info("Путь к списку восстановления: %s", RECOVERY_SEED_FILE)
 
     connection = open_database()
 
@@ -2689,10 +2944,10 @@ def main():
         # Этап 2. Очередь.
 
         queue = build_queue(all_epg)
+        queue = merge_recovery_seed(queue)
 
         if not queue:
-            log.error("Очередь проверки пуста.")
-            return
+            raise RuntimeError("Очередь проверки пуста: нет ни обычных, ни recovery-кандидатов.")
 
         # Этап 3. Сканирование.
 
@@ -2804,5 +3059,6 @@ if __name__ == "__main__":
 
         log.exception(
             "Критическая ошибка. "
-            "Проверьте Finder_result/finder_checkpoint.sqlite3."
+            "Проверьте файл контрольной базы Finder_result/finder_checkpoint.sqlite3."
         )
+        sys.exit(1)
