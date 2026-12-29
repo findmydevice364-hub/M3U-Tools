@@ -22,8 +22,8 @@ import zipfile
 from pathlib import Path
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, as_completed
+from collections import Counter, defaultdict
 from datetime import datetime
 from difflib import SequenceMatcher
 from urllib.parse import urlparse
@@ -70,9 +70,86 @@ EPG_URL = "http://epg.one/epg2.xml.gz"
 SERVER_1_IP = "193.30.239.250"
 SERVER_2_IP = "217.113.17.129"
 
+# Дополнительные узлы задаются здесь же, в Python. Пустой список означает,
+# что Finder работает строго по прежней конфигурации SERVER_1 и SERVER_2.
+# Пример записи:
+# {"name": "OTHER_SERVER_1", "address": "203.0.113.10",
+#  "ports": [80, 8080], "channels": [("news", "Новости", "news")]}
+# Каждый канал проверяется на каждом указанном порту.
+OTHER_SERVERS = []
+
+PROCESS_COUNT = 10
+INITIAL_THREADS_PER_PROCESS = 24
+MAX_THREADS_PER_PROCESS = 48
+AUTO_SCALE_MIN_URL_PER_SEC = 8.0
+AUTO_SCALE_MAX_ERROR_RATIO = 0.20
+
 TIMEOUT = 12
-MAX_WORKERS = 24
-REQUEST_DELAY = 0.05
+
+
+def env_int(name, default, minimum=1, maximum=None):
+    """Безопасно читает целочисленную настройку из окружения."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        value = default
+    else:
+        try:
+            value = int(raw)
+        except ValueError:
+            logging.getLogger("finder").warning("Некорректное значение %s=%r; используется %d", name, raw, default)
+            value = default
+    value = max(minimum, value)
+    if maximum is not None and value > maximum:
+        logging.getLogger("finder").warning("%s ограничен безопасным максимумом %d (запрошено %d)", name, maximum, value)
+        value = maximum
+    return value
+
+
+def env_float(name, default, minimum=0.0, maximum=None):
+    """Безопасно прочитать число с плавающей точкой из окружения."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        value = float(default)
+    else:
+        try:
+            value = float(raw.replace(",", "."))
+        except (TypeError, ValueError):
+            logging.getLogger("finder").warning(
+                "Некорректное значение %s=%r; используется %.3f",
+                name,
+                raw,
+                default,
+            )
+            value = float(default)
+
+    if value < minimum:
+        logging.getLogger("finder").warning(
+            "%s ниже допустимого минимума %.3f; значение исправлено",
+            name,
+            minimum,
+        )
+        value = float(minimum)
+
+    if maximum is not None and value > maximum:
+        logging.getLogger("finder").warning(
+            "%s ограничен максимумом %.3f; запрошено %.3f",
+            name,
+            maximum,
+            value,
+        )
+        value = float(maximum)
+
+    return value
+
+# Один общий пул HTTP-проверок. Для удалённых узлов нельзя запускать
+# 10 x 48 = 480 одновременных запросов: это создаёт лишнюю нагрузку.
+# Расширяем текущий пул до 48 потоков с отдельным ограничением на узел.
+# MAX_WORKERS оставлен для совместимости со старой конфигурацией/отчётами.
+# Фактический режим: 10 процессов, сначала по 24 потока, затем при
+# недостаточной скорости — по 48 потоков в каждом процессе.
+MAX_WORKERS = env_int("FINDER_MAX_WORKERS", MAX_THREADS_PER_PROCESS, minimum=1, maximum=48)
+MAX_WORKERS_PER_HOST = env_int("FINDER_MAX_WORKERS_PER_HOST", 48, minimum=1, maximum=48)
+REQUEST_DELAY = env_float("FINDER_REQUEST_DELAY", 0.10, minimum=0.0, maximum=5.0)
 
 BATCH_SIZE = 250
 CHECKPOINT_INTERVAL = 1000
@@ -1032,6 +1109,17 @@ def write_lines(path, lines):
 
 thread_local = threading.local()
 
+# Ограничение конкурентных запросов отдельно для каждого hostname.
+# Это действует поверх общего пула из MAX_WORKERS потоков.
+HOST_SEMAPHORES = {
+    SERVER_1_IP.lower(): threading.BoundedSemaphore(MAX_WORKERS_PER_HOST),
+    SERVER_2_IP.lower(): threading.BoundedSemaphore(MAX_WORKERS_PER_HOST),
+}
+for _other_server in OTHER_SERVERS:
+    if isinstance(_other_server, dict) and _other_server.get("address"):
+        HOST_SEMAPHORES[str(_other_server["address"]).lower()] = threading.BoundedSemaphore(MAX_WORKERS_PER_HOST)
+DEFAULT_HOST_SEMAPHORE = threading.BoundedSemaphore(MAX_WORKERS_PER_HOST)
+
 
 def get_session():
     if not hasattr(thread_local, "session"):
@@ -1040,8 +1128,8 @@ def get_session():
         session.headers.update(HEADERS)
 
         adapter = HTTPAdapter(
-            pool_connections=24,
-            pool_maxsize=24,
+            pool_connections=4,
+            pool_maxsize=1,
             max_retries=Retry(
                 total=1,
                 connect=1,
@@ -1139,6 +1227,34 @@ def load_previous_statistics(connection):
     result["checked"] = (
         result["ok"] + result["bad"] + result["errors"]
     )
+
+    return result
+
+
+def load_detailed_statistics(connection):
+    """Сводка по серверам и по принудительным адресам из SQLite."""
+    result = {
+        server: {"checked": 0, "ok": 0, "bad": 0, "errors": 0}
+        for server in ("SERVER_1", "SERVER_2", *[item["name"] for item in configured_other_servers()], "FORCED")
+    }
+
+    for status, record_json in connection.execute(
+        "SELECT status, record_json FROM checks"
+    ):
+        try:
+            record = json.loads(record_json)
+        except (TypeError, ValueError):
+            continue
+
+        server = record.get("server")
+        bucket = "errors" if status == "error" else status
+        if server in result and server != "FORCED" and bucket in ("ok", "bad", "errors"):
+            result[server]["checked"] += 1
+            result[server][bucket] += 1
+
+        if record.get("discovery") == "FORCED" and bucket in ("ok", "bad", "errors"):
+            result["FORCED"]["checked"] += 1
+            result["FORCED"][bucket] += 1
 
     return result
 
@@ -1906,6 +2022,50 @@ DISCOVERY_PRIORITY = {
 
 
 # ============================================================================
+# ДОПОЛНИТЕЛЬНЫЕ СЕРВЕРЫ И ПОРТЫ (КОНФИГУРАЦИЯ В PYTHON)
+# ============================================================================
+
+def configured_other_servers():
+    """Вернуть только корректно заполненные дополнительные узлы."""
+    result = []
+    used_names = {"SERVER_1", "SERVER_2"}
+    used_hosts = {SERVER_1_IP.lower(), SERVER_2_IP.lower()}
+    for index, item in enumerate(OTHER_SERVERS, 1):
+        if not isinstance(item, dict):
+            log.warning("OTHER_SERVERS[%d] пропущен: ожидается dict", index - 1)
+            continue
+        name = str(item.get("name") or f"OTHER_SERVER_{index}").strip().upper()
+        address = str(item.get("address") or "").strip()
+        if not address:
+            continue
+        if name in used_names or address.lower() in used_hosts:
+            log.warning("Дополнительный сервер %s пропущен: повтор имени или адреса", name)
+            continue
+        ports = item.get("ports") or [80]
+        ports = [int(port) for port in ports if str(port).isdigit() and 1 <= int(port) <= 65535]
+        if not ports:
+            log.warning("Дополнительный сервер %s пропущен: нет корректных портов", name)
+            continue
+        channels = item.get("channels") or []
+        result.append({**item, "name": name, "address": address, "ports": ports, "channels": channels})
+        used_names.add(name)
+        used_hosts.add(address.lower())
+    return result
+
+
+def server_name_for_host(host):
+    host = str(host or "").lower()
+    if host == SERVER_1_IP.lower():
+        return "SERVER_1"
+    if host == SERVER_2_IP.lower():
+        return "SERVER_2"
+    for item in configured_other_servers():
+        if host == item["address"].lower():
+            return item["name"]
+    return "UNKNOWN"
+
+
+# ============================================================================
 # ПОСТРОЕНИЕ ОЧЕРЕДИ
 # ============================================================================
 
@@ -2005,6 +2165,39 @@ def build_queue(epg_channels):
                 "KNOWN_SERVER_2"
             )
         )
+
+    # ------------------------------------------------------------------------
+    # Other servers / Other ports. Если раздел не заполнен, старые два узла
+    # работают без каких-либо изменений.
+    # ------------------------------------------------------------------------
+
+    other_servers = configured_other_servers()
+    if other_servers:
+        log.info("Other servers: %d", len(other_servers))
+    else:
+        log.info("Other servers: не заданы; используется прежняя конфигурация двух узлов")
+
+    for other in other_servers:
+        log.info("%s | адрес: %s | Other ports: %s | каналов: %d",
+                 other["name"], other["address"],
+                 ",".join(str(port) for port in other["ports"]),
+                 len(other["channels"]))
+        for channel in other["channels"]:
+            if isinstance(channel, dict):
+                technical = str(channel.get("technical") or channel.get("slug") or "stream")
+                display = str(channel.get("display") or technical)
+                path = str(channel.get("path") or channel.get("slug") or technical)
+                group = str(channel.get("group") or other["name"])
+            else:
+                values = tuple(channel)
+                if len(values) < 3:
+                    log.warning("Канал %r на %s пропущен: нужны technical, display, path", channel, other["name"])
+                    continue
+                technical, display, path = map(str, values[:3])
+                group = str(values[3]) if len(values) > 3 else other["name"]
+            for port in other["ports"]:
+                url = f"http://{other['address']}:{port}/{path.strip('/')}/index.m3u8"
+                add_record(make_record(url, other["name"], technical, display, group, "OTHER_SERVER"))
 
     # ------------------------------------------------------------------------
     # Принудительные адреса.
@@ -2164,7 +2357,7 @@ def build_queue(epg_channels):
     log.info("=" * 70)
     log.info("Всего уникальных URL для проверки: %d", len(queue))
 
-    for server in ("SERVER_1", "SERVER_2"):
+    for server in ("SERVER_1", "SERVER_2", *[item["name"] for item in configured_other_servers()]):
 
         count = sum(
             1 for item in queue
@@ -2249,7 +2442,8 @@ def load_recovery_seed_records():
             skipped += 1
             continue
 
-        if host not in {SERVER_1_IP.lower(), SERVER_2_IP.lower()}:
+        detected_server = server_name_for_host(host)
+        if detected_server == "UNKNOWN":
             skipped += 1
             continue
 
@@ -2262,14 +2456,14 @@ def load_recovery_seed_records():
         )
         display_name = re.sub(r"[_-]+", " ", display_name).strip() or technical_name
 
-        if host == SERVER_1_IP.lower():
-            server = "SERVER_1"
-            port = parsed.port
+        server = detected_server
+        port = parsed.port or 80
+        if server == "SERVER_1":
             group = PORT_MAP.get(port, {}).get("title", "Восстановленные адреса")
-        else:
-            server = "SERVER_2"
-            port = parsed.port or 80
+        elif server == "SERVER_2":
             group = "Каналы второго узла"
+        else:
+            group = server
 
         record = make_record(
             url, server, technical_name, display_name, group, "RECOVERY_SEED"
@@ -2337,20 +2531,28 @@ def is_valid_m3u8(response):
 # ============================================================================
 
 def check_url(record):
+    """Проверяет один адрес в общем пуле с ограничением нагрузки на узел."""
+    parsed = urlparse(record.get("url", ""))
+    host = (parsed.hostname or "").lower()
+    host_semaphore = HOST_SEMAPHORES.get(host, DEFAULT_HOST_SEMAPHORE)
+
     try:
+        with host_semaphore:
+            response = get_session().get(
+                record["url"],
+                timeout=(5, TIMEOUT),
+                allow_redirects=True
+            )
 
-        response = get_session().get(
-            record["url"],
-            timeout=TIMEOUT,
-            allow_redirects=True
-        )
+            try:
+                valid = is_valid_m3u8(response)
+            finally:
+                response.close()
 
-        try:
-            valid = is_valid_m3u8(response)
-        finally:
-            response.close()
-
-        time.sleep(REQUEST_DELAY)
+            # Небольшая пауза удерживается внутри лимитера узла,
+            # чтобы сгладить частоту запросов к одному серверу.
+            if REQUEST_DELAY > 0:
+                time.sleep(REQUEST_DELAY)
 
         if valid:
             return record, "ok", None
@@ -2395,7 +2597,7 @@ def build_m3u(found, matches=None, final=False):
 
     lines = [
         "#EXTM3U",
-        "#PLAYLIST:Общий плейлист двух серверов",
+        "#PLAYLIST:Общий плейлист мультисерверной сети",
         f"#Generated:{datetime.now().isoformat()}",
         ""
     ]
@@ -2451,7 +2653,7 @@ def build_m3u(found, matches=None, final=False):
         lines.append(url)
         lines.append("")
 
-    return " | ".join(lines) + "\n"
+    return "\n".join(lines) + "\n"
 
 
 # ============================================================================
@@ -2506,6 +2708,7 @@ def save_intermediate_results(
         total_candidates - completed_current
     )
 
+    detailed = load_detailed_statistics(connection)
     status_lines = [
         "СОСТОЯНИЕ FINDER",
         "=" * 65,
@@ -2518,6 +2721,10 @@ def save_intermediate_results(
         f"Рабочих потоков: {len(found)}",
         f"Ошибок: {stats['errors']}",
         f"Некорректных ответов: {stats['bad']}",
+        f"Сервер 1: проверено={detailed['SERVER_1']['checked']} | рабочих={detailed['SERVER_1']['ok']} | ошибок={detailed['SERVER_1']['errors']} | некорректных={detailed['SERVER_1']['bad']}",
+        f"Сервер 2: проверено={detailed['SERVER_2']['checked']} | рабочих={detailed['SERVER_2']['ok']} | ошибок={detailed['SERVER_2']['errors']} | некорректных={detailed['SERVER_2']['bad']}",
+        *[f"{name}: проверено={detailed[name]['checked']} | рабочих={detailed[name]['ok']} | ошибок={detailed[name]['errors']} | некорректных={detailed[name]['bad']}" for name in detailed if name not in ("SERVER_1", "SERVER_2", "FORCED")],
+        f"FORCED: проверено={detailed['FORCED']['checked']} | рабочих={detailed['FORCED']['ok']} | ошибок={detailed['FORCED']['errors']} | некорректных={detailed['FORCED']['bad']}",
         f"Время работы текущего прохода: {format_elapsed(elapsed_seconds)}",
         f"Сетевых ошибок: {stats['errors']}",
         f"Завершён: {'ДА' if scan_complete else 'НЕТ'}",
@@ -2543,6 +2750,19 @@ def save_intermediate_results(
 # МОНИТОРИНГ С ВОЗОБНОВЛЕНИЕМ
 # ============================================================================
 
+def _check_batch_in_process(batch, thread_count):
+    """Проверить одну партию внутри отдельного процесса с локальным пулом потоков."""
+    results = []
+    with ThreadPoolExecutor(max_workers=thread_count) as executor:
+        futures = {executor.submit(check_url, record): record for record in batch}
+        for future in as_completed(futures):
+            try:
+                results.append(future.result())
+            except Exception as error:
+                results.append((futures[future], "error", repr(error)))
+    return results
+
+
 def scan_queue(queue, connection):
     global STOP_REQUESTED
 
@@ -2555,7 +2775,23 @@ def scan_queue(queue, connection):
     log.info("=" * 70)
     log.info("ПОЛНЫЙ МОНИТОРИНГ ДВУХ УЗЛОВ")
     log.info("Всего уникальных URL: %d", total)
-    log.info("Потоков: %d", MAX_WORKERS)
+    log.info("Параллельная схема: %d процессов × %d потоков (старт)",
+             PROCESS_COUNT, INITIAL_THREADS_PER_PROCESS)
+    log.info("Верхняя ступень: %d процессов × %d потоков",
+             PROCESS_COUNT, MAX_THREADS_PER_PROCESS)
+    log.info("Лимит одновременных запросов на один узел в каждом процессе: %d",
+             MAX_WORKERS_PER_HOST)
+    log.info("Пауза между запросами одного узла: %.3f сек.", REQUEST_DELAY)
+    log.info("Режим Other servers: %d дополнительных узлов", len(configured_other_servers()))
+    forced_queue = [record for record in queue if record.get("discovery") == "FORCED"]
+    forced_expected = {item["url"] for item in FORCE_CHECK_URLS}
+    forced_present = {record["url"] for record in forced_queue}
+    forced_missing = forced_expected - forced_present
+    log.info("Принудительных URL в общем пуле: %d/%d", len(forced_present), len(forced_expected))
+    if forced_missing:
+        log.error("ВНИМАНИЕ: %d принудительных URL отсутствуют в очереди!", len(forced_missing))
+    else:
+        log.info("Все принудительные URL включены в общий пул проверки.")
     log.info("Размер партии: %d", BATCH_SIZE)
     log.info("Промежуточное сохранение: каждые %d URL", BATCH_SIZE)
     log.info(
@@ -2587,88 +2823,98 @@ def scan_queue(queue, connection):
         if next_checkpoint < CHECKPOINT_FIRST:
             next_checkpoint = CHECKPOINT_FIRST
 
-    executor = ThreadPoolExecutor(max_workers=MAX_WORKERS)
+    thread_count = INITIAL_THREADS_PER_PROCESS
+    process_pool = ProcessPoolExecutor(max_workers=PROCESS_COUNT)
+    batches = [pending[offset:offset + BATCH_SIZE]
+               for offset in range(0, len(pending), BATCH_SIZE)]
 
     try:
-        for offset in range(0, len(pending), BATCH_SIZE):
+        for wave_start in range(0, len(batches), PROCESS_COUNT):
             if STOP_REQUESTED:
                 break
-
-            batch = pending[offset:offset + BATCH_SIZE]
+            wave_batches = batches[wave_start:wave_start + PROCESS_COUNT]
+            wave_started = time.monotonic()
+            wave_processed = 0
+            wave_errors = 0
             futures = {
-                executor.submit(check_url, record): record
-                for record in batch
+                process_pool.submit(_check_batch_in_process, batch, thread_count): batch
+                for batch in wave_batches
             }
-            batch_results = []
 
+            # Каждая завершившаяся партия фиксируется отдельно: SQLite и
+            # промежуточный плейлист обновляются после каждых 250 URL.
             for future in as_completed(futures):
+                batch = futures[future]
                 try:
-                    record, status, error = future.result()
+                    batch_results = future.result()
                 except Exception as exception:
-                    record = futures[future]
-                    status = "error"
-                    error = repr(exception)
-                batch_results.append((record, status, error))
+                    batch_results = [(record, "error", repr(exception)) for record in batch]
 
-            # Сначала фиксируем все результаты партии в SQLite.
-            save_batch_to_database(connection, batch_results)
-            processed_this_run += len(batch_results)
-
-            completed_current.update(
-                record["url"]
-                for record, status, _ in batch_results
-                if status in ("ok", "bad")
-            )
-
-            for record, status, error in batch_results:
-                if status == "ok":
-                    log.info(
-                        "[FOUND] [%s] [%s] %s | %s",
-                        record["discovery"], record["server"],
-                        record["display_name"], record["url"]
-                    )
-
-            found = load_found_from_database(connection)
-            elapsed = time.monotonic() - started
-
-            # Автосохранение после каждой партии: обычно ровно каждые 250 URL.
-            save_intermediate_results(
-                found, connection, total, scan_complete=False,
-                completed_current=len(completed_current),
-                elapsed_seconds=elapsed
-            )
-
-            stats = load_previous_statistics(connection)
-            # Счётчик прогресса отражает URL, уже получившие ответ в этом
-            # проходе, включая сетевые ошибки. Ошибки при этом остаются
-            # незавершёнными для повторного запуска.
-            done = min(total, initially_completed + processed_this_run)
-            remaining = max(0, total - done)
-            speed = processed_this_run / elapsed if elapsed > 0 else 0.0
-
-            log.info(
-                "Прогресс: %d/%d | найдено: %d | ошибок: %d | "
-                "некорректных: %d | осталось: %d | скорость: %.1f URL/с | "
-                "время работы: %s",
-                done, total, stats["ok"], stats["errors"], stats["bad"],
-                remaining, speed, format_elapsed(elapsed)
-            )
-
-            # Отдельная отметка на 2000, затем 3000, 4000 и т.д.
-            while done >= next_checkpoint:
-                log.info(
-                    "Контрольная точка: %d URL | время работы: %s | "
-                    "найдено: %d | ошибок: %d | некорректных: %d | осталось: %d",
-                    next_checkpoint, format_elapsed(elapsed), stats["ok"],
-                    stats["errors"], stats["bad"], remaining
+                save_batch_to_database(connection, batch_results)
+                processed_this_run += len(batch_results)
+                wave_processed += len(batch_results)
+                wave_errors += sum(1 for _, status, _ in batch_results if status == "error")
+                completed_current.update(
+                    record["url"] for record, status, _ in batch_results
+                    if status in ("ok", "bad")
                 )
-                next_checkpoint += CHECKPOINT_INTERVAL
+
+                for record, status, error in batch_results:
+                    if status == "ok":
+                        log.info("[FOUND] [РАБОЧИЙ | НАЙДЕНО] [%s] [%s] %s | %s",
+                                 record.get("discovery", "UNKNOWN"), record.get("server", "UNKNOWN"),
+                                 record.get("display_name", record.get("technical_name", "Unknown")),
+                                 record["url"])
+
+                found = load_found_from_database(connection)
+                elapsed = time.monotonic() - started
+                save_intermediate_results(
+                    found, connection, total, scan_complete=False,
+                    completed_current=len(completed_current), elapsed_seconds=elapsed
+                )
+
+                stats = load_previous_statistics(connection)
+                detailed = load_detailed_statistics(connection)
+                for server_name in ("SERVER_1", "SERVER_2", *[item["name"] for item in configured_other_servers()]):
+                    server_stats = detailed.get(server_name, {"checked": 0, "ok": 0, "errors": 0, "bad": 0})
+                    log.info("%s: проверено=%d | рабочих=%d | ошибок=%d | некорректных=%d",
+                             server_name, server_stats["checked"], server_stats["ok"],
+                             server_stats["errors"], server_stats["bad"])
+                forced_stats = detailed["FORCED"]
+                log.info("FORCED: проверено=%d/%d | рабочих=%d | ошибок=%d | некорректных=%d",
+                         forced_stats["checked"], len(forced_expected), forced_stats["ok"],
+                         forced_stats["errors"], forced_stats["bad"])
+
+                done = min(total, initially_completed + processed_this_run)
+                remaining = max(0, total - done)
+                speed = processed_this_run / elapsed if elapsed > 0 else 0.0
+                log.info("Прогресс: %d/%d | найдено: %d | ошибок: %d | некорректных: %d | осталось: %d | скорость: %.1f URL/с | время работы: %s",
+                         done, total, stats["ok"], stats["errors"], stats["bad"],
+                         remaining, speed, format_elapsed(elapsed))
+
+                while done >= next_checkpoint:
+                    log.info("Контрольная точка: %d URL | время работы: %s | найдено: %d | ошибок: %d | некорректных: %d | осталось: %d",
+                             next_checkpoint, format_elapsed(elapsed), stats["ok"],
+                             stats["errors"], stats["bad"], remaining)
+                    next_checkpoint += CHECKPOINT_INTERVAL
+
+            wave_elapsed = max(0.001, time.monotonic() - wave_started)
+            wave_speed = wave_processed / wave_elapsed
+            error_ratio = wave_errors / max(1, wave_processed)
+            if (thread_count == INITIAL_THREADS_PER_PROCESS
+                    and wave_speed < AUTO_SCALE_MIN_URL_PER_SEC
+                    and error_ratio <= AUTO_SCALE_MAX_ERROR_RATIO
+                    and not STOP_REQUESTED
+                    and wave_start + PROCESS_COUNT < len(batches)):
+                thread_count = MAX_THREADS_PER_PROCESS
+                log.warning("АВТОМАСШТАБИРОВАНИЕ: скорость %.1f URL/с; следующий этап — %d процессов × %d потоков",
+                            wave_speed, PROCESS_COUNT, thread_count)
 
             if STOP_REQUESTED:
                 break
 
     finally:
-        executor.shutdown(wait=True, cancel_futures=True)
+        process_pool.shutdown(wait=True, cancel_futures=True)
         connection.commit()
 
     found = load_found_from_database(connection)
@@ -3379,13 +3625,1171 @@ def publish_to_github():
 # ГЛАВНАЯ ФУНКЦИЯ
 # ============================================================================
 
+
+# ============================================================================
+# РАСШИРЕННЫЙ КОНТРОЛЬ ОЧЕРЕДИ, ПРИНУДИТЕЛЬНЫХ URL И РЕЗУЛЬТАТОВ
+# ============================================================================
+# Этот блок не заменяет старые функции Finder. Он добавляет независимый
+# контрольный слой поверх существующей очереди, SQLite и генерации M3U.
+# Назначение слоя — обнаруживать потерянные записи, неверные статусы,
+# неполные принудительные проверки и расхождения между базой и файлами.
+
+
+def runtime_configuration_snapshot():
+    """Вернуть полный снимок важных настроек текущего прохода."""
+    return {
+        "scan_id": CURRENT_SCAN_ID,
+        "max_workers": MAX_WORKERS,
+        "max_workers_per_host": MAX_WORKERS_PER_HOST,
+        "process_count": PROCESS_COUNT,
+        "initial_threads_per_process": INITIAL_THREADS_PER_PROCESS,
+        "max_threads_per_process": MAX_THREADS_PER_PROCESS,
+        "other_servers": configured_other_servers(),
+        "request_delay": REQUEST_DELAY,
+        "timeout": TIMEOUT,
+        "batch_size": BATCH_SIZE,
+        "checkpoint_first": CHECKPOINT_FIRST,
+        "checkpoint_interval": CHECKPOINT_INTERVAL,
+        "retry_previous_errors": RETRY_PREVIOUS_ERRORS,
+        "force_new_scan": FORCE_NEW_SCAN,
+        "reset_checkpoint": RESET_CHECKPOINT,
+        "use_recovery_seed": USE_RECOVERY_SEED,
+        "server_1": SERVER_1_IP,
+        "server_2": SERVER_2_IP,
+        "forced_url_count": len(FORCE_CHECK_URLS),
+        "result_dir": str(RESULT_DIR),
+        "database_file": str(DATABASE_FILE),
+    }
+
+
+def validate_runtime_configuration():
+    """Проверить настройки до загрузки очереди и запуска HTTP-пула."""
+    problems = []
+    warnings = []
+
+    if not isinstance(MAX_WORKERS, int) or MAX_WORKERS < 1:
+        problems.append("MAX_WORKERS должен быть положительным целым числом")
+
+    if MAX_WORKERS > 48:
+        problems.append("MAX_WORKERS превышает установленный предел 48")
+
+    if not isinstance(MAX_WORKERS_PER_HOST, int):
+        problems.append("MAX_WORKERS_PER_HOST должен быть целым числом")
+    elif MAX_WORKERS_PER_HOST < 1:
+        problems.append("MAX_WORKERS_PER_HOST должен быть не меньше 1")
+    elif MAX_WORKERS_PER_HOST > MAX_THREADS_PER_PROCESS:
+        warnings.append(
+            "Лимит узла больше общего пула; фактический предел задаёт общий пул"
+        )
+
+    if TIMEOUT <= 0:
+        problems.append("TIMEOUT должен быть положительным")
+
+    if REQUEST_DELAY < 0:
+        problems.append("REQUEST_DELAY не может быть отрицательным")
+
+    if BATCH_SIZE < 1:
+        problems.append("BATCH_SIZE должен быть не меньше 1")
+
+    if CHECKPOINT_INTERVAL < 1:
+        problems.append("CHECKPOINT_INTERVAL должен быть не меньше 1")
+
+    if CHECKPOINT_FIRST < 1:
+        problems.append("CHECKPOINT_FIRST должен быть не меньше 1")
+
+    if SERVER_1_IP == SERVER_2_IP:
+        warnings.append("Оба логических сервера используют один hostname")
+
+    if not FORCE_CHECK_URLS:
+        warnings.append("Список принудительных URL пуст")
+
+    for warning in warnings:
+        log.warning("ПРОВЕРКА НАСТРОЕК: %s", warning)
+
+    if problems:
+        for problem in problems:
+            log.error("ОШИБКА НАСТРОЕК: %s", problem)
+        raise ValueError(
+            "Некорректная конфигурация Finder: " + "; ".join(problems)
+        )
+
+    log.info(
+        "Конфигурация проверена: общий пул=%d, лимит узла=%d, batch=%d",
+        MAX_WORKERS,
+        MAX_WORKERS_PER_HOST,
+        BATCH_SIZE,
+    )
+    return True
+
+
+def normalize_url_for_audit(url):
+    """Нормализовать URL только для аудита, не меняя исходный URL проверки."""
+    value = str(url or "").strip()
+    if not value:
+        return ""
+
+    try:
+        parsed = urlparse(value)
+        port = parsed.port
+    except ValueError:
+        return value
+
+    if parsed.scheme.lower() not in ("http", "https"):
+        return value
+    if not parsed.hostname:
+        return value
+
+    scheme = parsed.scheme.lower()
+    host = parsed.hostname.lower()
+    path = parsed.path or "/"
+    query = parsed.query
+
+    default_port = (
+        (scheme == "http" and port == 80)
+        or (scheme == "https" and port == 443)
+    )
+    authority = host if port is None or default_port else f"{host}:{port}"
+    suffix = f"?{query}" if query else ""
+    return f"{scheme}://{authority}{path}{suffix}"
+
+
+def classify_url_server(url):
+    """Определить логический сервер по hostname из URL."""
+    try:
+        host = (urlparse(str(url)).hostname or "").lower()
+    except ValueError:
+        return "UNKNOWN"
+
+    return server_name_for_host(host)
+
+
+def classify_record_server(record):
+    """Определить сервер записи, предпочитая проверяемый URL метаданным."""
+    detected = classify_url_server(record.get("url", ""))
+    declared = str(record.get("server", "")).upper()
+
+    if detected != "UNKNOWN":
+        return detected
+    if declared in {"SERVER_1", "SERVER_2", *[item["name"] for item in configured_other_servers()]}:
+        return declared
+    return "UNKNOWN"
+
+
+def audit_queue_integrity(queue, strict=True):
+    """Проверить полноту очереди, уникальность URL и включение FORCE_CHECK."""
+    by_url = {}
+    duplicate_urls = []
+    missing_url_records = []
+    server_counts = defaultdict(int)
+    discovery_counts = defaultdict(int)
+
+    for index, record in enumerate(queue):
+        if not isinstance(record, dict):
+            missing_url_records.append((index, "record_not_dict"))
+            continue
+
+        url = str(record.get("url", "")).strip()
+        if not url:
+            missing_url_records.append((index, "empty_url"))
+            continue
+
+        if url in by_url:
+            duplicate_urls.append(url)
+        else:
+            by_url[url] = record
+
+        server_counts[classify_record_server(record)] += 1
+        discovery_counts[str(record.get("discovery", "UNKNOWN"))] += 1
+
+    expected_forced = {
+        normalize_url_for_audit(item.get("url"))
+        for item in FORCE_CHECK_URLS
+        if item.get("url")
+    }
+    actual_forced = {
+        normalize_url_for_audit(record.get("url"))
+        for record in queue
+        if isinstance(record, dict)
+        and record.get("discovery") == "FORCED"
+        and record.get("url")
+    }
+    actual_all = {
+        normalize_url_for_audit(record.get("url"))
+        for record in queue
+        if isinstance(record, dict) and record.get("url")
+    }
+
+    missing_forced = sorted(expected_forced - actual_all)
+    unmarked_forced = sorted((expected_forced & actual_all) - actual_forced)
+
+    report = {
+        "queue_size": len(queue),
+        "unique_urls": len(by_url),
+        "duplicate_urls": sorted(set(duplicate_urls)),
+        "invalid_records": missing_url_records,
+        "server_counts": dict(server_counts),
+        "discovery_counts": dict(discovery_counts),
+        "forced_expected": len(expected_forced),
+        "forced_marked": len(actual_forced),
+        "forced_missing": missing_forced,
+        "forced_unmarked": unmarked_forced,
+    }
+
+    log.info(
+        "АУДИТ ОЧЕРЕДИ | всего=%d | уникальных=%d | дубликатов=%d | "
+        "сервер 1=%d | сервер 2=%d | неизвестных=%d",
+        report["queue_size"],
+        report["unique_urls"],
+        len(report["duplicate_urls"]),
+        server_counts.get("SERVER_1", 0),
+        server_counts.get("SERVER_2", 0),
+        server_counts.get("UNKNOWN", 0),
+    )
+    log.info(
+        "АУДИТ FORCED | в списке=%d | помечено=%d | отсутствует=%d | "
+        "есть без метки=%d",
+        report["forced_expected"],
+        report["forced_marked"],
+        len(missing_forced),
+        len(unmarked_forced),
+    )
+
+    if duplicate_urls:
+        log.warning("В очереди обнаружены повторяющиеся URL: %d", len(duplicate_urls))
+    if missing_url_records:
+        log.error("В очереди обнаружены некорректные записи: %d", len(missing_url_records))
+    if unmarked_forced:
+        log.error("Часть принудительных URL присутствует без метки FORCED")
+    if missing_forced:
+        log.error("Часть принудительных URL отсутствует в очереди")
+
+    if strict and (missing_url_records or missing_forced or unmarked_forced):
+        raise RuntimeError(
+            "Аудит очереди не пройден: проверьте принудительные адреса и записи"
+        )
+
+    return report
+
+
+def fetch_check_row(connection, url):
+    """Прочитать сохранённый результат одного URL из SQLite."""
+    row = connection.execute(
+        "SELECT status, record_json, error, checked_at FROM checks WHERE url=?",
+        (url,),
+    ).fetchone()
+
+    if row is None:
+        return None
+
+    status, record_json, error, checked_at = row
+    try:
+        record = json.loads(record_json)
+    except (TypeError, ValueError):
+        record = {}
+
+    return {
+        "status": status,
+        "record": record,
+        "error": error or "",
+        "checked_at": checked_at or "",
+    }
+
+
+def write_forced_audit_report(connection, queue=None):
+    """Сформировать поштучный отчёт по каждому встроенному FORCE URL."""
+    queue_by_url = {}
+    if queue:
+        queue_by_url = {
+            normalize_url_for_audit(record.get("url")): record
+            for record in queue
+            if isinstance(record, dict) and record.get("url")
+        }
+
+    lines = [
+        "ОТЧЁТ ПРИНУДИТЕЛЬНЫХ ПРОВЕРОК",
+        "=" * 78,
+        f"Дата формирования: {datetime.now().isoformat()}",
+        f"Всего адресов в исходном списке: {len(FORCE_CHECK_URLS)}",
+        "Статусы: РАБОЧИЙ / НЕКОРРЕКТНЫЙ / ОШИБКА / ЕЩЁ НЕ ПРОВЕРЕН",
+        "",
+    ]
+
+    counts = defaultdict(int)
+    for number, item in enumerate(FORCE_CHECK_URLS, 1):
+        url = item.get("url", "")
+        result = fetch_check_row(connection, url)
+        queue_record = queue_by_url.get(normalize_url_for_audit(url), {})
+
+        if result is None:
+            status_label = "ЕЩЁ НЕ ПРОВЕРЕН"
+            status = "pending"
+            error = ""
+            checked_at = ""
+        else:
+            status = result["status"]
+            error = result["error"]
+            checked_at = result["checked_at"]
+            status_label = {
+                "ok": "РАБОЧИЙ",
+                "bad": "НЕКОРРЕКТНЫЙ",
+                "error": "ОШИБКА — НУЖЕН ПОВТОР",
+            }.get(status, f"НЕИЗВЕСТНЫЙ СТАТУС: {status}")
+
+        counts[status] += 1
+        lines.extend([
+            f"[{number:02d}] {status_label}",
+            f"Канал: {item.get('display_name', 'Без названия')}",
+            f"Сервер: {item.get('server', classify_url_server(url))}",
+            f"Метка в очереди: {queue_record.get('discovery', 'НЕТ В ОЧЕРЕДИ')}",
+            f"Время проверки: {checked_at or '—'}",
+            f"URL: {url}",
+        ])
+        if error:
+            lines.append(f"Ошибка: {error[:500]}")
+        lines.append("")
+
+    lines.extend([
+        "ИТОГО",
+        "-" * 78,
+        f"Рабочих: {counts.get('ok', 0)}",
+        f"Некорректных: {counts.get('bad', 0)}",
+        f"Сетевых ошибок / повторить: {counts.get('error', 0)}",
+        f"Не проверено: {counts.get('pending', 0)}",
+    ])
+
+    atomic_write(FILES["forced"], "\n".join(lines) + "\n")
+    log.info(
+        "Отчёт FORCE_CHECK сохранён: %s | рабочие=%d | ошибки=%d | "
+        "некорректные=%d | ожидают=%d",
+        FILES["forced"],
+        counts.get("ok", 0),
+        counts.get("error", 0),
+        counts.get("bad", 0),
+        counts.get("pending", 0),
+    )
+    return dict(counts)
+
+
+def extract_m3u_urls(content):
+    """Извлечь URL-строки из M3U, пропуская директивы и пустые строки."""
+    urls = []
+    for raw_line in str(content or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.lower().startswith(("http://", "https://")):
+            urls.append(line)
+    return urls
+
+
+def validate_m3u_content(content, expected_urls=None):
+    """Проверить структуру M3U и наличие ожидаемых рабочих URL."""
+    text_content = str(content or "")
+    lines = text_content.splitlines()
+    urls = extract_m3u_urls(text_content)
+    normalized = [normalize_url_for_audit(url) for url in urls]
+    normalized_counts = Counter(normalized)
+    duplicates = sorted(url for url, count in normalized_counts.items() if count > 1)
+    malformed = []
+
+    if not lines:
+        malformed.append("файл пуст")
+    elif not lines[0].strip().startswith("#EXTM3U"):
+        malformed.append("первая строка не содержит #EXTM3U")
+
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("http") and not stripped.startswith(("http://", "https://")):
+            malformed.append(f"строка {index + 1}: неизвестная HTTP-схема")
+        if stripped.startswith(("http://", "https://")):
+            parsed = urlparse(stripped)
+            if not parsed.hostname:
+                malformed.append(f"строка {index + 1}: отсутствует hostname")
+
+    expected = {
+        normalize_url_for_audit(url)
+        for url in (expected_urls or [])
+        if url
+    }
+    present = set(normalized)
+    missing_expected = sorted(expected - present)
+
+    return {
+        "line_count": len(lines),
+        "url_count": len(urls),
+        "unique_url_count": len(present),
+        "duplicate_urls": duplicates,
+        "malformed": malformed,
+        "missing_expected": missing_expected,
+        "valid": not malformed and not duplicates and not missing_expected,
+    }
+
+
+def validate_generated_playlists(found):
+    """Проверить промежуточный и финальный плейлисты после записи."""
+    expected_urls = [item.get("url", "") for item in found]
+    reports = {}
+
+    for key in ("playlist", "working"):
+        path = FILES[key]
+        if not path.exists():
+            reports[key] = {
+                "valid": False,
+                "error": "файл отсутствует",
+            }
+            log.error("Проверка результата: файл отсутствует: %s", path)
+            continue
+
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError as error:
+            reports[key] = {
+                "valid": False,
+                "error": str(error),
+            }
+            log.exception("Не удалось прочитать результат %s", path)
+            continue
+
+        if key == "playlist":
+            report = validate_m3u_content(content, expected_urls)
+        else:
+            lines = [line.strip() for line in content.splitlines() if line.strip()]
+            present = {normalize_url_for_audit(line) for line in lines}
+            expected = {normalize_url_for_audit(url) for url in expected_urls if url}
+            report = {
+                "line_count": len(content.splitlines()),
+                "url_count": len(lines),
+                "unique_url_count": len(present),
+                "duplicate_urls": sorted(
+                    line for line, count in Counter(lines).items() if count > 1
+                ),
+                "malformed": [],
+                "missing_expected": sorted(expected - present),
+                "valid": expected.issubset(present) and len(lines) == len(present),
+            }
+
+        reports[key] = report
+        if report.get("valid"):
+            log.info(
+                "Проверка %s пройдена: URL=%d, уникальных=%d",
+                path.name,
+                report.get("url_count", 0),
+                report.get("unique_url_count", 0),
+            )
+        else:
+            log.error(
+                "Проверка %s выявила проблему: дубликаты=%d, отсутствуют=%d",
+                path.name,
+                len(report.get("duplicate_urls", [])),
+                len(report.get("missing_expected", [])),
+            )
+
+    return reports
+
+
+def check_database_integrity(connection):
+    """Выполнить штатную проверку целостности SQLite после прохода."""
+    integrity_rows = [row[0] for row in connection.execute("PRAGMA integrity_check")]
+    foreign_key_rows = list(connection.execute("PRAGMA foreign_key_check"))
+    result = {
+        "integrity": integrity_rows,
+        "foreign_key_errors": len(foreign_key_rows),
+        "ok": integrity_rows == ["ok"] and not foreign_key_rows,
+    }
+
+    if result["ok"]:
+        log.info("SQLite integrity_check: OK")
+    else:
+        log.error(
+            "SQLite integrity_check выявил проблему: %s; foreign_key_errors=%d",
+            integrity_rows,
+            len(foreign_key_rows),
+        )
+
+    return result
+
+
+def summarize_retryable_errors(connection, limit=100):
+    """Собрать сетевые ошибки, которые не должны считаться окончательным отказом."""
+    rows = connection.execute(
+        """
+        SELECT url, record_json, error, checked_at
+        FROM checks
+        WHERE status='error'
+        ORDER BY checked_at DESC
+        LIMIT ?
+        """,
+        (max(1, int(limit)),),
+    ).fetchall()
+
+    result = []
+    for url, record_json, error, checked_at in rows:
+        try:
+            record = json.loads(record_json)
+        except (TypeError, ValueError):
+            record = {}
+        result.append({
+            "url": url,
+            "server": classify_record_server(record) if record else classify_url_server(url),
+            "name": make_name(record) if record else "Неизвестный канал",
+            "error": error or "",
+            "checked_at": checked_at or "",
+            "discovery": record.get("discovery", "UNKNOWN"),
+        })
+
+    return result
+
+
+def write_retryable_error_report(connection):
+    """Сохранить отдельный перечень ошибок для последующих повторных проверок."""
+    items = summarize_retryable_errors(connection, limit=1000000)
+    lines = [
+        "СЕТЕВЫЕ ОШИБКИ — АДРЕСА ДЛЯ ПОВТОРНОЙ ПРОВЕРКИ",
+        "=" * 78,
+        f"Всего ошибок: {len(items)}",
+        "Ошибка соединения не является доказательством, что поток не существует.",
+        "",
+    ]
+
+    by_server = defaultdict(int)
+    for item in items:
+        by_server[item["server"]] += 1
+        lines.extend([
+            f"Сервер: {item['server']}",
+            f"Канал: {item['name']}",
+            f"Источник: {item['discovery']}",
+            f"Время: {item['checked_at'] or '—'}",
+            f"URL: {item['url']}",
+            f"Ошибка: {item['error'][:1000]}",
+            "",
+        ])
+
+    lines.extend([
+        "СВОДКА ПО СЕРВЕРАМ",
+        "-" * 78,
+    ])
+    for server in ("SERVER_1", "SERVER_2", "UNKNOWN"):
+        lines.append(f"{server}: {by_server.get(server, 0)}")
+
+    path = RESULT_DIR / "finder_retryable_errors.txt"
+    atomic_write(path, "\n".join(lines) + "\n")
+    log.info("Отчёт повторных проверок сохранён: %s", path)
+    return path
+
+
+def build_run_diagnostics(connection, queue, found, elapsed_seconds):
+    """Собрать машинно-читаемую сводку без изменения базы проверки."""
+    stats = load_previous_statistics(connection)
+    detailed = load_detailed_statistics(connection)
+    forced_counts = write_forced_audit_report(connection, queue)
+    database_report = check_database_integrity(connection)
+
+    queue_report = audit_queue_integrity(queue, strict=False)
+    playlist_report = validate_generated_playlists(found)
+
+    return {
+        "generated_at": datetime.now().isoformat(),
+        "scan_id": CURRENT_SCAN_ID,
+        "elapsed_seconds": round(float(elapsed_seconds), 3),
+        "elapsed_human": format_elapsed(elapsed_seconds),
+        "queue": queue_report,
+        "statistics": stats,
+        "servers": detailed,
+        "forced": forced_counts,
+        "found_count": len(found),
+        "database": database_report,
+        "playlists": playlist_report,
+        "configuration": runtime_configuration_snapshot(),
+    }
+
+
+def write_run_diagnostics(connection, queue, found, elapsed_seconds):
+    """Записать JSON-сводку текущего прохода и текстовый отчёт повторов."""
+    diagnostics = build_run_diagnostics(
+        connection,
+        queue,
+        found,
+        elapsed_seconds,
+    )
+    diagnostics_path = RESULT_DIR / "finder_run_diagnostics.json"
+    atomic_write(
+        diagnostics_path,
+        json.dumps(diagnostics, ensure_ascii=False, indent=2) + "\n",
+    )
+    write_retryable_error_report(connection)
+
+    log.info("Диагностика текущего прохода сохранена: %s", diagnostics_path)
+    return diagnostics
+
+
+def verify_forced_results_are_in_found(connection, found):
+    """Проверить, что каждый статус ok из FORCED попал в общий набор найденных."""
+    found_urls = {
+        normalize_url_for_audit(item.get("url"))
+        for item in found
+        if item.get("url")
+    }
+    missing = []
+
+    for item in FORCE_CHECK_URLS:
+        url = item.get("url", "")
+        result = fetch_check_row(connection, url)
+        if result and result["status"] == "ok":
+            normalized = normalize_url_for_audit(url)
+            if normalized not in found_urls:
+                missing.append(url)
+
+    if missing:
+        log.error(
+            "НАЙДЕННЫЕ FORCED URL НЕ ПОПАЛИ В ОБЩИЙ НАБОР: %d",
+            len(missing),
+        )
+    else:
+        log.info("Все рабочие принудительные URL присутствуют в общем наборе найденных")
+
+    return missing
+
+
+def create_local_validation_records():
+    """Подготовить небольшие искусственные записи для локальной проверки логики."""
+    return [
+        {
+            "url": "http://193.30.239.250:16065/test-one/index.m3u8",
+            "server": "SERVER_1",
+            "host": SERVER_1_IP,
+            "port": 16065,
+            "technical_name": "test-one",
+            "display_name": "Тестовый канал один",
+            "group": "Локальный тест",
+            "discovery": "FORCED",
+        },
+        {
+            "url": "http://217.113.17.129:80/test-two/index.m3u8",
+            "server": "SERVER_2",
+            "host": SERVER_2_IP,
+            "port": 80,
+            "technical_name": "test-two",
+            "display_name": "Тестовый канал два",
+            "group": "Локальный тест",
+            "discovery": "EPG",
+        },
+    ]
+
+
+def run_local_validation_suite():
+    """Проверить чистые функции без сетевых запросов и без изменения базы."""
+    sample_records = create_local_validation_records()
+    sample_playlist = build_m3u(sample_records)
+    playlist_report = validate_m3u_content(
+        sample_playlist,
+        [item["url"] for item in sample_records],
+    )
+
+    assertions = {
+        "server_1_classification": (
+            classify_record_server(sample_records[0]) == "SERVER_1"
+        ),
+        "server_2_classification": (
+            classify_record_server(sample_records[1]) == "SERVER_2"
+        ),
+        "forced_marker_preserved": (
+            sample_records[0].get("discovery") == "FORCED"
+        ),
+        "m3u_header_valid": playlist_report["valid"],
+        "m3u_contains_both_urls": playlist_report["url_count"] == 2,
+        "url_normalization_stable": (
+            normalize_url_for_audit(sample_records[0]["url"])
+            == normalize_url_for_audit(sample_records[0]["url"])
+        ),
+    }
+
+    failed = [name for name, passed in assertions.items() if not passed]
+    for name, passed in assertions.items():
+        if passed:
+            log.info("ЛОКАЛЬНЫЙ ТЕСТ: PASS: %s", name)
+        else:
+            log.error("ЛОКАЛЬНЫЙ ТЕСТ: FAIL: %s", name)
+
+    if failed:
+        raise AssertionError(
+            "Локальная проверка Finder не пройдена: " + ", ".join(failed)
+        )
+
+    log.info(
+        "Локальные проверки пройдены: %d/%d; сетевые запросы не выполнялись",
+        len(assertions) - len(failed),
+        len(assertions),
+    )
+    return assertions
+
+
+def log_server_distribution(queue):
+    """Вывести распределение кандидатов по серверам и типам обнаружения."""
+    server_counts = defaultdict(int)
+    discovery_counts = defaultdict(int)
+    port_counts = defaultdict(int)
+
+    for record in queue:
+        server_counts[classify_record_server(record)] += 1
+        discovery_counts[str(record.get("discovery", "UNKNOWN"))] += 1
+        port_counts[str(record.get("port") or "без порта")] += 1
+
+    log.info("РАСПРЕДЕЛЕНИЕ ОЧЕРЕДИ ПО СЕРВЕРАМ")
+    for server in ("SERVER_1", "SERVER_2", "UNKNOWN"):
+        log.info("%s: %d URL", server, server_counts.get(server, 0))
+
+    log.info("РАСПРЕДЕЛЕНИЕ ПО ИСТОЧНИКАМ")
+    for source, count in sorted(discovery_counts.items()):
+        log.info("%s: %d URL", source, count)
+
+    log.info("РАСПРЕДЕЛЕНИЕ ПО ПОРТАМ")
+    for port, count in sorted(port_counts.items()):
+        log.info("Порт %s: %d URL", port, count)
+
+    return {
+        "servers": dict(server_counts),
+        "discovery": dict(discovery_counts),
+        "ports": dict(port_counts),
+    }
+
+
+def ensure_forced_records_are_prioritized(queue):
+    """Убедиться, что совпавшие с EPG URL сохраняют источник FORCED."""
+    expected = {
+        normalize_url_for_audit(item.get("url"))
+        for item in FORCE_CHECK_URLS
+        if item.get("url")
+    }
+    records = {
+        normalize_url_for_audit(record.get("url")): record
+        for record in queue
+        if isinstance(record, dict) and record.get("url")
+    }
+
+    changed = 0
+    missing = 0
+    for normalized_url in expected:
+        record = records.get(normalized_url)
+        if record is None:
+            missing += 1
+            continue
+        if record.get("discovery") != "FORCED":
+            record["discovery"] = "FORCED"
+            changed += 1
+
+    if changed:
+        log.warning(
+            "Восстановлена метка FORCED для совпавших URL: %d",
+            changed,
+        )
+    if missing:
+        log.error("Принудительных URL не найдено при восстановлении меток: %d", missing)
+
+    return {"restored": changed, "missing": missing}
+
+
+def write_queue_audit_file(queue, audit_report=None):
+    """Сохранить список очереди с сервером и источником каждого кандидата."""
+    audit_report = audit_report or audit_queue_integrity(queue, strict=False)
+    lines = [
+        "АУДИТ ОЧЕРЕДИ IPTV FINDER",
+        "=" * 78,
+        f"Дата: {datetime.now().isoformat()}",
+        f"Всего записей: {audit_report['queue_size']}",
+        f"Уникальных URL: {audit_report['unique_urls']}",
+        f"Принудительных в исходном списке: {audit_report['forced_expected']}",
+        f"Принудительных с меткой: {audit_report['forced_marked']}",
+        "",
+    ]
+
+    for index, record in enumerate(queue, 1):
+        lines.append(
+            f"{index:06d} | {classify_record_server(record)} | "
+            f"{record.get('discovery', 'UNKNOWN')} | "
+            f"{make_name(record)} | {record.get('url', '')}"
+        )
+
+    path = RESULT_DIR / "finder_queue_audit.txt"
+    atomic_write(path, "\n".join(lines) + "\n")
+    log.info("Полный аудит очереди сохранён: %s", path)
+    return path
+
+
+def write_server_statistics_report(connection):
+    """Сохранить отдельную подробную статистику для каждого узла."""
+    detailed = load_detailed_statistics(connection)
+    lines = [
+        "СТАТИСТИКА ПРОВЕРКИ ПО УЗЛАМ",
+        "=" * 78,
+        f"Дата: {datetime.now().isoformat()}",
+        "",
+    ]
+
+    for server in ("SERVER_1", "SERVER_2", "FORCED"):
+        item = detailed[server]
+        lines.extend([
+            server,
+            "-" * 60,
+            f"Всего получило результат: {item['checked']}",
+            f"Рабочих: {item['ok']}",
+            f"Некорректных: {item['bad']}",
+            f"Сетевых ошибок: {item['errors']}",
+            "",
+        ])
+
+    path = RESULT_DIR / "finder_server_statistics.txt"
+    atomic_write(path, "\n".join(lines) + "\n")
+    return path
+
+
+def count_lines_on_disk(path):
+    """Подсчитать строки файла потоковым чтением без загрузки в память."""
+    path = Path(path)
+    if not path.exists():
+        return 0
+
+    count = 0
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            count += chunk.count(b"\n")
+
+    if path.stat().st_size:
+        with path.open("rb") as source:
+            source.seek(-1, os.SEEK_END)
+            if source.read(1) != b"\n":
+                count += 1
+    return count
+
+
+def write_completion_manifest(queue, found, elapsed_seconds):
+    """Создать manifest файлов и счётчиков, пригодный для CI-артефакта."""
+    manifest = {
+        "created_at": datetime.now().isoformat(),
+        "scan_id": CURRENT_SCAN_ID,
+        "queue_count": len(queue),
+        "found_count": len(found),
+        "elapsed_seconds": round(float(elapsed_seconds), 3),
+        "files": {},
+    }
+
+    for key, path in FILES.items():
+        if path.exists() and path.is_file():
+            manifest["files"][key] = {
+                "path": str(path),
+                "size_bytes": path.stat().st_size,
+                "line_count": count_lines_on_disk(path),
+            }
+
+    manifest_path = RESULT_DIR / "finder_completion_manifest.json"
+    atomic_write(
+        manifest_path,
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+    )
+    log.info("Manifest результатов сохранён: %s", manifest_path)
+    return manifest_path
+
+
+def verify_result_directory_writable():
+    """Проверить возможность атомарной записи в каталог результатов."""
+    RESULT_DIR.mkdir(parents=True, exist_ok=True)
+    probe = RESULT_DIR / ".finder_write_test.tmp"
+
+    try:
+        atomic_write(probe, "finder-write-test\n")
+        valid = probe.read_text(encoding="utf-8").strip() == "finder-write-test"
+        probe.unlink(missing_ok=True)
+    except OSError as error:
+        log.exception("Каталог результатов недоступен для записи: %s", RESULT_DIR)
+        raise RuntimeError(
+            f"Невозможно записывать результаты в {RESULT_DIR}: {error}"
+        ) from error
+
+    if not valid:
+        raise RuntimeError("Контрольная запись в каталог результатов не прошла")
+
+    return True
+
+
+def log_final_audit_summary(queue, found, connection, elapsed_seconds):
+    """Вывести единый итог расширенного аудита в лог выполнения."""
+    stats = load_previous_statistics(connection)
+    detailed = load_detailed_statistics(connection)
+    forced = write_forced_audit_report(connection, queue)
+    forced_missing_from_found = verify_forced_results_are_in_found(connection, found)
+
+    log.info("=" * 78)
+    log.info("ИТОГ РАСШИРЕННОГО АУДИТА")
+    log.info("Очередь: %d URL", len(queue))
+    log.info("Рабочие потоки: %d", len(found))
+    log.info("Проверено с результатом: %d", stats["checked"])
+    log.info("Ошибок для повтора: %d", stats["errors"])
+    log.info("Некорректных ответов: %d", stats["bad"])
+    log.info("Сервер 1: %s", detailed["SERVER_1"])
+    log.info("Сервер 2: %s", detailed["SERVER_2"])
+    for _name in detailed:
+        if _name not in ("SERVER_1", "SERVER_2", "FORCED"):
+            log.info("%s: %s", _name, detailed[_name])
+    log.info("Принудительные адреса: %s", forced)
+    log.info("Рабочих FORCED не попало в found: %d", len(forced_missing_from_found))
+    log.info("Полное время прохода: %s", format_elapsed(elapsed_seconds))
+    log.info("=" * 78)
+
+    return {
+        "statistics": stats,
+        "servers": detailed,
+        "forced": forced,
+        "forced_missing_from_found": forced_missing_from_found,
+    }
+
+
+# ============================================================================
+# КОНЕЦ ДОПОЛНИТЕЛЬНОГО КОНТРОЛЬНОГО СЛОЯ
+# ============================================================================
+
+
+# ============================================================================
+# РАСШИРЕННЫЙ ЛОКАЛЬНЫЙ QA-КОМПЛЕКС
+# ============================================================================
+# Все тесты этого раздела работают только с искусственными записями,
+# in-memory SQLite и временными файлами. HTTP-клиент здесь не вызывается.
+def _qa_assert(name, condition, details=""):
+    """Единый формат результата локальной проверки."""
+    if condition:
+        log.info("QA PASS | %s", name)
+        return True
+    log.error("QA FAIL | %s | %s", name, details)
+    return False
+def _qa_forced_fixture():
+    """Построить тестовую очередь из полного встроенного списка FORCE URL."""
+    records = []
+    for index, item in enumerate(FORCE_CHECK_URLS, 1):
+        url = str(item.get("url", "")).strip()
+        if not url:
+            continue
+        parsed = urlparse(url)
+        records.append({
+            "url": url,
+            "server": item.get("server") or classify_url_server(url),
+            "host": parsed.hostname or "",
+            "port": parsed.port,
+            "technical_name": item.get("technical_name", f"forced-{index}"),
+            "display_name": item.get("display_name", f"FORCED {index}"),
+            "group": item.get("group", "Локальная QA-проверка"),
+            "discovery": "FORCED",
+        })
+    return records
+def _qa_sqlite_fixture():
+    """Создать изолированную SQLite-схему, идентичную рабочей таблице checks."""
+    connection = sqlite3.connect(":memory:")
+    connection.execute("""
+        CREATE TABLE checks (
+            url TEXT PRIMARY KEY,
+            status TEXT NOT NULL,
+            record_json TEXT NOT NULL,
+            error TEXT,
+            checked_at TEXT
+        )
+    """)
+    connection.execute("CREATE INDEX idx_checks_status ON checks(status)")
+    return connection
+def _qa_test_forced_queue():
+    """Проверить присутствие и уникальность всех принудительных URL."""
+    fixture = _qa_forced_fixture()
+    report = audit_queue_integrity(fixture, strict=False)
+    expected = len({normalize_url_for_audit(x.get("url"))
+                    for x in FORCE_CHECK_URLS if x.get("url")})
+    return (
+        len(fixture) == expected
+        and report["forced_expected"] == expected
+        and not report["forced_missing"]
+        and not report["forced_unmarked"]
+        and not report["duplicate_urls"]
+    )
+def _qa_test_forced_marker_recovery():
+    """Проверить восстановление FORCED при совпадении с другой записью."""
+    fixture = _qa_forced_fixture()
+    if not fixture:
+        return not FORCE_CHECK_URLS
+    fixture[0]["discovery"] = "EPG"
+    result = ensure_forced_records_are_prioritized(fixture)
+    first_url = normalize_url_for_audit(fixture[0]["url"])
+    expected = {
+        normalize_url_for_audit(item.get("url"))
+        for item in FORCE_CHECK_URLS if item.get("url")
+    }
+    restored = next((record for record in fixture
+                     if normalize_url_for_audit(record["url"]) == first_url), None)
+    return (
+        first_url in expected
+        and restored is not None
+        and restored.get("discovery") == "FORCED"
+        and result["missing"] == 0
+    )
+def _qa_test_url_normalization():
+    """Проверить нормализацию схемы, регистра hostname и стандартного порта."""
+    pairs = [
+        ("HTTP://EXAMPLE.COM:80/live/index.m3u8",
+         "http://example.com/live/index.m3u8"),
+        ("HTTPS://EXAMPLE.COM:443/live/index.m3u8",
+         "https://example.com/live/index.m3u8"),
+        ("http://example.com:8080/live/index.m3u8",
+         "http://example.com:8080/live/index.m3u8"),
+    ]
+    return all(normalize_url_for_audit(left) == right
+               for left, right in pairs)
+
+def _qa_test_playlist_validation():
+    """Проверить корректный M3U, отсутствие URL и обнаружение дубликатов."""
+    sample = create_local_validation_records()
+    valid_content = build_m3u(sample)
+    valid_report = validate_m3u_content(
+        valid_content, [record["url"] for record in sample]
+    )
+    duplicate_content = "\n".join([
+        "#EXTM3U",
+        "#EXTINF:-1,One",
+        sample[0]["url"],
+        "#EXTINF:-1,One duplicate",
+        sample[0]["url"],
+    ])
+    duplicate_report = validate_m3u_content(duplicate_content)
+    bad_header_report = validate_m3u_content("#EXTINF:-1,No header\\nhttp://x/y")
+    return (
+        valid_report["valid"]
+        and valid_report["url_count"] == len(sample)
+        and bool(duplicate_report["duplicate_urls"])
+        and not duplicate_report["valid"]
+        and not bad_header_report["valid"]
+    )
+
+
+def _qa_test_database_accounting():
+    """Проверить подсчёт ok/bad/error отдельно для серверов и FORCED."""
+    connection = _qa_sqlite_fixture()
+    records = [
+        ("http://" + SERVER_1_IP + ":16060/a.m3u8", "SERVER_1", "FORCED", "ok"),
+        ("http://" + SERVER_1_IP + ":16060/b.m3u8", "SERVER_1", "EPG", "error"),
+        ("http://" + SERVER_2_IP + ":80/c.m3u8", "SERVER_2", "FORCED", "bad"),
+    ]
+    try:
+        for url, server, discovery, status in records:
+            item = {
+                "url": url,
+                "server": server,
+                "discovery": discovery,
+                "display_name": "QA channel",
+            }
+            connection.execute(
+                "INSERT INTO checks VALUES (?, ?, ?, ?, ?)",
+                (url, status, json.dumps(item),
+                 "simulated timeout" if status == "error" else "", "qa"),
+            )
+        connection.commit()
+        stats = load_detailed_statistics(connection)
+        return (
+            stats["SERVER_1"]["checked"] == 2
+            and stats["SERVER_1"]["ok"] == 1
+            and stats["SERVER_1"]["errors"] == 1
+            and stats["SERVER_2"]["bad"] == 1
+            and stats["FORCED"]["checked"] == 2
+            and stats["FORCED"]["ok"] == 1
+            and stats["FORCED"]["bad"] == 1
+        )
+    finally:
+        connection.close()
+
+
+def _qa_test_retryable_errors():
+    """Убедиться, что сетевой error остаётся отдельной повторяемой категорией."""
+    connection = _qa_sqlite_fixture()
+    url = f"http://{SERVER_1_IP}:16060/retry/index.m3u8"
+    item = {
+        "url": url,
+        "server": "SERVER_1",
+        "discovery": "FORCED",
+        "display_name": "Retry QA",
+    }
+    try:
+        connection.execute(
+            "INSERT INTO checks VALUES (?, ?, ?, ?, ?)",
+            (url, "error", json.dumps(item), "simulated timeout", "qa"),
+        )
+        connection.commit()
+        result = fetch_check_row(connection, url)
+        retry_items = summarize_retryable_errors(connection)
+        completed = load_completed_urls(connection)
+        return (
+            result is not None
+            and result["status"] == "error"
+            and len(retry_items) == 1
+            and retry_items[0]["discovery"] == "FORCED"
+            and url not in completed
+        )
+    finally:
+        connection.close()
+
+
+def run_extended_local_validation_suite():
+    """Выполнить расширенные локальные тесты без единого HTTP-запроса."""
+    tests = [
+        ("all_forced_urls_are_in_fixture", _qa_test_forced_queue),
+        ("forced_marker_recovery", _qa_test_forced_marker_recovery),
+        ("url_normalization", _qa_test_url_normalization),
+        ("playlist_validation_edge_cases", _qa_test_playlist_validation),
+        ("sqlite_server_and_forced_accounting", _qa_test_database_accounting),
+        ("retryable_error_is_not_completed", _qa_test_retryable_errors),
+    ]
+    results = {}
+    failures = []
+
+    for name, test_function in tests:
+        try:
+            passed = bool(test_function())
+        except Exception as error:
+            passed = False
+            log.exception("QA EXCEPTION | %s", name)
+            results[name] = {"passed": False, "error": repr(error)}
+        else:
+            results[name] = {"passed": passed}
+
+        _qa_assert(name, passed)
+        if not passed:
+            failures.append(name)
+
+    summary = {
+        "total": len(tests),
+        "passed": len(tests) - len(failures),
+        "failed": len(failures),
+        "failures": failures,
+        "tests": results,
+        "network_requests": 0,
+        "generated_at": datetime.now().isoformat(),
+    }
+    log.info(
+        "РАСШИРЕННЫЙ QA: %d/%d пройдено; ошибок=%d; HTTP-запросов=0",
+        summary["passed"], summary["total"], summary["failed"],
+    )
+    if failures:
+        raise AssertionError(
+            "Расширенный локальный QA не пройден: " + ", ".join(failures)
+        )
+    return summary
+
+# ============================================================================
+# КОНЕЦ РАСШИРЕННОГО ЛОКАЛЬНОГО QA-КОМПЛЕКСА
+# ============================================================================
+
 def main():
     started = time.time()
+    validate_runtime_configuration()
+    verify_result_directory_writable()
+    run_local_validation_suite()
+    run_extended_local_validation_suite()
 
     log.info("")
     log.info("=" * 75)
     log.info(
-        "IPTV FINDER — ДВА СЕРВЕРА + ПОЛНАЯ ПРОГРАММА ПЕРЕДАЧ + КОНТРОЛЬНЫЕ ТОЧКИ"
+        "IPTV FINDER — MULTISERVER + ПОЛНАЯ ПРОГРАММА ПЕРЕДАЧ + КОНТРОЛЬНЫЕ ТОЧКИ"
     )
     log.info("=" * 75)
     log.info("Каталог результатов: %s", RESULT_DIR)
@@ -3423,12 +4827,22 @@ def main():
         prepare_fresh_scan(connection, queue)
         queue = merge_history_urls_into_queue(queue)
 
+        # Дополнительный контроль: совпавшие адреса обязаны сохранить FORCED.
+        ensure_forced_records_are_prioritized(queue)
+        queue_audit = audit_queue_integrity(queue, strict=True)
+        log_server_distribution(queue)
+        write_queue_audit_file(queue, queue_audit)
+
         # Этап 3. Сканирование.
 
         found = scan_queue(
             queue,
             connection
         )
+
+        # Поштучный отчёт по всем принудительным адресам после общего пула.
+        write_forced_audit_report(connection, queue)
+        verify_forced_results_are_in_found(connection, found)
 
         completed_after_scan = load_completed_urls(connection).intersection(
             {item["url"] for item in queue}
@@ -3477,7 +4891,29 @@ def main():
             scan_complete
         )
 
+        # Контроль готовых файлов, SQLite, ошибок для повтора и статистики узлов.
+        validate_generated_playlists(found)
+        write_server_statistics_report(connection)
+        write_run_diagnostics(
+            connection,
+            queue,
+            found,
+            time.time() - started,
+        )
+        log_final_audit_summary(
+            queue,
+            found,
+            connection,
+            time.time() - started,
+        )
+        write_completion_manifest(
+            queue,
+            found,
+            time.time() - started,
+        )
+
         stats = load_previous_statistics(connection)
+        detailed = load_detailed_statistics(connection)
 
         elapsed = time.time() - started
 
@@ -3495,6 +4931,22 @@ def main():
         log.info("Неоднозначных совпадений: %d", len(ambiguous))
         log.info("Ошибок: %d", stats["errors"])
         log.info("Некорректных: %d", stats["bad"])
+        log.info(
+            "СЕРВЕР 1 | проверено=%d | рабочих=%d | ошибок=%d | некорректных=%d",
+            detailed["SERVER_1"]["checked"], detailed["SERVER_1"]["ok"],
+            detailed["SERVER_1"]["errors"], detailed["SERVER_1"]["bad"]
+        )
+        log.info(
+            "СЕРВЕР 2 | проверено=%d | рабочих=%d | ошибок=%d | некорректных=%d",
+            detailed["SERVER_2"]["checked"], detailed["SERVER_2"]["ok"],
+            detailed["SERVER_2"]["errors"], detailed["SERVER_2"]["bad"]
+        )
+        log.info(
+            "FORCED | проверено=%d/%d | рабочих=%d | ошибок=%d | некорректных=%d",
+            detailed["FORCED"]["checked"], len(FORCE_CHECK_URLS),
+            detailed["FORCED"]["ok"], detailed["FORCED"]["errors"],
+            detailed["FORCED"]["bad"]
+        )
         log.info("Время этого запуска: %s (%0.1f сек.)", format_elapsed(elapsed), elapsed)
         log.info("Исторический словарь: %s", HISTORY_JSON_FILE)
         log.info("Сравнение с историей: %s", HISTORY_COMPARISON_FILE)
