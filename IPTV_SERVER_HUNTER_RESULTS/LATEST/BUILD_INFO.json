@@ -1,8 +1,8 @@
 {
   "version": "3.0.0-UNIFIED",
   "revision": "V1.2-V2.3-UNIFIED",
-  "build_id": "20261228-22-a1",
-  "created_utc": "2026-12-28T07:52:49.528315+00:00",
+  "build_id": "20261229-23-a1",
+  "created_utc": "2026-12-29T07:58:35.188199+00:00",
   "sources": 0,
   "discovered": 0,
   "responding": 0,
@@ -15,20 +15,20 @@
   "retries": 2,
   "id_bruteforce": false,
   "recursive_playlist_discovery": true,
-  "github_run_id": "52251478449",
-  "github_run_number": "22",
+  "github_run_id": "52477245195",
+  "github_run_number": "23",
   "github_run_attempt": "1",
   "files_sha256": {
     "HUNTER_ALL_CHANNELS.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
     "HUNTER_BALKAN.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
     "HUNTER_HLS.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
-    "HUNTER_REPORT.txt": "71bc4344f55fc40f20bf56230910447ff2d01e4dc6cf80356131afb97838773a",
+    "HUNTER_REPORT.txt": "c78ea954a5714a9c9c6d786eb55399340e57825332c5519a8ddcf45d8e8fead6",
     "HUNTER_RESPONDING_CHANNELS.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
     "HUNTER_UDP.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
     "HUNTER_UNVERIFIED_CHANNELS.m3u": "144659b48f342d02b9298907ab32fcf0479ac9c99a0d293c7c2ebf8df313dd12",
     "channels_report.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "id_analysis.json": "eaa5e1b158f48684c537bfe5490bb287bedc9a0a523b9c0bcf8618210ea73d9e",
     "sources_report.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "summary.json": "d0ea9c9d4b324fb2bc7cb8977894f6de15f7c88702d50076c8f2c1665230992e"
+    "summary.json": "6e592f72ce8238360c6bd4ed2148f9957df061a7dcfac7097613eb914937155b"
   }
 }
