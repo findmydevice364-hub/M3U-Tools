@@ -6,17 +6,7 @@
     "title": "Первый канал: Новости. Видео. Телепрограмма. Прямой эфир",
     "source": "https://1tv.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:58.463596+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ani.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_02_03_ANI_Tylenki_smotrite_12mb.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
-    "source": "https://ani.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.926871+00:00",
+    "discovered_at": "2026-12-29T06:42:36.798838+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -26,27 +16,7 @@
     "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
     "source": "https://ani.tlum.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.927065+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ani.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_11_05_ANI_Imidzh_Zima_2027_6+_12MB.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
-    "source": "https://ani.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.927274+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ani.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_11_24_ANI_Skazochnii_patrul_130_09.01_0+_12MB.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
-    "source": "https://ani.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.927911+00:00",
+    "discovered_at": "2026-12-29T06:42:39.089822+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -56,27 +26,7 @@
     "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
     "source": "https://ani.tlum.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.928128+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ani.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_11_05_ANI_Goroshek_i_kompaniya_new_serii_ANI_12MB.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
-    "source": "https://ani.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.928422+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ani.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_02_03_ANI_Goroshek_i_kompaniya_smotrite_12mb.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
-    "source": "https://ani.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.928644+00:00",
+    "discovered_at": "2026-12-29T06:42:39.090107+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -86,7 +36,57 @@
     "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
     "source": "https://ani.tlum.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:13:59.928869+00:00",
+    "discovered_at": "2026-12-29T06:42:39.090223+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ani.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_11_05_ANI_Imidzh_Zima_2027_6+_12MB.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
+    "source": "https://ani.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:39.090707+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ani.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_02_03_ANI_Goroshek_i_kompaniya_smotrite_12mb.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
+    "source": "https://ani.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:39.090834+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ani.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_11_24_ANI_Skazochnii_patrul_130_09.01_0+_12MB.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
+    "source": "https://ani.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:39.091194+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ani.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_11_05_ANI_Goroshek_i_kompaniya_new_serii_ANI_12MB.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
+    "source": "https://ani.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:39.091429+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ani.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_02_03_ANI_Tylenki_smotrite_12mb.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Ani - новый детский телеканал мировой анимации, ani tv channel",
+    "source": "https://ani.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:39.091606+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -96,27 +96,7 @@
     "title": "Провайдер цифрового телеведения IPTV.ONLINE",
     "source": "http://bobor.pm/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:00.300621+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "78.ru",
-    "url": "https://78.ru/images/uploads/media/2026/12/13/1797192576960.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Гараж с двумя автомобилями сгорел в Купчино",
-    "source": "https://78.ru/news/2026-12-28/garazh-s-dvumya-avtomobilyami-sgorel-v-kupchino",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:05.357411+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "78.ru",
-    "url": "https://78.ru/images/uploads/media/2026/12/28/1798485770529.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Гараж с двумя автомобилями сгорел в Купчино",
-    "source": "https://78.ru/news/2026-12-28/garazh-s-dvumya-avtomobilyami-sgorel-v-kupchino",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:05.357770+00:00",
+    "discovered_at": "2026-12-29T06:42:39.808260+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -126,7 +106,7 @@
     "title": "ГТРК Брянск",
     "source": "https://br-tvr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:06.164099+00:00",
+    "discovered_at": "2026-12-29T06:42:48.679207+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -136,17 +116,7 @@
     "title": "ГТРК Брянск",
     "source": "http://br-tvr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:10.661656+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/909/sxl4dh07qshmpqjwkphi7feesu0zk00r/CT_Site_2025_RUS_new_1.m4v",
-    "type": "VOD_OR_FILE",
-    "title": "Главная - Digital TV",
-    "source": "https://digitalrussia.tv/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:20.194068+00:00",
+    "discovered_at": "2026-12-29T06:42:51.017156+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -156,7 +126,17 @@
     "title": "Главная - Digital TV",
     "source": "https://digitalrussia.tv/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:20.194489+00:00",
+    "discovered_at": "2026-12-29T06:42:52.980886+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "digitalrussia.tv",
+    "url": "https://digitalrussia.tv/upload/iblock/909/sxl4dh07qshmpqjwkphi7feesu0zk00r/CT_Site_2025_RUS_new_1.m4v",
+    "type": "VOD_OR_FILE",
+    "title": "Главная - Digital TV",
+    "source": "https://digitalrussia.tv/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:52.981089+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -166,27 +146,7 @@
     "title": "Главная - Digital TV",
     "source": "https://digitalrussia.tv/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:20.195005+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "digitalrussia.tv",
-    "url": "http://digitalrussia.tv/upload/iblock/9bf/dp28yo5m1yhxxtzlird2kivn7sbsx59t/CT_Site_2025_RUS_new-_1_.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Главная - Digital TV",
-    "source": "http://digitalrussia.tv/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:21.673030+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "digitalrussia.tv",
-    "url": "http://digitalrussia.tv/upload/iblock/909/sxl4dh07qshmpqjwkphi7feesu0zk00r/CT_Site_2025_RUS_new_1.m4v",
-    "type": "VOD_OR_FILE",
-    "title": "Главная - Digital TV",
-    "source": "http://digitalrussia.tv/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:21.673241+00:00",
+    "discovered_at": "2026-12-29T06:42:52.981925+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -196,97 +156,107 @@
     "title": "Главная - Digital TV",
     "source": "http://digitalrussia.tv/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:21.673676+00:00",
+    "discovered_at": "2026-12-29T06:42:54.506234+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/5f5/9dm9y1v68s77ahx5y528j72gaf9q82j8.mp4",
+    "url": "http://digitalrussia.tv/upload/iblock/9bf/dp28yo5m1yhxxtzlird2kivn7sbsx59t/CT_Site_2025_RUS_new-_1_.mp4",
     "type": "VOD_OR_FILE",
-    "title": "С.О.Б.Е.З. - Digital TV",
-    "source": "https://digitalrussia.tv/content/%D1%81-%D0%BE-%D0%B1-%D0%B5-%D0%B7/",
+    "title": "Главная - Digital TV",
+    "source": "http://digitalrussia.tv/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:22.493573+00:00",
+    "discovered_at": "2026-12-29T06:42:54.506475+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/063/3vl4m9plg0o16d90ul87jelr2pvg5ww2.webm",
+    "url": "http://digitalrussia.tv/upload/iblock/909/sxl4dh07qshmpqjwkphi7feesu0zk00r/CT_Site_2025_RUS_new_1.m4v",
     "type": "VOD_OR_FILE",
-    "title": "С.О.Б.Е.З. - Digital TV",
-    "source": "https://digitalrussia.tv/content/%D1%81-%D0%BE-%D0%B1-%D0%B5-%D0%B7/",
+    "title": "Главная - Digital TV",
+    "source": "http://digitalrussia.tv/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:22.493952+00:00",
+    "discovered_at": "2026-12-29T06:42:54.506845+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "78.ru",
+    "url": "https://78.ru/images/uploads/media/2026/12/29/1798523315598.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "На Васильевском острове восстановили отопление и подачу горячей воды",
+    "source": "https://78.ru/news/2026-12-29/na-vasilevskom-ostrove-vosstanovili-otoplenie-i-podachu-goryachei-vodi",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:56.352951+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "78.ru",
+    "url": "https://78.ru/images/uploads/media/2026/12/17/1797500569727.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "На Васильевском острове восстановили отопление и подачу горячей воды",
+    "source": "https://78.ru/news/2026-12-29/na-vasilevskom-ostrove-vosstanovili-otoplenie-i-podachu-goryachei-vodi",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:42:56.353105+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "78.ru",
+    "url": "https://78.ru/images/uploads/media/2026/12/28/1798450521521.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Новогодний стол 2027 на 4 человека за 2000 рублей: меню и простые рецепты",
+    "source": "https://78.ru/articles/2026-12-29/novogodnii-stol-2027-na-4-cheloveka-za-2000-rublei-menyu-i-prostie-recepti",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:00.289907+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "78.ru",
+    "url": "https://78.ru/images/uploads/media/2024/12/20/1734722103093.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Новогодний стол 2027 на 4 человека за 2000 рублей: меню и простые рецепты",
+    "source": "https://78.ru/articles/2026-12-29/novogodnii-stol-2027-na-4-cheloveka-za-2000-rublei-menyu-i-prostie-recepti",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:00.290356+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/411/vg2msqfnx2dm7f2dvsyzb423u4lpct0z.m4v",
+    "url": "https://digitalrussia.tv/upload/iblock/28e/o7y83aetfl31p8zikfraahsbuik8uvw9.webm",
     "type": "VOD_OR_FILE",
-    "title": "С.О.Б.Е.З. - Digital TV",
-    "source": "https://digitalrussia.tv/content/%D1%81-%D0%BE-%D0%B1-%D0%B5-%D0%B7/",
+    "title": "Деревяшки - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8F%D1%88%D0%BA%D0%B8/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:22.494252+00:00",
+    "discovered_at": "2026-12-29T06:43:04.608816+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/e91/tis4mohkaqrkb1qbu8zknxjsp0hpgiu3.mp4",
+    "url": "https://digitalrussia.tv/upload/iblock/5fb/hdax1kk7ta05o0uyx87z2c5nmkhosrb4.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Катя и Эф - Digital TV",
-    "source": "https://digitalrussia.tv/content/%D0%BA%D0%B0%D1%82%D1%8F-%D0%B8-%D1%8D%D1%84/",
+    "title": "Деревяшки - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8F%D1%88%D0%BA%D0%B8/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:23.470444+00:00",
+    "discovered_at": "2026-12-29T06:43:04.608923+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/5f6/264xi0559ivxc72pj3pceb665pxfbd30.m4v",
+    "url": "https://digitalrussia.tv/upload/iblock/f4f/urn54a3b2a7e82tvfzibvuts5glf3tiw.m4v",
     "type": "VOD_OR_FILE",
-    "title": "Катя и Эф - Digital TV",
-    "source": "https://digitalrussia.tv/content/%D0%BA%D0%B0%D1%82%D1%8F-%D0%B8-%D1%8D%D1%84/",
+    "title": "Деревяшки - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%8F%D1%88%D0%BA%D0%B8/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:23.470820+00:00",
+    "discovered_at": "2026-12-29T06:43:04.609454+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/a98/6gqxl6pjzmxmuz1oltyn4qjldttsh9ik.webm",
+    "url": "https://digitalrussia.tv/upload/iblock/e9f/jovlf356jkahuzutpd88jot85lmf1cfd.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Катя и Эф - Digital TV",
-    "source": "https://digitalrussia.tv/content/%D0%BA%D0%B0%D1%82%D1%8F-%D0%B8-%D1%8D%D1%84/",
+    "title": "Кошечки-Собачки - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%BA%D0%BE%D1%88%D0%B5%D1%87%D0%BA%D0%B8-%D1%81%D0%BE%D0%B1%D0%B0%D1%87%D0%BA%D0%B8/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:23.471335+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "fenixplus.tv",
-    "url": "https://fenixplus.tv/wp-content/uploads/2025/04/Промо-ролик-ФК-общ.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Телеканал Феникс плюс кино — КАНАЛ РОССИЙСКИХ ТЕЛЕСЕРИАЛОВ",
-    "source": "https://fenixplus.tv/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:25.144134+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "fenixplus.tv",
-    "url": "https://fenixplus.tv/wp-content/uploads/2025/05/previev.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Телеканал Феникс плюс кино — КАНАЛ РОССИЙСКИХ ТЕЛЕСЕРИАЛОВ",
-    "source": "https://fenixplus.tv/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:25.144372+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "digitalrussia.tv",
-    "url": "https://digitalrussia.tv/upload/iblock/678/kf7w8oe3xowfvv3ypvm9c0h2fqrzknvc/GEROYCHIKI_TRL_16x9_LOGO.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Геройчики. Незваный гость - Digital TV",
-    "source": "https://digitalrussia.tv/content/geroychiki-nezvanyy-gost/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:29.504088+00:00",
+    "discovered_at": "2026-12-29T06:43:05.573067+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -296,47 +266,177 @@
     "title": "ГТРК ВОЛГА Ульяновск — Телевидение и Радио. Новости 73 Региона",
     "source": "https://gtrk-volga.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:30.016090+00:00",
+    "discovered_at": "2026-12-29T06:43:06.967223+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "gtrk-volga.ru",
-    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/5_20261218_Гришин_Валерий.mp4?_=1",
+    "domain": "digitalrussia.tv",
+    "url": "https://digitalrussia.tv/upload/iblock/5ab/gabtizmgeqv8qtq1aidwvj575htwnc7l.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Поздравление от писателя и поэта Гришина Валерия Николаевича — ГТРК ВОЛГА Ульяновск",
-    "source": "https://gtrk-volga.ru/2026/12/18/%d0%bf%d0%be%d0%b7%d0%b4%d1%80%d0%b0%d0%b2%d0%bb%d0%b5%d0%bd%d0%b8%d0%b5-%d0%be%d1%82-%d0%bf%d0%b8%d1%81%d0%b0%d1%82%d0%b5%d0%bb%d1%8f-%d0%b8-%d0%bf%d0%be%d1%8d%d1%82%d0%b0-%d0%b3%d1%80%d0%b8%d1%88/",
+    "title": "Волшебный фонарь - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%B2%D0%BE%D0%BB%D1%88%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D1%84%D0%BE%D0%BD%D0%B0%D1%80%D1%8C/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:38.877963+00:00",
+    "discovered_at": "2026-12-29T06:43:07.420180+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "gtrk-volga.ru",
-    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/5_20261218_Гришин_Валерий.mp4",
+    "domain": "digitalrussia.tv",
+    "url": "https://digitalrussia.tv/upload/iblock/ad4/wza0p80gwytdbg4eyf444ji6ty2753w9.m4v",
     "type": "VOD_OR_FILE",
-    "title": "Поздравление от писателя и поэта Гришина Валерия Николаевича — ГТРК ВОЛГА Ульяновск",
-    "source": "https://gtrk-volga.ru/2026/12/18/%d0%bf%d0%be%d0%b7%d0%b4%d1%80%d0%b0%d0%b2%d0%bb%d0%b5%d0%bd%d0%b8%d0%b5-%d0%be%d1%82-%d0%bf%d0%b8%d1%81%d0%b0%d1%82%d0%b5%d0%bb%d1%8f-%d0%b8-%d0%bf%d0%be%d1%8d%d1%82%d0%b0-%d0%b3%d1%80%d0%b8%d1%88/",
+    "title": "Волшебный фонарь - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%B2%D0%BE%D0%BB%D1%88%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D1%84%D0%BE%D0%BD%D0%B0%D1%80%D1%8C/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:38.878216+00:00",
+    "discovered_at": "2026-12-29T06:43:07.420308+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "iptv-secured.com",
-    "url": "https://iptv-secured.com/wp-content/uploads/2026/07/iptvsecured-2.mp4",
+    "domain": "digitalrussia.tv",
+    "url": "https://digitalrussia.tv/upload/iblock/f91/ueunbmir5s5kld4h4n58tgsyg74kewx8.webm",
     "type": "VOD_OR_FILE",
-    "title": "Abonnement iptv 4K - iptv securedToggle Menu",
-    "source": "https://iptv-secured.com/",
+    "title": "Волшебный фонарь - Digital TV",
+    "source": "https://digitalrussia.tv/content/%D0%B2%D0%BE%D0%BB%D1%88%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9-%D1%84%D0%BE%D0%BD%D0%B0%D1%80%D1%8C/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:39.158999+00:00",
+    "discovered_at": "2026-12-29T06:43:07.420445+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "iptv-secured.com",
-    "url": "https://iptv-secured.com/wp-content/uploads/2026/07/iptvsecured-1.mp4",
+    "domain": "digitalrussia.tv",
+    "url": "https://digitalrussia.tv/upload/iblock/4e9/smvi232risgzkz2avj1yozxvmeqztj8h/24_10_14_CT_Musya_Chuk_i_Stanislav_30.mov.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Abonnement iptv 4K - iptv securedToggle Menu",
-    "source": "https://iptv-secured.com/",
+    "title": "Муся, Чук и Станислав - Digital TV",
+    "source": "https://digitalrussia.tv/content/musya-chuk-i-stanislav/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:39.159167+00:00",
+    "discovered_at": "2026-12-29T06:43:08.694927+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/4ff/4ffdde1844efd023a4aba158197f22dd.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743099+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/50c/50c62d4cc6424a173df0752391b42f1e.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743256+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/abc/abcd16231b88ada07919d1cca574a9fd.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743363+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/469/46986504bb4b1abd47875afaee03aa81.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743500+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/8c8/8c8eabf27d6e1e8493095a548ac98e6b.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743586+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/b2a/b2aab318b013d75c116449e4c98b8228.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743635+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/e74/e745aecf9fe90b2e5e8203bae4c64fb5.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743679+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/260/2609c642e99fcc914b02ce1252a4173d.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743804+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/15d/15da5fd42a7ade3669d4301ffb857612.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743850+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/a6f/a6fc80f09df4014dd2636e1d0695e1d6.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.743895+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/4c2/4c2a5f08d40d5320c8be391db9d80bb0.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.744016+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/eb3/eb396d6112a20fd60c5b52f69a1869a7.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.744163+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrk-kostroma.ru",
+    "url": "https://gtrk-kostroma.ru/upload/iblock/d22/d2219c38dcb9a0f4cd7908e1f5e8d61f.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Мобильный репортер | ГТРК «Кострома»",
+    "source": "https://gtrk-kostroma.ru/mobile-reporter/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.744298+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -346,7 +446,27 @@
     "title": "Abonnement iptv 4K - iptv securedToggle Menu",
     "source": "https://iptv-secured.com/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:39.159333+00:00",
+    "discovered_at": "2026-12-29T06:43:15.848654+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "iptv-secured.com",
+    "url": "https://iptv-secured.com/wp-content/uploads/2026/07/iptvsecured-2.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Abonnement iptv 4K - iptv securedToggle Menu",
+    "source": "https://iptv-secured.com/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.848807+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "iptv-secured.com",
+    "url": "https://iptv-secured.com/wp-content/uploads/2026/07/iptvsecured-1.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Abonnement iptv 4K - iptv securedToggle Menu",
+    "source": "https://iptv-secured.com/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:15.848997+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -356,7 +476,7 @@
     "title": "Провайдер цифрового телеведения IPTV.ONLINE",
     "source": "https://iptv.online/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:39.296003+00:00",
+    "discovered_at": "2026-12-29T06:43:16.153350+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -366,7 +486,7 @@
     "title": "Провайдер цифрового телеведения IPTV.ONLINE",
     "source": "http://iptv.online/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:40.242331+00:00",
+    "discovered_at": "2026-12-29T06:43:17.031160+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -376,67 +496,57 @@
     "title": "Провайдер цифрового телеведения IPTV.ONLINE",
     "source": "http://iptvonline.ddns.net/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:41.353376+00:00",
+    "discovered_at": "2026-12-29T06:43:18.770225+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "gtrk-volga.ru",
-    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/7_Жученко_Камила.mp4?_=1",
+    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/13_20261225_детский-дом-Гнездышко.mp4?_=1",
     "type": "VOD_OR_FILE",
-    "title": "Дружное поздравление — ГТРК ВОЛГА Ульяновск",
-    "source": "https://gtrk-volga.ru/2026/12/21/99233/",
+    "title": "Поздравление Ульяновцев от детей детского дома — ГТРК ВОЛГА Ульяновск",
+    "source": "https://gtrk-volga.ru/2026/12/25/pozdravlenie-ulyanovcev-ot-detej-det/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:44.754094+00:00",
+    "discovered_at": "2026-12-29T06:43:19.549000+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "gtrk-volga.ru",
-    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/7_Жученко_Камила.mp4",
+    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/13_20261225_детский-дом-Гнездышко.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Дружное поздравление — ГТРК ВОЛГА Ульяновск",
-    "source": "https://gtrk-volga.ru/2026/12/21/99233/",
+    "title": "Поздравление Ульяновцев от детей детского дома — ГТРК ВОЛГА Ульяновск",
+    "source": "https://gtrk-volga.ru/2026/12/25/pozdravlenie-ulyanovcev-ot-detej-det/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:44.754489+00:00",
+    "discovered_at": "2026-12-29T06:43:19.549449+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "gtrk-volga.ru",
-    "url": "http://gtrk-volga.ru/wp-content/uploads/2019/04/Aktsiya-k-9-maya-dlya-interneta.mp4",
+    "url": "https://gtrk-volga.ru/wp-content/uploads/2026/12/konkurs_2026_hny.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Акция ко Дню Великой Победы «Видеолетопись» — ГТРК ВОЛГА Ульяновск",
-    "source": "https://gtrk-volga.ru/aktsiya-ko-dnyu-velikoj-pobedy-videoletopis/",
+    "title": "Фотолетопись — ГТРК ВОЛГА Ульяновск",
+    "source": "https://gtrk-volga.ru/fotoletopis/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:47.705465+00:00",
+    "discovered_at": "2026-12-29T06:43:21.320364+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "gtrk-volga.ru",
-    "url": "http://gtrk-volga.ru/wp-content/uploads/2019/04/Aktsiya-k-9-maya-dlya-interneta.mp4?_=1",
+    "url": "http://gtrk-volga.ru/wp-content/uploads/2019/05/Leto-eto-malenkaya-zhizn___-6.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Акция ко Дню Великой Победы «Видеолетопись» — ГТРК ВОЛГА Ульяновск",
-    "source": "https://gtrk-volga.ru/aktsiya-ko-dnyu-velikoj-pobedy-videoletopis/",
+    "title": "Конкурс «Лето — это маленькая жизнь!» — ГТРК ВОЛГА Ульяновск",
+    "source": "https://gtrk-volga.ru/aktsiya-leto-eto-malenkaya-zhizn/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:47.705950+00:00",
+    "discovered_at": "2026-12-29T06:43:24.100946+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "ldpr.ru",
-    "url": "https://ldpr.ru/upload/iblock/70d/m09hiclod6esey3x9ik0larcv41xvcyv/PROMO_LDPR_FULL_VERTICAL_NO_music_2mbs.mp4",
+    "domain": "gtrk-volga.ru",
+    "url": "http://gtrk-volga.ru/wp-content/uploads/2019/05/Leto-eto-malenkaya-zhizn___-6.mp4?_=1",
     "type": "VOD_OR_FILE",
-    "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
-    "source": "https://ldpr.ru/",
+    "title": "Конкурс «Лето — это маленькая жизнь!» — ГТРК ВОЛГА Ульяновск",
+    "source": "https://gtrk-volga.ru/aktsiya-leto-eto-malenkaya-zhizn/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:50.799999+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ldpr.ru",
-    "url": "https://ldpr.ru/upload/iblock/3cd/twe33l16cq1tlm4gad3dra701i6phanq/ldpr_za_velikuyu_rossiyu_video.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
-    "source": "https://ldpr.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:50.800456+00:00",
+    "discovered_at": "2026-12-29T06:43:24.101567+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -446,7 +556,7 @@
     "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
     "source": "https://ldpr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:50.800695+00:00",
+    "discovered_at": "2026-12-29T06:43:29.716428+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -456,7 +566,27 @@
     "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
     "source": "https://ldpr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:50.800933+00:00",
+    "discovered_at": "2026-12-29T06:43:29.717194+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ldpr.ru",
+    "url": "https://ldpr.ru/upload/iblock/3cd/twe33l16cq1tlm4gad3dra701i6phanq/ldpr_za_velikuyu_rossiyu_video.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
+    "source": "https://ldpr.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:29.717363+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ldpr.ru",
+    "url": "https://ldpr.ru/upload/iblock/70d/m09hiclod6esey3x9ik0larcv41xvcyv/PROMO_LDPR_FULL_VERTICAL_NO_music_2mbs.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
+    "source": "https://ldpr.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:29.717568+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -466,7 +596,7 @@
     "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
     "source": "http://ldpr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:51.521034+00:00",
+    "discovered_at": "2026-12-29T06:43:30.561465+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -476,7 +606,7 @@
     "title": "ЛДПР - Официальный сайт партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в MaxRSS-поток ЛДПР",
     "source": "http://ldpr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:51.521774+00:00",
+    "discovered_at": "2026-12-29T06:43:30.562134+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -486,7 +616,7 @@
     "title": "Мосфильм. Золотая коллекция – официальный сайт телеканала",
     "source": "https://mosfilmgold.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:56.079711+00:00",
+    "discovered_at": "2026-12-29T06:43:35.637025+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -496,37 +626,7 @@
     "title": "Мосфильм. Золотая коллекция – официальный сайт телеканала",
     "source": "http://mosfilmgold.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:57.389992+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mult.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_06_01_MLT_Bukva_v_dele_0+_12mb.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Mult - новый детский телеканал мировой анимации",
-    "source": "https://mult.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.485269+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mult.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_11_16_MLT_Imidzh_Zima_2027_6+_12MB.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Mult - новый детский телеканал мировой анимации",
-    "source": "https://mult.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.485513+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mult.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_11_24_MLT_Skazochnii_patrul_130_09.01_0+_12MB.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Mult - новый детский телеканал мировой анимации",
-    "source": "https://mult.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.486177+00:00",
+    "discovered_at": "2026-12-29T06:43:36.533475+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -536,37 +636,7 @@
     "title": "Mult - новый детский телеканал мировой анимации",
     "source": "https://mult.tlum.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.486425+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mult.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_02_03_MLT_Goroshek_i_kompaniya_smotrite_12mb.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Mult - новый детский телеканал мировой анимации",
-    "source": "https://mult.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.486571+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mult.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/26_11_24_MLT_Den_naryadnoi_elki_peredelka_26.12_6+_12MB.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Mult - новый детский телеканал мировой анимации",
-    "source": "https://mult.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.486724+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mult.tlum.ru",
-    "url": "https://tlum.ru/videos/ani/24_08_22_MLT_7_korolevstv_8Mb.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Mult - новый детский телеканал мировой анимации",
-    "source": "https://mult.tlum.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.487219+00:00",
+    "discovered_at": "2026-12-29T06:43:37.814984+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -576,87 +646,87 @@
     "title": "Mult - новый детский телеканал мировой анимации",
     "source": "https://mult.tlum.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:58.487507+00:00",
+    "discovered_at": "2026-12-29T06:43:37.815340+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mult.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_06_01_MLT_Bukva_v_dele_0+_12mb.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Mult - новый детский телеканал мировой анимации",
+    "source": "https://mult.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:37.815563+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mult.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_11_24_MLT_Den_naryadnoi_elki_peredelka_26.12_6+_12MB.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Mult - новый детский телеканал мировой анимации",
+    "source": "https://mult.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:37.815790+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mult.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_02_03_MLT_Goroshek_i_kompaniya_smotrite_12mb.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Mult - новый детский телеканал мировой анимации",
+    "source": "https://mult.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:37.816115+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mult.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/24_08_22_MLT_7_korolevstv_8Mb.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Mult - новый детский телеканал мировой анимации",
+    "source": "https://mult.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:37.816343+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mult.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_11_24_MLT_Skazochnii_patrul_130_09.01_0+_12MB.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Mult - новый детский телеканал мировой анимации",
+    "source": "https://mult.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:37.816543+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mult.tlum.ru",
+    "url": "https://tlum.ru/videos/ani/26_11_16_MLT_Imidzh_Zima_2027_6+_12MB.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Mult - новый детский телеканал мировой анимации",
+    "source": "https://mult.tlum.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:37.816632+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ldpr.ru",
+    "url": "https://ldpr.ru/programma-100-dney-preobrazovaniya-rossii/images/leonid-slutsky-predstavil-programmu-100-dney-preobrazovaniya-rossii2.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Лидер ЛДПР Леонид Слуцкий представил предвыборную программу «100 дней преобразования России» на XXXVIII съезде партииЛДПР в VKЛДПР в ОдноклассникахЛДПР в ТелеграмЛДПР в MaxЛДПР на ДзенЛДПР в VKЛДПР на ОдноклассникахЛДПР в ТелеграмЛДПР на ДзенЛДПР в M",
+    "source": "https://ldpr.ru/event/lider-ldpr-leonid-slutskiy-predstavil-predvybornuyu-programmu-100-dney-preobrazovaniya-rossii-na-xxx/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:38.359052+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/4ff/md0qfftx3418fheoestbf6q9lvd2zjk9.mp4",
+    "url": "https://mt.media/upload/iblock/218/wn9nl4iezq17b6xku1ick1y7122jh98d.mp4",
     "type": "VOD_OR_FILE",
     "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/ctc/",
+    "source": "https://mt.media/channels/appetitniy/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:14:59.862293+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/6b5/0f8cyoxx2kgf30oq3zknkz0mnhcmw87v.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/startbasket/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:03.679421+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/0f9/r2b77njgtzknzrsm0a94czoyoi3dvm08.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/avto24/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:04.240799+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/b2d/8omg51vfg7s9mcnyw3l757uvwjhcmaye.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/voprosyotvety/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:04.825569+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/b16/sg8ebpk02n7848a30hen639af93zvjqw.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/SAPHIR/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:05.503434+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/85f/165qlp50mhssv4mkdcm84t5szjlmwqvi.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/anekdot-tv/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:06.682244+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/a12/oaimgmr4iyhl6bbsccgzhx62035bdfpp.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/zoopark/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:07.486280+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "mt.media",
-    "url": "https://mt.media/upload/iblock/f64/f6454d595a97039408bed54b7225ad11.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Медиа Телеком",
-    "source": "https://mt.media/channels/UDAR/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:11.507896+00:00",
+    "discovered_at": "2026-12-29T06:43:42.250710+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -666,27 +736,7 @@
     "title": "Медиа Телеком",
     "source": "https://mt.media/channels/dialogi/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:12.719407+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ntv.ru",
-    "url": "https://media4google.ntv.ru/news/2026/20261220/ITG_alehina_hqViPUiWvUqu2aPuRa.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Скандал вокруг отменяемых блогеров и комиков вышел за пределы интернета // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3028250",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:15.183672+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261220/ITG_alehina_hqViPUiWvUqu2aPuRa_snippet.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Скандал вокруг отменяемых блогеров и комиков вышел за пределы интернета // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3028250",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:15.184123+00:00",
+    "discovered_at": "2026-12-29T06:43:42.942482+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -696,7 +746,7 @@
     "title": "Сервис для оплаты проезда в электричках «Скороход» заработал в Москве // Новости НТВ",
     "source": "https://ntv.ru/novosti/3029887/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:16.855585+00:00",
+    "discovered_at": "2026-12-29T06:43:47.139952+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -706,357 +756,207 @@
     "title": "Сервис для оплаты проезда в электричках «Скороход» заработал в Москве // Новости НТВ",
     "source": "https://ntv.ru/novosti/3029887/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:16.856151+00:00",
+    "discovered_at": "2026-12-29T06:43:47.140258+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mt.media",
+    "url": "https://mt.media/upload/iblock/a12/oaimgmr4iyhl6bbsccgzhx62035bdfpp.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Медиа Телеком",
+    "source": "https://mt.media/channels/zoopark/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:47.357219+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mt.media",
+    "url": "https://mt.media/upload/iblock/004/i26k1d2r2hiynjpg29uwl2qi6400crl3.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Медиа Телеком",
+    "source": "https://mt.media/channels/start/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:47.909112+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/promo/2026/20260806/cifr_rassl_oblojka_hqzu0SciDTulD2qx7o.mp4?ts=1798582517&amp;md5=FrbeYXGnwJKhmcPUdVwNkQ",
+    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261217/19_Kvashenkin_hq9qMrVAGYqketgpz1_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Цифровые расследования / Передачи НТВ",
-    "source": "https://ntv.ru/peredacha/Cifrovye_rassledovaniya/",
+    "title": "«Благодаря фонду и Путину»: в РФ начали применять новый препарат против СМА // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3027692",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:17.946046+00:00",
+    "discovered_at": "2026-12-29T06:43:48.236313+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/promo/2026/20260806/cifr_rassl_oblojka_hqzu0SciDTulD2qx7o.mp4?ts=1798582517&md5=FrbeYXGnwJKhmcPUdVwNkQ",
+    "url": "https://media4google.ntv.ru/news/2026/20261217/19_Kvashenkin_hq9qMrVAGYqketgpz1.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Цифровые расследования / Передачи НТВ",
-    "source": "https://ntv.ru/peredacha/Cifrovye_rassledovaniya/",
+    "title": "«Благодаря фонду и Путину»: в РФ начали применять новый препарат против СМА // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3027692",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:17.946413+00:00",
+    "discovered_at": "2026-12-29T06:43:48.236733+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mt.media",
+    "url": "https://mt.media/upload/iblock/11e/tny1cylz47ot3on22kl7fpt3i0utjo14.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Медиа Телеком",
+    "source": "https://mt.media/channels/terra/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:49.135994+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261228/10f281226_hqvY9VZGBMvbmxCubK_snippet.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261227/16f271226_hqQKBhmNG1vPX1YxgG_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Сегодня / Выпуски новостей / 28 декабря 2026 года. 10:00 / Передачи НТВ",
-    "source": "https://ntv.ru/peredacha/segodnya/m23700/o838480",
+    "title": "Сегодня / Выпуски новостей / 27 декабря 2026 года. 16:00 / Передачи НТВ",
+    "source": "https://ntv.ru/peredacha/segodnya/m23700/o838460",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:18.973756+00:00",
+    "discovered_at": "2026-12-29T06:43:49.501142+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261226/ct261226_hq5YGtHpW1wv4r2czC_snippet.mp4",
+    "url": "https://media4google.ntv.ru/news/2026/20261229/8_dud_hqFVsWM2C0fiPgvpKx.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Центральное телевидение / Выпуски программы / Выпуск от 26 декабря 2026 года / Передачи НТВ",
-    "source": "https://ntv.ru/peredacha/CT/m23400/o838090",
+    "title": "В Дудинке обследуют каждую пострадавшую после коммунальной аварии квартиру // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3030048",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:21.498377+00:00",
+    "discovered_at": "2026-12-29T06:43:51.389473+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://media4google.ntv.ru/news/2026/20261205/CT_Chehulinski_hqCIz185GopX1WIL1u.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261229/8_dud_hqFVsWM2C0fiPgvpKx_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Докажите, что это не фейк: стенограмма Макрона и Бёрнема отражает настрой Европы // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3025733",
+    "title": "В Дудинке обследуют каждую пострадавшую после коммунальной аварии квартиру // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3030048",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:22.482724+00:00",
+    "discovered_at": "2026-12-29T06:43:51.389741+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "mt.media",
+    "url": "https://mt.media/upload/iblock/1ea/719xd3aun76y2e26eto5c3kpmio7mxki.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Медиа Телеком",
+    "source": "https://mt.media/channels/domashniezhivotnie/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:43:52.639885+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261205/CT_Chehulinski_hqCIz185GopX1WIL1u_snippet.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/promo/2023/20231120/zs_oblojka__hqquwuvgauR1RUuuWm.mp4?ts=1798612959&amp;md5=Lb1rZWc7og5wbKtIYbbHKA",
     "type": "VOD_OR_FILE",
-    "title": "Докажите, что это не фейк: стенограмма Макрона и Бёрнема отражает настрой Европы // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3025733",
+    "title": "Звезды сошлись / Передачи НТВ",
+    "source": "https://ntv.ru/peredacha/Zvezdy_soshlis/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:22.483330+00:00",
+    "discovered_at": "2026-12-29T06:43:52.676761+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://media4google.ntv.ru/news/2026/20261228/msk_elka_mera_hqcIR1A41k5GlGgnKW.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/promo/2023/20231120/zs_oblojka__hqquwuvgauR1RUuuWm.mp4?ts=1798612959&md5=Lb1rZWc7og5wbKtIYbbHKA",
     "type": "VOD_OR_FILE",
-    "title": "В Гостином дворе стартовала традиционная «Ёлка мэра» // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3029896/",
+    "title": "Звезды сошлись / Передачи НТВ",
+    "source": "https://ntv.ru/peredacha/Zvezdy_soshlis/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:23.619544+00:00",
+    "discovered_at": "2026-12-29T06:43:52.677220+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261228/msk_elka_mera_hqcIR1A41k5GlGgnKW_snippet.mp4",
+    "url": "https://media4google.ntv.ru/news/2026/20261225/6_kvash_hqTHMLLWFMntoSRHwg.mp4",
     "type": "VOD_OR_FILE",
-    "title": "В Гостином дворе стартовала традиционная «Ёлка мэра» // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3029896/",
+    "title": "«Хотим вечного мира с Украиной»: Путин дал оценку первому дню перемирия // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3029071",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:23.619897+00:00",
+    "discovered_at": "2026-12-29T06:43:53.678856+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261219/01107460_hd_hq2nYGrUDp1luG7376_snippet.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261225/6_kvash_hqTHMLLWFMntoSRHwg_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Дачный ответ / Выпуски программы / Кухня-гостиная с полотен Бенуа / Передачи НТВ",
-    "source": "https://ntv.ru/peredacha/dacha_otvet/m18960/o837742",
+    "title": "«Хотим вечного мира с Украиной»: Путин дал оценку первому дню перемирия // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3029071",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:25.651069+00:00",
+    "discovered_at": "2026-12-29T06:43:53.679036+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://media4google.ntv.ru/news/2026/20261228/vv3_hqtFRKvGWE2f94SBCz.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261224/01107574_SVOYa_IGRA_2139_ORIGINAL_MASTER_hd_hqW2qv55gpoego4DhA_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Путин отверг обвинения Польши в падении российского БПЛА // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3029928",
+    "title": "Своя игра / Выпуски программы / Участники: Дмитрий Гордеев, Валерий Есаулков, Никита Сапрыкин / Передачи НТВ",
+    "source": "https://ntv.ru/peredacha/svoya_igra/m58980/o837998",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:27.277922+00:00",
+    "discovered_at": "2026-12-29T06:43:54.856526+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261228/vv3_hqtFRKvGWE2f94SBCz_snippet.mp4",
+    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261220/ITG_alehina_hqViPUiWvUqu2aPuRa_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Путин отверг обвинения Польши в падении российского БПЛА // Новости НТВ",
-    "source": "https://ntv.ru/novosti/3029928",
+    "title": "Скандал вокруг отменяемых блогеров и комиков вышел за пределы интернета // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3028250",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:27.278486+00:00",
+    "discovered_at": "2026-12-29T06:43:57.661268+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261227/lotereya271226_hqxpG90zPzq21E3qaG_snippet.mp4",
+    "url": "https://media4google.ntv.ru/news/2026/20261220/ITG_alehina_hqViPUiWvUqu2aPuRa.mp4",
     "type": "VOD_OR_FILE",
-    "title": "У нас выигрывают! / Розыгрыши  / Выпуск от 27 декабря 2026 года / Передачи НТВ",
-    "source": "https://ntv.ru/peredacha/Lotereya_igra/m114680/o837992",
+    "title": "Скандал вокруг отменяемых блогеров и комиков вышел за пределы интернета // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3028250",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:28.426660+00:00",
+    "discovered_at": "2026-12-29T06:43:57.661560+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "ntv.ru",
-    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261225/Christmas_tree_final_2_1_hq2bXhimsCs0T4Q1Bh_snippet.mp4",
+    "url": "https://media4google.ntv.ru/news/2026/20261226/tnp_novgod_hq6nTuw5H0mwDTuLp1.mp4",
     "type": "VOD_OR_FILE",
-    "title": "От бриллиантов до навоза: елки, которые вы еще не видели // Видео НТВ",
-    "source": "https://ntv.ru/video/2651862/",
+    "title": "Звезды шоу-бизнеса приготовили новогодний сюрприз для зрителей НТВ // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3029367/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:30.131935+00:00",
+    "discovered_at": "2026-12-29T06:44:01.563844+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "redstar.ru",
-    "url": "http://redstar.ru/wp-content/uploads/2024/08/CHas-glavnogo-redaktora.-Krasnaya-zvezda.-2024.mp4",
+    "domain": "ntv.ru",
+    "url": "https://cdn2-vod-mp4.ntv.ru/news/snippets/2026/20261226/tnp_novgod_hq6nTuw5H0mwDTuLp1_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "\"Красная звезда\" — Газета Вооружённых Сил Российской Федерации * выходит с 1 января 1924 года",
-    "source": "http://redstar.ru/",
+    "title": "Звезды шоу-бизнеса приготовили новогодний сюрприз для зрителей НТВ // Новости НТВ",
+    "source": "https://ntv.ru/novosti/3029367/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:30.576274+00:00",
+    "discovered_at": "2026-12-29T06:44:01.564166+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "redstar.ru",
-    "url": "http://redstar.ru/wp-content/uploads/2023/05/Krasnaya-zvezda.mp4",
+    "domain": "ntv.ru",
+    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261227/01107177_hd_hquhTxCEm0b8m1s8i1_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "\"Красная звезда\" — Газета Вооружённых Сил Российской Федерации * выходит с 1 января 1924 года",
-    "source": "http://redstar.ru/",
+    "title": "ДНК / Выпуски программы / «70-летний племянник 68-летнего дяди?» / Передачи НТВ",
+    "source": "https://ntv.ru/peredacha/DNK/m69240/o838242",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:30.576495+00:00",
+    "discovered_at": "2026-12-29T06:44:04.444871+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/mo-vzyatie.mp4",
+    "domain": "ntv.ru",
+    "url": "https://cdn2-vod-mp4.ntv.ru/promo/snippets/2026/20261227/01108171_hd_hqbpMb6gcnwO808UoG_snippet.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
+    "title": "Новые русские сенсации / Выпуски / «Ванга 2027» / Передачи НТВ",
+    "source": "https://ntv.ru/peredacha/rus_sensations/m19400/o838001",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.811853+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/hokkey.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.812236+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/elka-v-italii-26.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.812695+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/20261228_kremlevskaya_elka_kuksin_basova_01-1.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.812889+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/obstanovka-port281226.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.813009+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/premer-granica281226.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.813264+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/geran.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.813876+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/20762763987594.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.813979+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/gavanaudary281226.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.814149+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/ilya-zotov_-do-1gb.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.815001+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/solnce.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.815437+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/ochevidec-ataka281226.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.817034+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/tarasova.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.817483+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/zima.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.817691+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/dom-turciya281226.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.818146+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/emu.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.818321+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/protesty-kuba.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.818448+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/28/putin.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.818752+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "rg.ru",
-    "url": "https://cdnstatic.rg.ru/uploads/videos/2026/12/27/27093634058844.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Все видео и фоторепортажи - Российская газета",
-    "source": "https://rg.ru/media",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:15:33.818848+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "sarafan-tv.ru",
-    "url": "https://sarafan-tv.ru/i/promo.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "О телеканале",
-    "source": "https://sarafan-tv.ru/about-tv-channel",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:03.030042+00:00",
+    "discovered_at": "2026-12-29T06:44:08.763161+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1066,7 +966,7 @@
     "title": "SouthFront: Crisis News, World Events, Political Survey",
     "source": "https://southfront.press/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:13.148715+00:00",
+    "discovered_at": "2026-12-29T06:44:57.058658+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1076,87 +976,77 @@
     "title": "Sputnik Аҧсны",
     "source": "https://sputnik-abkhazia.info/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:16.463693+00:00",
+    "discovered_at": "2026-12-29T06:44:58.247286+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "sputniknews.africa",
-    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261102/91eb539cd2e948eaee29d56e3607067a.mp4",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261228/0b32ede79246685a16780b303c492f91.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Sommet Russie-Afrique: cinq Présidents de pays africains se sont confiés au micro de Sputnik Afrique - 02.11.2026, Sputnik Afrique",
-    "source": "https://sputniknews.africa/20261102/1090591139.html",
+    "title": "Milton Obote: le parcours politique tumultueux de l’homme qui se trouve derrière l’indépendance de l’Ouganda - 28.12.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20261228/1092153349.html",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:39.580841+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "sputnikglobe.com",
-    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261030/03dfcf33b39a90cdc4b53816bdd303ff.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Neocolonialism’s Destructive Grip",
-    "source": "https://sputnikglobe.com/20260531/1124227881.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:40.020106+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "sputnikglobe.com",
-    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261031/d3175403f68effed24913fbc6518d3c0.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Neocolonialism’s Destructive Grip",
-    "source": "https://sputnikglobe.com/20260531/1124227881.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:40.020311+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "sputnikglobe.com",
-    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261029/585066434501856b1d87822a48970c83.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Neocolonialism’s Destructive Grip",
-    "source": "https://sputnikglobe.com/20260531/1124227881.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:40.020471+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "sputnikglobe.com",
-    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261029/bdb39c33aa3b2001ebaa09eb7c7b7fd3.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "Neocolonialism’s Destructive Grip",
-    "source": "https://sputnikglobe.com/20260531/1124227881.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:40.021074+00:00",
+    "discovered_at": "2026-12-29T06:45:13.077176+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "sputniknews.africa",
-    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261224/3f8ec43ff9ae4762bebf3895e772618b.mp4",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20260317/d6f4638969c90ec3a7d937d41a6faf50.mp4",
     "type": "VOD_OR_FILE",
-    "title": "Du thé de Poutine au Coca-Cola de Trump: les boissons préférées des dirigeants mondiaux - 23.12.2026, Sputnik Afrique",
-    "source": "https://sputniknews.africa/20261223/1092018921.html",
+    "title": "La guerre des États-Unis et d'Israël contre l'Iran (28 février 2026–à ce jour) - 20.03.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20260320/la-guerre-des-etats-unis-et-disrael-contre-liran-28-fevrier-2026a-ce-jour-1084435316.html",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:16:48.377147+00:00",
+    "discovered_at": "2026-12-29T06:45:15.066606+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "tok.media",
-    "url": "https://tok.media/i/video/kot.mp4",
+    "domain": "sputniknews.africa",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20260313/cde4c5d6c248e9718e6dca9391e0d9d4.mp4",
     "type": "VOD_OR_FILE",
-    "title": "ТОК",
-    "source": "https://tok.media/",
+    "title": "La guerre des États-Unis et d'Israël contre l'Iran (28 février 2026–à ce jour) - 20.03.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20260320/la-guerre-des-etats-unis-et-disrael-contre-liran-28-fevrier-2026a-ce-jour-1084435316.html",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:04.347663+00:00",
+    "discovered_at": "2026-12-29T06:45:15.066816+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "tok.media",
-    "url": "https://tok.media/i/video/elbrus-trial50.mp4",
+    "domain": "sputniknews.africa",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20260302/d3eab07b4d7a390073f841b30bd57c77.mp4",
     "type": "VOD_OR_FILE",
-    "title": "ТОК",
-    "source": "https://tok.media/",
+    "title": "La guerre des États-Unis et d'Israël contre l'Iran (28 février 2026–à ce jour) - 20.03.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20260320/la-guerre-des-etats-unis-et-disrael-contre-liran-28-fevrier-2026a-ce-jour-1084435316.html",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:04.347903+00:00",
+    "discovered_at": "2026-12-29T06:45:15.066985+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.africa",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20260317/a889193c4485bb70c1d0fa2d6d1d0953.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "La guerre des États-Unis et d'Israël contre l'Iran (28 février 2026–à ce jour) - 20.03.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20260320/la-guerre-des-etats-unis-et-disrael-contre-liran-28-fevrier-2026a-ce-jour-1084435316.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:15.067090+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.africa",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20260413/401baa82a344d82990bd606195a7407e.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "La guerre des États-Unis et d'Israël contre l'Iran (28 février 2026–à ce jour) - 20.03.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20260320/la-guerre-des-etats-unis-et-disrael-contre-liran-28-fevrier-2026a-ce-jour-1084435316.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:15.067394+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.africa",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20260205/9a6d557cf359a16b12a2b8c5d32280ac.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Le Traité New START: la voie américano-russe vers la limitation des armements nucléaires - 05.02.2026, Sputnik Afrique",
+    "source": "https://sputniknews.africa/20260205/1083148480.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:42.600659+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1166,7 +1056,17 @@
     "title": "ТОК",
     "source": "https://tok.media/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:04.348045+00:00",
+    "discovered_at": "2026-12-29T06:45:51.253160+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tok.media",
+    "url": "https://tok.media/i/video/elbrus-trial50.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "ТОК",
+    "source": "https://tok.media/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:51.253363+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1176,37 +1076,17 @@
     "title": "ТОК",
     "source": "https://tok.media/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:04.348191+00:00",
+    "discovered_at": "2026-12-29T06:45:51.253454+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tok.media",
-    "url": "http://tok.media/i/video/kot.mp4",
+    "url": "https://tok.media/i/video/kot.mp4",
     "type": "VOD_OR_FILE",
     "title": "ТОК",
-    "source": "http://tok.media/",
+    "source": "https://tok.media/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:05.936565+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tok.media",
-    "url": "http://tok.media/i/video/player.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "ТОК",
-    "source": "http://tok.media/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:05.936775+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tok.media",
-    "url": "http://tok.media/i/video/flash.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "ТОК",
-    "source": "http://tok.media/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:05.936894+00:00",
+    "discovered_at": "2026-12-29T06:45:51.253539+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1216,7 +1096,77 @@
     "title": "ТОК",
     "source": "http://tok.media/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:05.936962+00:00",
+    "discovered_at": "2026-12-29T06:45:52.663602+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tok.media",
+    "url": "http://tok.media/i/video/player.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "ТОК",
+    "source": "http://tok.media/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:52.663761+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tok.media",
+    "url": "http://tok.media/i/video/flash.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "ТОК",
+    "source": "http://tok.media/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:52.663877+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tok.media",
+    "url": "http://tok.media/i/video/kot.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "ТОК",
+    "source": "http://tok.media/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:45:52.663933+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.com",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261031/d3175403f68effed24913fbc6518d3c0.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Neocolonialism’s Destructive Grip",
+    "source": "https://sputniknews.com/20260531/1124227881.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:00.745988+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.com",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261029/bdb39c33aa3b2001ebaa09eb7c7b7fd3.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Neocolonialism’s Destructive Grip",
+    "source": "https://sputniknews.com/20260531/1124227881.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:00.746725+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.com",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261029/585066434501856b1d87822a48970c83.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Neocolonialism’s Destructive Grip",
+    "source": "https://sputniknews.com/20260531/1124227881.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:00.747009+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "sputniknews.com",
+    "url": "https://cdn1.img.sputniknews.africa/images/rss/9388746e62df2c2ad1c9372cfa541fea/20261030/03dfcf33b39a90cdc4b53816bdd303ff.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Neocolonialism’s Destructive Grip",
+    "source": "https://sputniknews.com/20260531/1124227881.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:00.747182+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1226,7 +1176,7 @@
     "title": "ТВ и шоу онлайн: смотреть прямые трансляции телеканалов бесплатно на TVzavr.ruArrow pointing to the leftArrow pointing to the right",
     "source": "https://tvzavr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:17.879171+00:00",
+    "discovered_at": "2026-12-29T06:46:03.994654+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1236,7 +1186,7 @@
     "title": "ТВ и шоу онлайн: смотреть прямые трансляции телеканалов бесплатно на TVzavr.ruArrow pointing to the leftArrow pointing to the right",
     "source": "http://tvzavr.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:18.937228+00:00",
+    "discovered_at": "2026-12-29T06:46:05.663884+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1246,7 +1196,7 @@
     "title": "ГТРК Иртыш новости Омского региона, Сибири, России",
     "source": "https://vesti-omsk.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:25.355999+00:00",
+    "discovered_at": "2026-12-29T06:46:10.730162+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1256,7 +1206,47 @@
     "title": "ГТРК Иртыш новости Омского региона, Сибири, России",
     "source": "http://vesti-omsk.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:27.395166+00:00",
+    "discovered_at": "2026-12-29T06:46:12.332107+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "vesti42.ru",
+    "url": "https://vesti42.ru/wp-content/uploads/2024/11/promp15s_480p_1_5.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Вести-Кузбасс",
+    "source": "https://vesti42.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:12.829646+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "vestivrn.ru",
+    "url": "https://vestivrn.ru/media/archive/video/2026/12/dwsAJN_Bvf6mqpCIFjbxZGhGVxdQX4V2.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "Появилось видео с места массового ДТП с погибшими на воронежской трассе – Новости Воронежа и Воронежской области – Вести Воронеж",
+    "source": "https://vestivrn.ru/news/2026/12/26/poyavilos-video-s-mesta-massovogo-dtp-s-pogibshimi-na-voronezhskoi-trasse/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:21.828141+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "vestivrn.ru",
+    "url": "https://vestivrn.ru/media/videoadv/2021/12/202112_aptekaru_2.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "APTEKA.RU – Новости Воронежа и Воронежской области – Вести Воронеж",
+    "source": "https://vestivrn.ru/apteka-ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:24.381170+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "vestivrn.ru",
+    "url": "https://vestivrn.ru/media/videoadv/2021/12/202112_aptekaru_1.mp4",
+    "type": "VOD_OR_FILE",
+    "title": "APTEKA.RU – Новости Воронежа и Воронежской области – Вести Воронеж",
+    "source": "https://vestivrn.ru/apteka-ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-29T06:46:24.381309+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1266,17 +1256,7 @@
     "title": "Вести Питомец — «Вести-Томск»",
     "source": "https://tvtomsk.ru/pitomets/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:38.452714+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "vestivrn.ru",
-    "url": "https://vestivrn.ru/media/archive/video/2026/12/20261220_sobytiya.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "События недели: рейтинг воронежских УК и возвращение бойцов из украинского плена – Новости Воронежа и Воронежской области – Вести Воронеж",
-    "source": "https://vestivrn.ru/tv/2026/12/21/sobytiya-nedeli-reiting-voronezhskikh-uk-i-vozvrashenie-boicov-iz-ukrainskogo-plena/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:44.404484+00:00",
+    "discovered_at": "2026-12-29T06:46:25.551981+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1286,17 +1266,7 @@
     "title": "ГТРК «Вологда». Новости, политика, происшествия, Вологодская область, Череповец",
     "source": "https://xn--35-dlcmp7ch.xn--p1ai/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:45.934619+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "xn--35-dlcmp7ch.xn--p1ai",
-    "url": "https://xn--35-dlcmp7ch.xn--p1ai/images/2026/07/28/bba87c4c774942549502c0f864b36cc9.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "ГТРК «Вологда». Новости, политика, происшествия, Вологодская область, Череповец",
-    "source": "https://xn--35-dlcmp7ch.xn--p1ai/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:45.934792+00:00",
+    "discovered_at": "2026-12-29T06:46:31.627696+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -1306,37 +1276,17 @@
     "title": "ГТРК «Вологда». Новости, политика, происшествия, Вологодская область, Череповец",
     "source": "https://xn--35-dlcmp7ch.xn--p1ai/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:45.935241+00:00",
+    "discovered_at": "2026-12-29T06:46:31.628120+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "xn--35-dlcmp7ch.xn--p1ai",
-    "url": "http://xn--35-dlcmp7ch.xn--p1ai/images/2026/03/13/e01b8ca2048e4776a0d38c111d1951c0.mp4",
+    "url": "https://xn--35-dlcmp7ch.xn--p1ai/images/2026/07/28/bba87c4c774942549502c0f864b36cc9.mp4",
     "type": "VOD_OR_FILE",
     "title": "ГТРК «Вологда». Новости, политика, происшествия, Вологодская область, Череповец",
-    "source": "http://xn--35-dlcmp7ch.xn--p1ai/",
+    "source": "https://xn--35-dlcmp7ch.xn--p1ai/",
     "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:47.909168+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "xn--35-dlcmp7ch.xn--p1ai",
-    "url": "http://xn--35-dlcmp7ch.xn--p1ai/images/2024/01/23/eb8ce26b4bd14d3e85e3dbfc063fdb11.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "ГТРК «Вологда». Новости, политика, происшествия, Вологодская область, Череповец",
-    "source": "http://xn--35-dlcmp7ch.xn--p1ai/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:47.910166+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "xn--35-dlcmp7ch.xn--p1ai",
-    "url": "http://xn--35-dlcmp7ch.xn--p1ai/images/2026/07/28/bba87c4c774942549502c0f864b36cc9.mp4",
-    "type": "VOD_OR_FILE",
-    "title": "ГТРК «Вологда». Новости, политика, происшествия, Вологодская область, Череповец",
-    "source": "http://xn--35-dlcmp7ch.xn--p1ai/",
-    "http_status": 200,
-    "discovered_at": "2026-12-28T22:17:47.910273+00:00",
+    "discovered_at": "2026-12-29T06:46:31.628800+00:00",
     "validity": "CANDIDATE"
   }
 ]
