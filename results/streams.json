@@ -4,9 +4,49 @@
     "url": "https://24h.tv/assets/.m3u8.m3u8",
     "type": "HLS",
     "title": "",
-    "source": "https://24h.tv/assets/main-legacy-Cn0smlWo.js",
+    "source": "https://24h.tv/assets/main-QAuj38VW.js",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:46:53.925103+00:00",
+    "discovered_at": "2026-12-30T19:17:50.298181+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "1rus.ru",
+    "url": "https://1rus.ru/content//_playlist.m3u8",
+    "type": "HLS",
+    "title": "Ярославна, королева Франции cмотреть в хорошем качестве, Ярославна, королева Франции",
+    "source": "https://1rus.ru/film/yaroslavna-koroleva-francii_872",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:17:52.679365+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/rtrpl.stream/playlist.m3u8",
+    "type": "HLS",
+    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/rtr-planeta",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:17:59.453536+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/rtrpl-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/rtr-planeta",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:17:59.453687+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/live/rtrpl.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/rtr-planeta",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:17:59.453813+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -16,17 +56,7 @@
     "title": "Радио онлайн - слушай бесплатно в хорошем качестве - SMARTTV  - Файлы EDEM TV - GEDEM TV",
     "source": "https://edemtv.my1.ru/load/smarttv/radio_onlajn_slushaj_besplatno_v_khoroshem_kachestve/2-1-0-38",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:19.748540+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "gtrktuva.ru",
-    "url": "https://gtrktuva.ru/live-proxy/sib/index.m3u8",
-    "type": "HLS",
-    "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
-    "source": "https://gtrktuva.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:22.553041+00:00",
+    "discovered_at": "2026-12-30T19:17:59.652342+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -36,7 +66,7 @@
     "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
     "source": "https://gtrktuva.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:22.553244+00:00",
+    "discovered_at": "2026-12-30T19:18:00.383390+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -46,17 +76,17 @@
     "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
     "source": "https://gtrktuva.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:22.553640+00:00",
+    "discovered_at": "2026-12-30T19:18:00.383538+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "gtrktuva.ru",
-    "url": "http://gtrktuva.ru/live-proxy/r1/index.m3u8",
+    "url": "https://gtrktuva.ru/live-proxy/sib/index.m3u8",
     "type": "HLS",
     "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
-    "source": "http://gtrktuva.ru/",
+    "source": "https://gtrktuva.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:24.917868+00:00",
+    "discovered_at": "2026-12-30T19:18:00.383627+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -66,7 +96,7 @@
     "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
     "source": "http://gtrktuva.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:24.918253+00:00",
+    "discovered_at": "2026-12-30T19:18:01.912877+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -76,57 +106,157 @@
     "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
     "source": "http://gtrktuva.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:24.918385+00:00",
+    "discovered_at": "2026-12-30T19:18:01.913110+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "gtrktuva.ru",
+    "url": "http://gtrktuva.ru/live-proxy/r1/index.m3u8",
+    "type": "HLS",
+    "title": "ГТРК Тыва — новости Республики Тыва, видео, радио",
+    "source": "http://gtrktuva.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:01.913254+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/online-tv/komediya.stream/playlist.m3u8",
+    "url": "https://glaz.tv/online-tv/karusel.stream/playlist.m3u8",
     "type": "HLS",
-    "title": "Комедия ТВ онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/komediya-tv-online",
+    "title": "Карусель онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/karusel",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:33.756856+00:00",
+    "discovered_at": "2026-12-30T19:18:03.839454+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/online-tv/komediya-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "url": "https://glaz.tv/online-tv/karusel-hq.stream/playlist.m3u8?wmsAuthSign=",
     "type": "HLS",
-    "title": "Комедия ТВ онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/komediya-tv-online",
+    "title": "Карусель онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/karusel",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:33.757139+00:00",
+    "discovered_at": "2026-12-30T19:18:03.839591+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "glaz.tv",
-    "url": "https://glaz.tv/live/komediya.stream/playlist.m3u8?e=",
+    "url": "https://glaz.tv/live/karusel.stream/playlist.m3u8?e=",
     "type": "HLS",
-    "title": "Комедия ТВ онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://glaz.tv/online-tv/komediya-tv-online",
+    "title": "Карусель онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/karusel",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:33.757229+00:00",
+    "discovered_at": "2026-12-30T19:18:03.839905+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/live/rentv.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "Рен ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/ren-tv-online",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:04.854037+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/rentv.stream/playlist.m3u8",
+    "type": "HLS",
+    "title": "Рен ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/ren-tv-online",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:04.854236+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/rentv-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "Рен ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/ren-tv-online",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:04.854307+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/muztv-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "Муз-ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/muz-tv",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:06.437696+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/muztv.stream/playlist.m3u8",
+    "type": "HLS",
+    "title": "Муз-ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/muz-tv",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:06.437911+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/live/muztv.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "Муз-ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/muz-tv",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:06.438181+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/sollive-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "Соловьев Live онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/sollive",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:07.242976+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/live/sollive.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "Соловьев Live онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/sollive",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:07.243128+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "glaz.tv",
+    "url": "https://glaz.tv/online-tv/sollive.stream/playlist.m3u8",
+    "type": "HLS",
+    "title": "Соловьев Live онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://glaz.tv/online-tv/sollive",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:07.243222+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "kion.ru",
-    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F16765242327043\\u002F16765242327043.mpd",
+    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1501107038715670528\\u002F1501107038715670528.mpd",
     "type": "DASH",
-    "title": "Любовь и голуби, фильм 1984 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/film/lyubov-i-golubi",
+    "title": "Художник, сериал 2022 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/serial/hudozhnik",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:55.164793+00:00",
+    "discovered_at": "2026-12-30T19:18:25.543031+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1573263811433754624\\u002F1573263811433754624.mpd",
+    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1502314585095172096\\u002F1502314585095172096.mpd",
     "type": "DASH",
-    "title": "По следу огня, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/po-sledu-ognya",
+    "title": "Художник, сериал 2022 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/serial/hudozhnik",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:47:59.689338+00:00",
+    "discovered_at": "2026-12-30T19:18:25.544020+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -136,147 +266,17 @@
     "title": "Маша и Медведь, мультсериал 2010 смотреть онлайн в хорошем качестве",
     "source": "https://kion.ru/serial/masha-i-medved",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:04.549709+00:00",
+    "discovered_at": "2026-12-30T19:18:28.006135+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1121950341193822208\\u002F1121950341193822208.mpd",
+    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1554706500318687232\\u002F1554706500318687232.mpd",
     "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
+    "title": "Пранкер, фильм 2026 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/film/pranker",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.631246+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1111804205279768576\\u002F1111804205279768576.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.631814+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1077597889032384512\\u002F1077597889032384512.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.632156+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1077597917671092224\\u002F1077597917671092224.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.632726+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1039959910810152960\\u002F1039959910810152960.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.633143+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1102509148156489728\\u002F1102509148156489728.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.633244+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1104394563134189568\\u002F1104394563134189568.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.633498+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1077597943575113728\\u002F1077597943575113728.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.633560+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1077597875728052224\\u002F1077597875728052224.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.633610+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/serial/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1077597969126813696\\u002F1077597969126813696.mpd",
-    "type": "DASH",
-    "title": "Резервация, сериал 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/serial/rezervatsiya",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:07.633692+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "online.glaz.tv",
-    "url": "https://online.glaz.tv/online-tv/pyatyi.stream/playlist.m3u8",
-    "type": "HLS",
-    "title": "Пятый канал онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://online.glaz.tv/online-tv/pyatyi-kanal-online",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:10.229077+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "online.glaz.tv",
-    "url": "https://online.glaz.tv/live/pyatyi.stream/playlist.m3u8?e=",
-    "type": "HLS",
-    "title": "Пятый канал онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://online.glaz.tv/online-tv/pyatyi-kanal-online",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:10.229357+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "online.glaz.tv",
-    "url": "https://online.glaz.tv/online-tv/pyatyi-hq.stream/playlist.m3u8?wmsAuthSign=",
-    "type": "HLS",
-    "title": "Пятый канал онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://online.glaz.tv/online-tv/pyatyi-kanal-online",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:10.229539+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "kion.ru",
-    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1577907255900925952\\u002F1577907255900925952.mpd",
-    "type": "DASH",
-    "title": "Пётр I: Последний царь и первый император, фильм 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/film/petr-i-poslednij-tsar-i-pervyj-imperator",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:12.280421+00:00",
+    "discovered_at": "2026-12-30T19:18:30.458983+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -286,37 +286,7 @@
     "title": "Шальная императрица, фильм 2025 смотреть онлайн в хорошем качестве",
     "source": "https://kion.ru/film/shalnaya-imperatritsa",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:13.486748+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "online.glaz.tv",
-    "url": "https://online.glaz.tv/online-tv/rtrpl.stream/playlist.m3u8",
-    "type": "HLS",
-    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://online.glaz.tv/online-tv/rtr-planeta",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:14.292312+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "online.glaz.tv",
-    "url": "https://online.glaz.tv/live/rtrpl.stream/playlist.m3u8?e=",
-    "type": "HLS",
-    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://online.glaz.tv/online-tv/rtr-planeta",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:14.292501+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "online.glaz.tv",
-    "url": "https://online.glaz.tv/online-tv/rtrpl-hq.stream/playlist.m3u8?wmsAuthSign=",
-    "type": "HLS",
-    "title": "РТР Планета онлайн — Смотреть прямой эфир бесплатно",
-    "source": "https://online.glaz.tv/online-tv/rtr-planeta",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:14.292645+00:00",
+    "discovered_at": "2026-12-30T19:18:40.225740+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -326,477 +296,117 @@
     "title": "Кай и Герда: Путешествие к Снежной королеве, мультфильм 2025 смотреть онлайн в хорошем качестве",
     "source": "https://kion.ru/film/kaj-i-gerda-puteshestvie-k-snezhnoj-koroleve",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:14.895096+00:00",
+    "discovered_at": "2026-12-30T19:18:42.090842+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "kion.ru",
-    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1578073604849692672\\u002F1578073604849692672.mpd",
+    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1472086698496913408\\u002F1472086698496913408.mpd",
     "type": "DASH",
-    "title": "Колотун и волшебное королевство, фильм 2026 смотреть онлайн в хорошем качестве",
-    "source": "https://kion.ru/film/kolotun-i-volshebnoe-korolevstvo",
+    "title": "Мятеж, фильм 2026 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/film/myatezh",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:16.602109+00:00",
+    "discovered_at": "2026-12-30T19:18:48.734780+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "ntv.ru",
-    "url": "https://ntv.ru/programma/\\\\u002F\\\\u002Fcdn.ntv.ru\\\\u002Fntv0_hd\\\\u002Findex.m3u8?filter.tracks=v5a1\\",
+    "domain": "kion.ru",
+    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F16764067921926\\u002F16764067921926.mpd",
+    "type": "DASH",
+    "title": "Девчата, фильм 1961 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/film/devchata",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:50.387035+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "kion.ru",
+    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F16790592700416\\u002F16790592700416.mpd",
+    "type": "DASH",
+    "title": "Москва слезам не верит, фильм 1979 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/film/moskva-slezam-ne-verit",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:54.144765+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "kion.ru",
+    "url": "https://kion.ru/film/\\u002Fmts\\u002Foffline\\u002Fvod\\u002F1253374197598285824\\u002F1253374197598285824.mpd",
+    "type": "DASH",
+    "title": "Наследник, фильм 2026 смотреть онлайн в хорошем качестве",
+    "source": "https://kion.ru/film/naslednik-2026",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:55.581960+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "online.glaz.tv",
+    "url": "https://online.glaz.tv/online-tv/rentv.stream/playlist.m3u8",
     "type": "HLS",
-    "title": "НТВ. Телепрограмма на 30 декабря 2026 // НТВ.Ru",
-    "source": "https://ntv.ru/programma/",
+    "title": "Рен ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://online.glaz.tv/online-tv/ren-tv-online",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:48:30.587114+00:00",
+    "discovered_at": "2026-12-30T19:18:56.184477+00:00",
     "validity": "CANDIDATE"
   },
   {
-    "domain": "rus24tv.net",
+    "domain": "online.glaz.tv",
+    "url": "https://online.glaz.tv/online-tv/rentv-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "Рен ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://online.glaz.tv/online-tv/ren-tv-online",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:56.184601+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "online.glaz.tv",
+    "url": "https://online.glaz.tv/live/rentv.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "Рен ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://online.glaz.tv/online-tv/ren-tv-online",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:18:56.184830+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "online.glaz.tv",
+    "url": "https://online.glaz.tv/online-tv/muztv.stream/playlist.m3u8",
+    "type": "HLS",
+    "title": "Муз-ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://online.glaz.tv/online-tv/muz-tv",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:19:08.901992+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "online.glaz.tv",
+    "url": "https://online.glaz.tv/online-tv/muztv-hq.stream/playlist.m3u8?wmsAuthSign=",
+    "type": "HLS",
+    "title": "Муз-ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://online.glaz.tv/online-tv/muz-tv",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:19:08.902184+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "online.glaz.tv",
+    "url": "https://online.glaz.tv/live/muztv.stream/playlist.m3u8?e=",
+    "type": "HLS",
+    "title": "Муз-ТВ онлайн — Смотреть прямой эфир бесплатно",
+    "source": "https://online.glaz.tv/online-tv/muz-tv",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:19:08.902387+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "ontvtime.online",
     "url": "https://cdn.ntv.ru/ntv-msk_hd/tracks-v2a1/rewind-7150.m3u8",
     "type": "HLS",
     "title": "",
-    "source": "https://rus24tv.net/js/script.js?v=1.0.39",
+    "source": "https://ontvtime.online/js/script.js?v=2.9.7",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:49:12.755664+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "seelisten.eu",
-    "url": "http://seelisten.eu/\\\\ottlinks.club\\high\\vfkxs9nh4z\\780.m3u8",
-    "type": "HLS",
-    "title": "РТР-Планета онлайн — эфир и телепрограмма | SeeListen",
-    "source": "http://seelisten.eu/Planeta_RTR.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:49:26.824706+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/02/24/1a82f9aab3c4411bb6f4796979603510.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.949287+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/05/03/d922736b31044bb2b94b9266ea179b50.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.949647+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/04/27/42cee93efe8b4620a0feaaaea31abcd7.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.949813+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/07/17/08b25ba2941e46909c7bbc3ea0c66e8b.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950007+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/88001a1798534436a26364a4b8ae8068.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950092+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/05/2172d17211904be58f69a8bab84547b7.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950176+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/05/10/8179c7ce332c4e7fbe4c3b27eca1ed45.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950321+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/16/0e2edd9fb4f340f783c477041e8e2dfe.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950409+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/08/16/388501cd88084a27ab868ba00c87a135.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950482+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/af986ec6e46649d2b319e058605edb9b.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950588+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/16/ae56dc9a9ee342bd91db411eb9393458.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950749+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/dc41735fe6e24c37bb02e36f137ac59e.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950886+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/09/215ca9be2d5746f79b6c46270cddc8ab.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.950968+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/01/28/007cc95916614f68a1860a128285ca44.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951036+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/03/07/7f2ec38836974e4aab155d29f9b938e9.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951123+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/edd5b72824b44df8afed45a8f4a9ea53.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951286+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/a8ae17b98c0440598bf9809772824fe1.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951451+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/f3c83a4b9add4c7bb052f946089f288f.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951541+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/815e2319621d44e3b1c6a5b13dc8ef26.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951661+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/04/25/564cd198f46741f89620bd800204f662.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.951913+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://tvchannelstream1.tvzvezda.ru/cdn/tvzvezda/playlist.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952001+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/07/0f8ad934fde54fdfb73110d75a4f9882.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952102+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/7f2cf6f42c9b45698b8372117d65907d.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952172+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/5fc48407239243bd9bfb34fa7ee3f913.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952296+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/11/21/8989990ae1954adc8ce34939caf8fa48.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952370+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/08/24/863eac42743b48cd9d89c76ceb38576f.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952509+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/18/61bf55d3c2ae42f4a80399b907e6fc5c.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952605+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/61f868a04aee42808b5ce8d722f6a8ec.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952751+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/eefb6d52a6be40f18d4937e6d46b3173.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952822+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/03/30/b563c6186dcd4fdb959458d76209c0f8.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952891+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/147510c50e21490a99aed4029fd8d8c9.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.952988+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/22/12d8555fdee1492a80356050e1385c65.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953083+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/2f4465983c9f4051aa7a629a9853e21b.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953181+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/22/e9e726b9a2a240c58d4f465aadff7dda.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953300+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/f2070193cb5b429b83f92210f455fa9b.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953425+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/a5fdf6aa70e743bf8c65ebc65a35ad31.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953531+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/11/49bd0a9944f14fc68064e6646ea1199f.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953599+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/bf84f1ce3d16420e88fc35e65a1200d8.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953669+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/c3e9f8acba634a1cadcece130913f26e.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953738+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/02/07/3c41182c8950488da7440793e6f9024c.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953826+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/48d4de67c061430dae70724e3a84ee60.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.953952+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/26/5b650cfda7aa470bb8eb5a499ca08fe4.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.954057+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/a3673251b762489c83225573b168fa6c.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "https://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.954221+00:00",
+    "discovered_at": "2026-12-30T19:19:10.777982+00:00",
     "validity": "CANDIDATE"
   },
   {
@@ -806,247 +416,787 @@
     "title": "Телеканал «Звезда»",
     "source": "https://tvzvezda.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.954401+00:00",
+    "discovered_at": "2026-12-30T19:21:26.207314+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/15/84d127106533493f9714a20476a3d134.mp4/index.m3u8",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/16/0e2edd9fb4f340f783c477041e8e2dfe.mp4/index.m3u8",
     "type": "HLS",
     "title": "Телеканал «Звезда»",
     "source": "https://tvzvezda.ru/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:43.954540+00:00",
+    "discovered_at": "2026-12-30T19:21:26.207484+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/11/49bd0a9944f14fc68064e6646ea1199f.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.207554+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/f18975184ac24070860a18a08ec2a232.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.207603+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/05/2172d17211904be58f69a8bab84547b7.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.207716+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/22/e9e726b9a2a240c58d4f465aadff7dda.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.207817+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/08/16/388501cd88084a27ab868ba00c87a135.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.207880+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/07/0f8ad934fde54fdfb73110d75a4f9882.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.207992+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/03/30/b563c6186dcd4fdb959458d76209c0f8.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208107+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/11/21/8989990ae1954adc8ce34939caf8fa48.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208234+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/18/61bf55d3c2ae42f4a80399b907e6fc5c.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208313+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/08/24/863eac42743b48cd9d89c76ceb38576f.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208441+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/04/25/564cd198f46741f89620bd800204f662.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208505+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/05/03/d922736b31044bb2b94b9266ea179b50.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208794+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/147510c50e21490a99aed4029fd8d8c9.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208859+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/09/215ca9be2d5746f79b6c46270cddc8ab.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.208921+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/11/a8ae17b98c0440598bf9809772824fe1.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209101+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/09/16/ae56dc9a9ee342bd91db411eb9393458.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209180+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2022/04/27/42cee93efe8b4620a0feaaaea31abcd7.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209301+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/3c0b55329714488d9b340afde8d39b57.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209357+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/26/5b650cfda7aa470bb8eb5a499ca08fe4.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209442+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/5fc48407239243bd9bfb34fa7ee3f913.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209571+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/7f2cf6f42c9b45698b8372117d65907d.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:26.209796+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzavr.ru",
-    "url": "https://tvzavr.ru/smotret/\\u002F\\u002Fstream12.sputnik24.tv\\u002Ftayny_galaktiki_hd\\u002Findex.m3u8",
+    "url": "https://tvzavr.ru/smotret/\\u002F\\u002Fstream18.sputnik24.tv\\u002Fsapfir\\u002Findex.m3u8",
     "type": "HLS",
-    "title": "Прямой эфир канала Тайны Галактики HD смотреть бесплатно в хорошем качестве.",
-    "source": "https://tvzavr.ru/smotret/tajny-galaktiki-hd",
+    "title": "Прямой эфир канала Сапфир смотреть бесплатно в хорошем качестве.",
+    "source": "https://tvzavr.ru/smotret/sapfir",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:45.813212+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/1532f8763cde4ba8824b7754e6dc00dd.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.010311+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/db7b2fdf2eb247f585710f7a92382867.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.010644+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/cf82f0e059c54f6c84ef38b501f18aac.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.011010+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/a74a6f40420c4af28d116f11c8010684.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.011164+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/d12e7b1321c1475e8c3ec4924a50be3b.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.011811+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/cf83b9c948234c59a849b99250b89cc1.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.012247+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/b8ec1f83c7d44fefa2c08a91fec196e2.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.012616+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/061eeb59aca84a69899825227ed55f8e.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "Телеканал «Звезда»",
-    "source": "http://tvzvezda.ru/",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:46.013255+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/22/805045035cd140458a7a6ae7c0683fdb.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.074692+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/20/e2b61c950f7d43628dbd0c83706f27db.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.074994+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/faec47628e784d52885e57448c005da8.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075126+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/06/d76cbf35f87340228fcd52201a019ee5.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075254+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/09fc1176bec24cc3a16f2dd8f6815ce9.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075373+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/01/f3f801e569a44b2d8c5a683dbed6559b.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075460+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/06/1d389d191bfc47888f120ef30ebff748.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075599+00:00",
-    "validity": "CANDIDATE"
-  },
-  {
-    "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/13/4c118dbc362943449cf704fc9d07ce50.mp4/index.m3u8",
-    "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
-    "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075699+00:00",
+    "discovered_at": "2026-12-30T19:21:29.840606+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
     "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/10/25/02162bfc7d50418891a3a9bee389ae54.mp4/index.m3u8",
     "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.075895+00:00",
+    "discovered_at": "2026-12-30T19:21:33.110598+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/22/805045035cd140458a7a6ae7c0683fdb.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:33.110751+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/13/4c118dbc362943449cf704fc9d07ce50.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:33.110875+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/06/1d389d191bfc47888f120ef30ebff748.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:33.110987+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
     "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/29/50363aa6581f41729b0ce6b3615d6f74.mp4/index.m3u8",
     "type": "HLS",
-    "title": "В МВД предупредили о мошеннических схемах с игрой в «Тайного Санту»",
-    "source": "https://tvzvezda.ru/news/20261226534-DQ0lq.html",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:50:47.076341+00:00",
+    "discovered_at": "2026-12-30T19:21:33.111270+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/26/b19c7fdc0fd34db38d6da0c9898a1874.mp4/index.m3u8",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/13/09fc1176bec24cc3a16f2dd8f6815ce9.mp4/index.m3u8",
     "type": "HLS",
-    "title": "Правовая информация",
-    "source": "https://tvzvezda.ru/about/pravo/",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:51:12.130702+00:00",
+    "discovered_at": "2026-12-30T19:21:33.111562+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/28/ffae976aaa504fbb97a40ce9826b5076.mp4/index.m3u8",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/06/d76cbf35f87340228fcd52201a019ee5.mp4/index.m3u8",
     "type": "HLS",
-    "title": "Правовая информация",
-    "source": "https://tvzvezda.ru/about/pravo/",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:51:12.130928+00:00",
+    "discovered_at": "2026-12-30T19:21:33.111727+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
-    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/27/c075dc3c5e28459598dd3fa95842104c.mp4/index.m3u8",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/faec47628e784d52885e57448c005da8.mp4/index.m3u8",
     "type": "HLS",
-    "title": "Правовая информация",
-    "source": "https://tvzvezda.ru/about/pravo/",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:51:12.131132+00:00",
+    "discovered_at": "2026-12-30T19:21:33.111915+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/20/e2b61c950f7d43628dbd0c83706f27db.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:33.112018+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/11/01/f3f801e569a44b2d8c5a683dbed6559b.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Народный фронт передал морской пехоте оборудование на сумму свыше 14 млн",
+    "source": "https://tvzvezda.ru/news/202610162053-5WsvO.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:33.112107+00:00",
     "validity": "CANDIDATE"
   },
   {
     "domain": "tvzvezda.ru",
     "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/25/61e57303c64842689ff3a2dd7914c17c.mp4/index.m3u8",
     "type": "HLS",
-    "title": "Правовая информация",
-    "source": "https://tvzvezda.ru/about/pravo/",
+    "title": "Социальная реклама",
+    "source": "https://tvzvezda.ru/about/social-ads/",
     "http_status": 200,
-    "discovered_at": "2026-12-30T05:51:12.131302+00:00",
+    "discovered_at": "2026-12-30T19:21:35.452733+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/26/b19c7fdc0fd34db38d6da0c9898a1874.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Социальная реклама",
+    "source": "https://tvzvezda.ru/about/social-ads/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:35.452913+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/28/ffae976aaa504fbb97a40ce9826b5076.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Социальная реклама",
+    "source": "https://tvzvezda.ru/about/social-ads/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:35.453125+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2023/12/27/c075dc3c5e28459598dd3fa95842104c.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Социальная реклама",
+    "source": "https://tvzvezda.ru/about/social-ads/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:35.453448+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/26/3b3a9c97af79475fa00adb1fd566757f.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.201570+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/fda9495db96148d5b7b53dd99a435e67.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.201735+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/27155e5f117540898db91dab749f7705.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.201793+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/27/70e750b4a0824af092e295d759babca7.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.201845+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/24/301d21b8a5f3471898743497599e2b13.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.201888+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/fe5b452077404c9284e5f51ece8c3173.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.201975+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/99877da6ed2248f594b48609237993d6.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202117+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/b8ec1f83c7d44fefa2c08a91fec196e2.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202236+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/fbab1947619f4c648266caaaac6dd20a.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202327+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/a74a6f40420c4af28d116f11c8010684.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202391+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/d2928af2ae804256b714adcc508a2b7e.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202442+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/07bdfb4e20d14c118c5382ac5eb357ed.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202495+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/26/3c33d9465bc24ef1a069f9ca656f8cf4.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202545+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/68864a6e5f2a45648e77f5975d3587ff.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202607+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/24/dbc5518f31804269b56685e5194fe4d1.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202658+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/755bda8b19db4e079870c9d552bb3bc9.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202718+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/77a264c1d429455282b6ca9a33903bd7.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202785+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/ae857a800fea466bb8dd8bf1201741a3.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202866+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/6f492e6d2020469da287033b5b946675.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202923+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/d12e7b1321c1475e8c3ec4924a50be3b.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.202986+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/cf83b9c948234c59a849b99250b89cc1.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203048+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/048247e92cf741caa1efbd7e5c5ef2f8.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203097+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/081e732db7f14d49869d9c3692525a23.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203169+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/7d3cd296445e4645aecf720077f8a72d.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203262+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/eec019436f36497d9e8ccc61eac65a3a.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203377+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/0a7b6dc5e5c349b9ad953d6affb3c407.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203475+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/24/5620bf85c8ab421cb9308a6263d5a06c.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203527+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/26/76c1dc0d36d84588b61d19479e8ce169.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203604+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/07ff31807df04fdabed1e9d49d29d522.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203700+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/ff1334c3a58345eb84a69743ed950654.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203838+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/cda4bb22a80741f880462e20563b5026.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203898+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/28/7f771e7555c74c4387720272247c5c0e.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.203952+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/c4eda90d8a804fdabf767b384a76a2d8.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204027+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/26/a0b4ffe31fae4c7cba5be4a143c52236.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204084+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/a25a5121780847a5b7573f7b7e43a687.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204189+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/cf82f0e059c54f6c84ef38b501f18aac.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204256+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/25/4bb9f40ae48e4b7f8e8bd108bf444402.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204360+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/29/db7b2fdf2eb247f585710f7a92382867.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204416+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/12/30/62ca158613374f48b8ff932a409e3df7.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Новости. Телеканал «Звезда»",
+    "source": "https://tvzvezda.ru/news/search/%23%D0%90%D1%80%D0%BC%D0%B8%D1%8F",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:46.204501+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "tvzvezda.ru",
+    "url": "https://cdn.tvzvezda.ru/storage/tvzvezda_video/2026/07/10/8b09ebb789bf4591b0dc9c4d6345d151.mp4/index.m3u8",
+    "type": "HLS",
+    "title": "Мероприятия",
+    "source": "https://tvzvezda.ru/mediaholding/",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:50.688891+00:00",
+    "validity": "CANDIDATE"
+  },
+  {
+    "domain": "vip.tvua.biz",
+    "url": "http://vip.tvua.biz/p.m3u8?kes=190/UA/1798658512/e6379e7d2442d002a0ef0c63a274b69e",
+    "type": "HLS",
+    "title": "Ani смотреть онлайн прямой эфир",
+    "source": "http://vip.tvua.biz/aniv.html",
+    "http_status": 200,
+    "discovered_at": "2026-12-30T19:21:52.140851+00:00",
     "validity": "CANDIDATE"
   }
 ]
