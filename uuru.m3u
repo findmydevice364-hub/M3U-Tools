@@ -1,5 +1,6 @@
 #EXTM3U
-
+#EXTINF:-1 tvg-name="NEWYEAR HLS" group-title="Phoenix 89S",NEWYEAR HLS — Phoenix 89S
+https://raw.githubusercontent.com/findmydevice364-hub/M3U-Tools/main/HLS/stream.m3u8
 #EXTINF:-1 group-title="Российские",Первый канал
 https://flussonic.mkpnet.ru/tv-4f9598ab5f91dca4/video.m3u8
 #EXTINF:-1 group-title="Российские",Россия 1
