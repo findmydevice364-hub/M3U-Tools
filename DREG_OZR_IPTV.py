@@ -1,22 +1,53 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+
 """
 ДРЕГ СЦК «СКАЛА» — оперативный монитор ОЗР относительно московской сетки (+0).
 
-[ИЗМЕРЕНО] Технический lead HLS по PROGRAM-DATE-TIME + длительность последнего сегмента.
-[РАСЧЁТ] Сводная статистика и округление.
-[ТРЕБУЕТ ПОДТВЕРЖДЕНИЯ] ОЗР по содержанию/сетке вещания: PDT сам по себе не доказывает
-часовой сдвиг программы. Для подтверждения сопоставьте эфир с московским контрольным источником.
+[ИЗМЕРЕНО]
+    Технический lead HLS по PROGRAM-DATE-TIME + длительность последнего сегмента.
+
+[РАСЧЁТ]
+    Сводная статистика, среднее, минимум, максимум, округление и контроль уставки.
+
+[ТРЕБУЕТ ПОДТВЕРЖДЕНИЯ]
+    ОЗР по содержанию/сетке вещания: PDT сам по себе не доказывает
+    часовой сдвиг программы. Для подтверждения сопоставьте эфир
+    с московским контрольным источником.
 
 Запуск:
-  pip install requests
-  python ozr_skala.py --out-dir OZR_SKALA --period 2 --alarm-sec 90
-  python ozr_skala.py --samples 15 --once
+    pip install requests
+
+    python -u "dreg_ozr,_iptv.py" \
+        --out-dir OZR_SKALA \
+        --period 2 \
+        --slow-period 10 \
+        --alarm-sec 90
+
+Однократная серия:
+    python "dreg_ozr,_iptv.py" --samples 15 --once
+
+Один канал:
+    python "dreg_ozr,_iptv.py" --channel "Первый канал" --once
+
+M3U:
+    python "dreg_ozr,_iptv.py" --m3u playlist.m3u
 
 Отчёт по вызову:
-  touch OZR_SKALA/report.now
+    touch OZR_SKALA/report.now
 
-Список каналов можно изменить в CHANNELS ниже или передать --m3u playlist.m3u.
+Файл report.now не удаляется монитором.
+При изменении времени его модификации формируется отчёт.
+
+Журналы:
+    *_fast.csv       — оперативные измерения
+    *_slow.csv       — интервальная статистика
+    *_events.csv     — дискретные события
+    *_predyst/       — предыстория тревог
+    report_*.txt     — отчёты оператора
+
+Разработчик:
+    Phoenix 89S lab.
 """
 
 import argparse
@@ -24,19 +55,39 @@ import csv
 import re
 import signal
 import statistics
+import threading
 import time
+
 from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
 
+
+# ============================================================
+# КОНСТАНТЫ СИСТЕМЫ
+# ============================================================
+
 MSK = timezone(timedelta(hours=3))
 UTC = timezone.utc
-UA = {"User-Agent": "DREG-SCK-SKALA-OZR/1.0"}
+
+UA = {
+    "User-Agent": "DREG-SCK-SKALA-OZR/1.1",
+    "Accept": "*/*",
+    "Connection": "keep-alive",
+}
+
 FAST_PERIOD = 2.0
 SLOW_PERIOD = 10.0
+
 MAX_BACK_HISTORY_SEC = 600
+
+REQUEST_TIMEOUT = 15
+
+# ============================================================
+# ВСТРОЕННЫЙ СПИСОК КАНАЛОВ
+# ============================================================
 
 CHANNELS = [
     ("Первый канал", "https://flussonic.mkpnet.ru/tv-4f9598ab5f91dca4/video.m3u8"),
@@ -90,75 +141,171 @@ CHANNELS = [
 ]
 
 
+# ============================================================
+# СЛУЖЕБНЫЕ ФУНКЦИИ
+# ============================================================
+
 def stamp():
-    return datetime.now(UTC).astimezone(MSK).strftime("%Y-%m-%dT%H:%M:%S")
+    """Текущее время по Москве."""
+    return datetime.now(UTC).astimezone(MSK).strftime(
+        "%Y-%m-%dT%H:%M:%S"
+    )
 
 
 def parse_dt(value):
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    """Разбор PROGRAM-DATE-TIME с нормализацией часового пояса."""
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+
+    return dt.astimezone(UTC)
 
 
 def safe_name(name):
-    return re.sub(r"[^0-9A-Za-zА-Яа-яЁё._-]+", "_", name).strip("_") or "channel"
+    """Безопасное имя файла для канала."""
+    return (
+        re.sub(
+            r"[^0-9A-Za-zА-Яа-яЁё._-]+",
+            "_",
+            name,
+        ).strip("_")
+        or "channel"
+    )
 
 
 def read_m3u(path):
-    entries, name, url = [], None, None
+    """Чтение M3U: сопоставление EXTINF с последующим URL."""
+    entries = []
+    name = None
+
     with open(path, encoding="utf-8-sig") as f:
         for line in f:
             line = line.strip()
+
             if line.startswith("#EXTINF"):
-                m = re.search(r",\s*(.*?)\s*$", line)
-                name = m.group(1) if m else "Без имени"
+                # Название канала берём после последней запятой.
+                # Это устойчивее к атрибутам EXTINF с запятыми.
+                if "," in line:
+                    name = line.rsplit(",", 1)[1].strip()
+                else:
+                    name = "Без имени"
+
             elif line and not line.startswith("#"):
                 url = line
+
                 if name:
                     entries.append((name, url))
-                name, url = None, None
+
+                name = None
+
     return entries
 
 
 def resolve_variant(session, url):
-    # Указанные пользователем адреса video.m3u8 иногда media-плейлисты,
-    # иногда master. Если запрос не содержит video.m3u8, добавляем его.
-    base = url.rstrip("/")
-    if base.endswith(".m3u8"):
-        candidate = base
-        r = session.get(candidate, timeout=15)
-    else:
-        candidate = base + "/video.m3u8"
-        r = session.get(candidate, timeout=15)
-    r.raise_for_status()
-    text = r.text
-    if "#EXT-X-STREAM-INF" not in text:
+    """
+    Определение media playlist.
+
+    Если адрес master playlist — выбирается первый найденный
+    вариант media playlist.
+    """
+    candidate = url.strip()
+
+    if not candidate.endswith(".m3u8"):
+        candidate = candidate.rstrip("/") + "/video.m3u8"
+
+    response = session.get(
+        candidate,
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    body = response.text
+
+    if "#EXT-X-STREAM-INF" not in body:
+        if "#EXTINF:" not in body:
+            raise RuntimeError(
+                "Получен HLS-плейлист без EXTINF и STREAM-INF"
+            )
+
         return candidate
-    lines = text.splitlines()
+
+    lines = body.splitlines()
+
     for i, line in enumerate(lines):
         if line.startswith("#EXT-X-STREAM-INF"):
             for nxt in lines[i + 1:]:
                 nxt = nxt.strip()
-                if nxt and not nxt.startswith("#") and ".m3u8" in nxt:
-                    return requests.compat.urljoin(candidate, nxt)
-    return candidate
+
+                if nxt and not nxt.startswith("#"):
+                    if ".m3u8" in nxt:
+                        return requests.compat.urljoin(
+                            candidate,
+                            nxt,
+                        )
+
+    raise RuntimeError(
+        "Master playlist содержит STREAM-INF, "
+        "но media playlist не найден"
+    )
 
 
 def measure(session, url):
-    r = session.get(url, timeout=15)
-    r.raise_for_status()
-    body = r.text
-    pdts = re.findall(r"#EXT-X-PROGRAM-DATE-TIME:\s*(\S+)", body)
-    durations = re.findall(r"#EXTINF:\s*([\d.]+)", body)
+    """
+    [ИЗМЕРЕНО]
+    Технический lead по PDT и длительности последнего сегмента.
+
+    Возвращает:
+        lead_sec
+        edge
+        number_of_segments
+    """
+    response = session.get(
+        url,
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+
+    body = response.text
+
+    pdts = re.findall(
+        r"#EXT-X-PROGRAM-DATE-TIME:\s*(\S+)",
+        body,
+    )
+
+    durations = re.findall(
+        r"#EXTINF:\s*([\d.]+)",
+        body,
+    )
+
     if not pdts:
-        raise RuntimeError("PDT отсутствует в media playlist")
+        raise RuntimeError(
+            "PDT отсутствует в media playlist"
+        )
+
     edge = parse_dt(pdts[-1])
+
     if durations:
-        edge += timedelta(seconds=float(durations[-1]))
+        edge += timedelta(
+            seconds=float(durations[-1])
+        )
+
     now = datetime.now(UTC)
-    lead_sec = (edge - now).total_seconds()
+
+    lead_sec = (
+        edge - now
+    ).total_seconds()
+
     return lead_sec, edge, len(durations)
 
 
+# ============================================================
+# ДИСКРЕТНЫЕ СОСТОЯНИЯ
+# ============================================================
+
 class DiscreteState:
+    """Регистрация только изменений состояния."""
+
     def __init__(self):
         self.state = None
 
@@ -168,192 +315,709 @@ class DiscreteState:
         return changed
 
 
-def monitor_one(name, url, out_dir, period, slow_period, alarm_sec, stop_event, once=False, samples=15):
+# ============================================================
+# МОНИТОР ОДНОГО КАНАЛА
+# ============================================================
+
+def monitor_one(
+    name,
+    url,
+    out_dir,
+    period,
+    slow_period,
+    alarm_sec,
+    stop_event,
+    once=False,
+    samples=15,
+):
     prefix = safe_name(name)
+
     fast_path = out_dir / f"{prefix}_fast.csv"
     slow_path = out_dir / f"{prefix}_slow.csv"
     event_path = out_dir / f"{prefix}_events.csv"
+
     history_path = out_dir / f"{prefix}_predyst"
+    history_path.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
     report_flag = out_dir / "report.now"
 
     history = deque()
+
     state_link = DiscreteState()
     state_pdt = DiscreteState()
     state_alarm = DiscreteState()
+
     slow_values = []
+
     variant = None
-    fast_tick = slow_tick = time.monotonic()
 
-    with open(fast_path, "a", newline="", encoding="utf-8") as ff, \
-         open(slow_path, "a", newline="", encoding="utf-8") as fs, \
-         open(event_path, "a", newline="", encoding="utf-8") as fe:
-        wf, ws, we = csv.writer(ff), csv.writer(fs), csv.writer(fe)
+    iteration = 0
+
+    # Периодические дедлайны.
+    next_fast = time.monotonic()
+    next_slow = time.monotonic()
+
+    # Отслеживание операторского report.now.
+    # Если файл существует до запуска — не создаём отчёт автоматически.
+    try:
+        last_report_mtime_ns = (
+            report_flag.stat().st_mtime_ns
+            if report_flag.exists()
+            else None
+        )
+    except OSError:
+        last_report_mtime_ns = None
+
+    with open(
+        fast_path,
+        "a",
+        newline="",
+        encoding="utf-8",
+    ) as ff, open(
+        slow_path,
+        "a",
+        newline="",
+        encoding="utf-8",
+    ) as fs, open(
+        event_path,
+        "a",
+        newline="",
+        encoding="utf-8",
+    ) as fe:
+
+        wf = csv.writer(ff)
+        ws = csv.writer(fs)
+        we = csv.writer(fe)
+
         if ff.tell() == 0:
-            wf.writerow(["msk", "lead_sec", "edge_msk", "segments", "ozr_status"])
-        if fs.tell() == 0:
-            ws.writerow(["msk", "mean_window_sec", "min_window_sec", "max_window_sec"])
-        if fe.tell() == 0:
-            we.writerow(["msk", "channel", "state", "lead_sec", "classification"])
+            wf.writerow([
+                "msk",
+                "lead_sec",
+                "edge_msk",
+                "segments",
+                "ozr_status",
+            ])
 
-        with requests.Session() as s:
-            s.headers.update(UA)
-            iteration = 0
+        if fs.tell() == 0:
+            ws.writerow([
+                "msk",
+                "mean_window_sec",
+                "min_window_sec",
+                "max_window_sec",
+            ])
+
+        if fe.tell() == 0:
+            we.writerow([
+                "msk",
+                "channel",
+                "state",
+                "lead_sec",
+                "classification",
+            ])
+
+        ff.flush()
+        fs.flush()
+        fe.flush()
+
+        with requests.Session() as session:
+
+            session.headers.update(UA)
+
             while not stop_event.is_set():
+
                 iteration += 1
+
+                # ------------------------------------------------
+                # ИЗМЕРЕНИЕ PDT
+                # ------------------------------------------------
+
                 try:
                     if variant is None:
-                        variant = resolve_variant(s, url)
-                    lead, edge, nseg = measure(s, variant)
+                        variant = resolve_variant(
+                            session,
+                            url,
+                        )
+
+                    lead, edge, nseg = measure(
+                        session,
+                        variant,
+                    )
+
                     if state_link.update("норма"):
-                        we.writerow([stamp(), "связь", "восстановлена", f"{lead:.3f}", ""])
+                        we.writerow([
+                            stamp(),
+                            "связь",
+                            "восстановлена",
+                            f"{lead:.3f}",
+                            "",
+                        ])
                         fe.flush()
+
                     if state_pdt.update("есть"):
-                        we.writerow([stamp(), "PDT", "доступен", f"{lead:.3f}", ""])
+                        we.writerow([
+                            stamp(),
+                            "PDT",
+                            "доступен",
+                            f"{lead:.3f}",
+                            "",
+                        ])
                         fe.flush()
+
                 except Exception as exc:
+
                     variant = None
-                    if state_link.update(f"ошибка: {exc}"):
-                        we.writerow([stamp(), "связь", f"ошибка: {exc}", "", ""])
+
+                    error_state = f"ошибка: {exc}"
+
+                    if state_link.update(error_state):
+                        we.writerow([
+                            stamp(),
+                            "связь",
+                            error_state,
+                            "",
+                            "",
+                        ])
                         fe.flush()
-                    print(f"[{stamp()} МСК] [ОШИБКА] {name}: {exc}", flush=True)
+
+                    if state_pdt.update("нет"):
+                        we.writerow([
+                            stamp(),
+                            "PDT",
+                            "недоступен",
+                            "",
+                            "PDT отсутствует или запрос не выполнен",
+                        ])
+                        fe.flush()
+
+                    print(
+                        f"[{stamp()} МСК] [ОШИБКА] "
+                        f"{name}: {exc}",
+                        flush=True,
+                    )
+
                     if once and iteration >= samples:
                         break
+
                     stop_event.wait(period)
                     continue
 
+                # ------------------------------------------------
+                # ВРЕМЕННЫЕ МЕТКИ
+                # ------------------------------------------------
+
                 now = datetime.now(UTC)
                 now_s = stamp()
-                history.append((now, lead))
-                while history and (now - history[0][0]).total_seconds() > MAX_BACK_HISTORY_SEC:
+                monotonic_now = time.monotonic()
+
+                # ------------------------------------------------
+                # КРУГОВАЯ ПРЕДЫСТОРИЯ
+                # ------------------------------------------------
+
+                history.append(
+                    (now, lead)
+                )
+
+                while history and (
+                    now - history[0][0]
+                ).total_seconds() > MAX_BACK_HISTORY_SEC:
+
                     history.popleft()
 
-                if time.monotonic() - fast_tick >= period:
-                    fast_tick = time.monotonic()
-                    wf.writerow([now_s, f"{lead:.3f}", edge.astimezone(MSK).isoformat(),
-                                 nseg, "PDT lead; ОЗР по сетке требует подтверждения"])
+                # ------------------------------------------------
+                # FAST LOG
+                # ------------------------------------------------
+
+                if monotonic_now >= next_fast:
+
+                    wf.writerow([
+                        now_s,
+                        f"{lead:.3f}",
+                        edge.astimezone(MSK).isoformat(),
+                        nseg,
+                        "PDT lead; ОЗР по сетке требует подтверждения",
+                    ])
+
                     ff.flush()
 
+                    next_fast = (
+                        monotonic_now + period
+                    )
+
+                # ------------------------------------------------
+                # SLOW LOG
+                # ------------------------------------------------
+
                 slow_values.append(lead)
-                if time.monotonic() - slow_tick >= slow_period:
-                    slow_tick = time.monotonic()
-                    ws.writerow([now_s, f"{statistics.mean(slow_values):.3f}",
-                                 f"{min(slow_values):.3f}", f"{max(slow_values):.3f}"])
-                    fs.flush()
-                    slow_values.clear()
+
+                if monotonic_now >= next_slow:
+
+                    if slow_values:
+
+                        ws.writerow([
+                            now_s,
+                            f"{statistics.mean(slow_values):.3f}",
+                            f"{min(slow_values):.3f}",
+                            f"{max(slow_values):.3f}",
+                        ])
+
+                        fs.flush()
+
+                        slow_values.clear()
+
+                    next_slow = (
+                        monotonic_now + slow_period
+                    )
+
+                # ------------------------------------------------
+                # ТЕХНИЧЕСКАЯ ТРЕВОГА PDT
+                # ------------------------------------------------
 
                 alarm = abs(lead) > alarm_sec
-                alarm_state = "тревога" if alarm else "норма"
+
+                alarm_state = (
+                    "тревога"
+                    if alarm
+                    else "норма"
+                )
+
                 if state_alarm.update(alarm_state):
-                    we.writerow([now_s, "отклонение_PDT", alarm_state, f"{lead:.3f}",
-                                 "техническое отклонение PDT, не подтверждённое ОЗР сетки"])
+
+                    we.writerow([
+                        now_s,
+                        "отклонение_PDT",
+                        alarm_state,
+                        f"{lead:.3f}",
+                        "техническое отклонение PDT, "
+                        "не подтверждённое ОЗР сетки",
+                    ])
+
                     fe.flush()
+
                     if alarm:
-                        out = history_path / f"{prefix}_{now.strftime('%Y%m%d_%H%M%S')}.csv"
-                        with open(out, "w", newline="", encoding="utf-8") as fh:
+
+                        history_file = (
+                            history_path
+                            / f"{prefix}_{now.strftime('%Y%m%d_%H%M%S')}.csv"
+                        )
+
+                        with open(
+                            history_file,
+                            "w",
+                            newline="",
+                            encoding="utf-8",
+                        ) as fh:
+
                             wh = csv.writer(fh)
-                            wh.writerow(["utc", "msk", "lead_sec"])
+
+                            wh.writerow([
+                                "utc",
+                                "msk",
+                                "lead_sec",
+                            ])
+
                             for t, val in history:
-                                wh.writerow([t.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                                             t.astimezone(MSK).strftime("%H:%M:%S"),
-                                             f"{val:.3f}"])
-                        print(f"[{now_s} МСК] ДРЕГ: тревога PDT; предыстория -> {out.name}", flush=True)
 
-                print(f"[{now_s} МСК] [ИЗМЕРЕНО] {name}: PDT lead={lead:+.3f} c; "
-                      f"край={edge.astimezone(MSK):%H:%M:%S}; сегментов={nseg} "
-                      f"[ОЗР сетки: требует сопоставления]", flush=True)
+                                wh.writerow([
+                                    t.strftime(
+                                        "%Y-%m-%dT%H:%M:%SZ"
+                                    ),
+                                    t.astimezone(
+                                        MSK
+                                    ).strftime(
+                                        "%H:%M:%S"
+                                    ),
+                                    f"{val:.3f}",
+                                ])
 
-                if report_flag.exists():
-                    try:
-                        report_flag.unlink()
-                    except OSError:
-                        pass
-                    report = out_dir / f"report_{prefix}_{now.strftime('%Y%m%d_%H%M%S')}.txt"
-                    vals = [v for _, v in history]
-                    with open(report, "w", encoding="utf-8") as fr:
-                        fr.write("ДРЕГ СЦК «СКАЛА» — ОПЕРАТИВНЫЙ ОТЧЁТ ОЗР\n")
-                        fr.write(f"Канал: {name}\n")
-                        fr.write(f"Контрольная сетка: Москва (+0)\n")
-                        fr.write(f"Время отчёта: {now_s} МСК\n\n")
-                        fr.write("[ИЗМЕРЕНО] Технический lead по PDT\n")
-                        fr.write(f"Текущее значение: {lead:+.3f} с\n")
+                        print(
+                            f"[{now_s} МСК] ДРЕГ: "
+                            f"тревога PDT; "
+                            f"предыстория -> "
+                            f"{history_file.name}",
+                            flush=True,
+                        )
+
+                # ------------------------------------------------
+                # ОПЕРАТИВНЫЙ ВЫВОД
+                # ------------------------------------------------
+
+                print(
+                    f"[{now_s} МСК] [ИЗМЕРЕНО] {name}: "
+                    f"PDT lead={lead:+.3f} с; "
+                    f"край={edge.astimezone(MSK):%H:%M:%S}; "
+                    f"сегментов={nseg} "
+                    f"[ОЗР сетки: требует сопоставления]",
+                    flush=True,
+                )
+
+                # ------------------------------------------------
+                # ОПЕРАТОРСКИЙ ОТЧЁТ report.now
+                # ------------------------------------------------
+
+                try:
+                    report_mtime_ns = (
+                        report_flag.stat().st_mtime_ns
+                        if report_flag.exists()
+                        else None
+                    )
+                except OSError:
+                    report_mtime_ns = None
+
+                if (
+                    report_mtime_ns is not None
+                    and report_mtime_ns != last_report_mtime_ns
+                ):
+
+                    last_report_mtime_ns = (
+                        report_mtime_ns
+                    )
+
+                    report = (
+                        out_dir
+                        / f"report_{prefix}_{now.strftime('%Y%m%d_%H%M%S')}.txt"
+                    )
+
+                    vals = [
+                        value
+                        for _, value in history
+                    ]
+
+                    with open(
+                        report,
+                        "w",
+                        encoding="utf-8",
+                    ) as fr:
+
+                        fr.write(
+                            "ДРЕГ СЦК «СКАЛА» — "
+                            "ОПЕРАТИВНЫЙ ОТЧЁТ ОЗР\n"
+                        )
+
+                        fr.write(
+                            f"Канал: {name}\n"
+                        )
+
+                        fr.write(
+                            "Контрольная сетка: Москва (+0)\n"
+                        )
+
+                        fr.write(
+                            f"Время отчёта: {now_s} МСК\n\n"
+                        )
+
+                        fr.write(
+                            "[ИЗМЕРЕНО] "
+                            "Технический lead по PDT\n"
+                        )
+
+                        fr.write(
+                            f"Текущее значение: "
+                            f"{lead:+.3f} с\n"
+                        )
+
                         if vals:
-                            fr.write(f"Среднее за предысторию: {statistics.mean(vals):+.3f} с\n")
-                            fr.write(f"Минимум / максимум: {min(vals):+.3f} / {max(vals):+.3f} с\n")
-                        fr.write("\n[ТРЕБУЕТ ПОДТВЕРЖДЕНИЯ]\n")
-                        fr.write("ОЗР по сетке вещания не выводится только из PDT.\n")
-                        fr.write("Подтвердите временной сдвиг сопоставлением одинакового контента "
-                                "с московским контрольным эфиром (+0).\n")
-                        fr.write(f"Состояние технической тревоги: {alarm_state}\n")
-                    print(f"[{now_s} МСК] отчёт по вызову -> {report.name}", flush=True)
+
+                            fr.write(
+                                f"Среднее за предысторию: "
+                                f"{statistics.mean(vals):+.3f} с\n"
+                            )
+
+                            fr.write(
+                                f"Минимум / максимум: "
+                                f"{min(vals):+.3f} / "
+                                f"{max(vals):+.3f} с\n"
+                            )
+
+                        fr.write(
+                            "\n[ТРЕБУЕТ ПОДТВЕРЖДЕНИЯ]\n"
+                        )
+
+                        fr.write(
+                            "ОЗР по сетке вещания "
+                            "не выводится только из PDT.\n"
+                        )
+
+                        fr.write(
+                            "Подтвердите временной сдвиг "
+                            "сопоставлением одинакового контента "
+                            "с московским контрольным эфиром (+0).\n"
+                        )
+
+                        fr.write(
+                            f"Состояние технической тревоги: "
+                            f"{alarm_state}\n"
+                        )
+
+                    print(
+                        f"[{now_s} МСК] "
+                        f"отчёт по вызову -> "
+                        f"{report.name}",
+                        flush=True,
+                    )
+
+                # ------------------------------------------------
+                # ОДНОРАЗОВЫЙ РЕЖИМ
+                # ------------------------------------------------
 
                 if once and iteration >= samples:
                     break
-                stop_event.wait(max(0.0, period - (time.monotonic() - fast_tick)))
 
-    print(f"[ЗАВЕРШЕНО] {name}: журналы в {out_dir}", flush=True)
+                # ------------------------------------------------
+                # ОЖИДАНИЕ ДО СЛЕДУЮЩЕГО ЦИКЛА
+                # ------------------------------------------------
 
+                remaining = (
+                    next_fast - time.monotonic()
+                )
+
+                stop_event.wait(
+                    max(0.0, remaining)
+                )
+
+    print(
+        f"[ЗАВЕРШЕНО] {name}: журналы в {out_dir}",
+        flush=True,
+    )
+
+
+# ============================================================
+# ГЛАВНАЯ ФУНКЦИЯ
+# ============================================================
 
 def main():
-    ap = argparse.ArgumentParser(description="ДРЕГ СЦК «СКАЛА» — монитор ОЗР HLS / Москва (+0)")
-    ap.add_argument("--out-dir", default="OZR_SKALA")
-    ap.add_argument("--period", type=float, default=FAST_PERIOD)
-    ap.add_argument("--slow-period", type=float, default=SLOW_PERIOD)
-    ap.add_argument("--alarm-sec", type=float, default=90.0,
-                    help="уставка тревоги технического PDT lead, секунды")
-    ap.add_argument("--m3u", help="путь к M3U со списком каналов; при отсутствии используется встроенный список")
-    ap.add_argument("--once", action="store_true", help="сделать ограниченную серию замеров и завершиться")
-    ap.add_argument("--samples", type=int, default=15, help="число замеров в режиме --once")
-    ap.add_argument("--channel", help="обрабатывать только канал с точным названием")
+
+    ap = argparse.ArgumentParser(
+        description=(
+            "ДРЕГ СЦК «СКАЛА» — "
+            "монитор ОЗР HLS / Москва (+0)"
+        )
+    )
+
+    ap.add_argument(
+        "--out-dir",
+        default="OZR_SKALA",
+        help="каталог журналов",
+    )
+
+    ap.add_argument(
+        "--period",
+        type=float,
+        default=FAST_PERIOD,
+        help="период оперативного опроса в секундах",
+    )
+
+    ap.add_argument(
+        "--slow-period",
+        type=float,
+        default=SLOW_PERIOD,
+        help="период сводной статистики в секундах",
+    )
+
+    ap.add_argument(
+        "--alarm-sec",
+        type=float,
+        default=90.0,
+        help="уставка тревоги технического PDT lead, секунды",
+    )
+
+    ap.add_argument(
+        "--m3u",
+        help=(
+            "путь к M3U со списком каналов; "
+            "при отсутствии используется встроенный список"
+        ),
+    )
+
+    ap.add_argument(
+        "--once",
+        action="store_true",
+        help="сделать ограниченную серию замеров и завершиться",
+    )
+
+    ap.add_argument(
+        "--samples",
+        type=int,
+        default=15,
+        help="число замеров в режиме --once",
+    )
+
+    ap.add_argument(
+        "--channel",
+        help="обрабатывать только канал с точным названием",
+    )
+
     args = ap.parse_args()
 
-    if args.period <= 0 or args.slow_period <= 0 or args.samples <= 0:
-        ap.error("period, slow-period и samples должны быть > 0")
-    channels = read_m3u(args.m3u) if args.m3u else CHANNELS
+    # ------------------------------------------------------------
+    # ПРОВЕРКА ПАРАМЕТРОВ
+    # ------------------------------------------------------------
+
+    if (
+        args.period <= 0
+        or args.slow_period <= 0
+        or args.samples <= 0
+        or args.alarm_sec < 0
+    ):
+
+        ap.error(
+            "period, slow-period и samples должны быть > 0; "
+            "alarm-sec должен быть >= 0"
+        )
+
+    # ------------------------------------------------------------
+    # ЗАГРУЗКА КАНАЛОВ
+    # ------------------------------------------------------------
+
+    channels = (
+        read_m3u(args.m3u)
+        if args.m3u
+        else CHANNELS
+    )
+
     if args.channel:
-        channels = [(n, u) for n, u in channels if n == args.channel]
+
+        channels = [
+            (name, url)
+            for name, url in channels
+            if name == args.channel
+        ]
+
     if not channels:
-        ap.error("список каналов пуст или канал не найден")
+
+        ap.error(
+            "список каналов пуст или канал не найден"
+        )
+
+    # ------------------------------------------------------------
+    # КАТАЛОГ ВЫХОДНЫХ ДАННЫХ
+    # ------------------------------------------------------------
 
     out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "report.now").touch(exist_ok=True)
-    # Remove initial report trigger: it is only a signal when operator touches it later.
-    try:
-        (out_dir / "report.now").unlink()
-    except OSError:
-        pass
 
-    print("ДРЕГ СЦК «СКАЛА» — ОЗР / МОСКВА (+0)", flush=True)
-    print(f"Каналов: {len(channels)} | период: {args.period:g} с | уставка: ±{args.alarm_sec:g} с", flush=True)
-    print("[ПРИМЕЧАНИЕ] HLS PDT lead не тождествен ОЗР по программной сетке.", flush=True)
+    out_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    # report.now не создаём и не удаляем автоматически.
+    # Оператор сам создаёт/обновляет файл для запроса отчёта.
+
+    # ------------------------------------------------------------
+    # ИНИЦИАЛИЗАЦИЯ
+    # ------------------------------------------------------------
+
+    print(
+        "ДРЕГ СЦК «СКАЛА» — ОЗР / МОСКВА (+0)",
+        flush=True,
+    )
+
+    print(
+        f"Каналов: {len(channels)} | "
+        f"период: {args.period:g} с | "
+        f"уставка: ±{args.alarm_sec:g} с",
+        flush=True,
+    )
+
+    print(
+        "[ПРИМЕЧАНИЕ] HLS PDT lead не тождествен "
+        "ОЗР по программной сетке.",
+        flush=True,
+    )
+
+    print(
+        f"[СИСТЕМА] Каталог журналов: {out_dir.resolve()}",
+        flush=True,
+    )
+
+    # ------------------------------------------------------------
+    # ОБЩИЙ СИГНАЛ ОСТАНОВКИ
+    # ------------------------------------------------------------
 
     stop_event = threading.Event()
 
     def stop_handler(*_):
-        print("\\n[ОПЕРАТОР] Получен сигнал остановки. Завершаем опрос...", flush=True)
+
+        print(
+            "\n[ОПЕРАТОР] Получен сигнал остановки. "
+            "Завершаем опрос...",
+            flush=True,
+        )
+
         stop_event.set()
 
-    signal.signal(signal.SIGINT, stop_handler)
-    signal.signal(signal.SIGTERM, stop_handler)
+    signal.signal(
+        signal.SIGINT,
+        stop_handler,
+    )
 
-    # Отдельный поток на канал — параллельный оперативный опрос.
+    signal.signal(
+        signal.SIGTERM,
+        stop_handler,
+    )
+
+    # ------------------------------------------------------------
+    # ПАРАЛЛЕЛЬНЫЙ ОПРОС КАНАЛОВ
+    # ------------------------------------------------------------
+
     workers = []
+
     for name, url in channels:
+
         thread = threading.Thread(
             target=monitor_one,
-            args=(name, url, out_dir, args.period, args.slow_period,
-                  args.alarm_sec, stop_event, args.once, args.samples),
+            args=(
+                name,
+                url,
+                out_dir,
+                args.period,
+                args.slow_period,
+                args.alarm_sec,
+                stop_event,
+                args.once,
+                args.samples,
+            ),
             name=f"SKALA-{safe_name(name)}",
             daemon=False,
         )
+
         workers.append(thread)
+
         thread.start()
 
-    for thread in workers:
-        thread.join()
+    # ------------------------------------------------------------
+    # ОЖИДАНИЕ ПОТОКОВ
+    # ------------------------------------------------------------
 
-    print("[ЗАВЕРШЕНО] Все каналы остановлены.", flush=True)
+    try:
 
+        for thread in workers:
+            thread.join()
+
+    except KeyboardInterrupt:
+
+        print(
+            "\n[ОПЕРАТОР] Ctrl+C. "
+            "Передаём сигнал остановки потокам...",
+            flush=True,
+        )
+
+        stop_event.set()
+
+        for thread in workers:
+            thread.join()
+
+    print(
+        "[ЗАВЕРШЕНО] Все каналы остановлены.",
+        flush=True,
+    )
+
+
+# ============================================================
+# ТОЧКА ВХОДА
+# ============================================================
 
 if __name__ == "__main__":
     main()
