@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-ДРЕГ СЦК «СКАЛА» — измеритель относительного временного сдвига IPTV
-по двум московским эталонам Первого канала (+0).
+ДРЕГ СЦК «СКАЛА» — Flussonic lead logger относительно эталонного московского эфира Ростелеком Wink.
 
-[ИЗМЕРЕНО] Разница временных PDT-edge исследуемого потока и эталонного потока.
-[КОНТРОЛЬ] Согласованность двух эталонов.
-[ОЦЕНКА] Медианный общий сдвиг группы IPTV-потоков.
-PDT сравнивает временные шкалы HLS. Это не распознавание названия передачи
-и не абсолютное доказательство сдвига программной сетки.
+Схема:
+  1) отдельный поток регулярно снимает PDT-edge двух эталонов Ростелеком Wink;
+     для каждого применяется строго заданный Wink User-Agent;
+  2) отдельный worker на каждый Flussonic/IPTV канал снимает PDT-edge потока;
+  3) lead = edge Flussonic (UTC) - edge эталона (UTC), а не разница с локальными часами;
+  4) логирование FAST/SLOW, событий состояния, кольцевой предыстории и report.now
+     сохраняет принцип ДРЕГ СЦК «СКАЛА».
+
+Уточнение: PDT-edge сравнивает временные шкалы HLS. Это техническая оценка
+относительного временного смещения, не распознавание программной сетки.
 Разработчик: Phoenix 89S lab.
 """
-
 import argparse
 import csv
 import re
@@ -19,6 +22,7 @@ import signal
 import statistics
 import threading
 import time
+from collections import deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -26,17 +30,13 @@ import requests
 
 UTC = timezone.utc
 MSK = timezone(timedelta(hours=3))
-UA = {
-    "User-Agent": "WINK/1.40.1 (AndroidTV/9) HlsWinkPlayer",
-    "Accept": "*/*",
-    "Connection": "keep-alive",
-}
+CHANNEL_UA = {"User-Agent": "dreg-logger/1.0", "Accept": "*/*", "Connection": "keep-alive"}
 TIMEOUT = 15
 FAST_PERIOD = 2.0
 SLOW_PERIOD = 10.0
+MAX_BACK_HISTORY_SEC = 600
 ALARM_SEC = 90.0
-
-# Два эталонных потока предоставлены оператором.
+REFERENCE_REFRESH = 2.0
 REFERENCES = [
     ("Первый канал (+0) [ЭТАЛОН]", "https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD/variant.m3u8",
      "WINK/1.40.1 (AndroidTV/9) HlsWinkPlayer"),
@@ -95,31 +95,31 @@ CHANNELS = [
     ("Sci Fi", "https://flussonic.mkpnet.ru/tv-e80cc885d4ae14d1/video.m3u8"),
 ]
 
-def stamp():
-    return datetime.now(UTC).astimezone(MSK).strftime("%Y-%m-%dT%H:%M:%S")
+def stamp(dt=None):
+    dt = dt or datetime.now(UTC)
+    return dt.astimezone(MSK).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3]
 
 def safe_name(name):
     return re.sub(r"[^0-9A-Za-zА-Яа-яЁё._-]+", "_", name).strip("_") or "channel"
 
 def parse_dt(value):
-    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
     return dt.astimezone(UTC)
 
 def pdt_timezone_info(value):
-    """Extract source-declared timezone offset from PDT (Z, +03:00, etc.)."""
     raw = value.strip()
     dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    offset = dt.utcoffset()
-    if offset is None:
+    off = dt.utcoffset()
+    if off is None:
         return raw, "naive/unspecified", None
-    total = int(offset.total_seconds())
-    sign = "+" if total >= 0 else "-"
-    total = abs(total)
-    hours, remainder = divmod(total, 3600)
-    minutes = remainder // 60
-    return raw, f"UTC{sign}{hours:02d}:{minutes:02d}", int(offset.total_seconds())
+    sec = int(off.total_seconds())
+    sign = "+" if sec >= 0 else "-"
+    sec = abs(sec)
+    hh, rem = divmod(sec, 3600)
+    mm = rem // 60
+    return raw, f"UTC{sign}{hh:02d}:{mm:02d}", int(off.total_seconds())
 
 def read_m3u(path):
     entries, name = [], None
@@ -135,25 +135,23 @@ def read_m3u(path):
     return entries
 
 def resolve_variant(session, url):
-    candidate = url.strip()
-    response = session.get(candidate, timeout=TIMEOUT)
+    response = session.get(url, timeout=TIMEOUT)
     response.raise_for_status()
     body = response.text
     if "#EXT-X-STREAM-INF" not in body:
         if "#EXTINF:" not in body:
             raise RuntimeError("HLS-ответ без EXTINF/STREAM-INF")
-        return candidate
+        return url
     lines = body.splitlines()
     for i, line in enumerate(lines):
         if line.startswith("#EXT-X-STREAM-INF"):
             for nxt in lines[i + 1:]:
                 nxt = nxt.strip()
                 if nxt and not nxt.startswith("#") and ".m3u8" in nxt:
-                    return requests.compat.urljoin(candidate, nxt)
+                    return requests.compat.urljoin(url, nxt)
     raise RuntimeError("В master playlist не найден media playlist")
 
 def measure_edge(session, url):
-    """Получает PDT последнего сегмента + EXTINF; учитывает время HTTP-опроса."""
     started = datetime.now(UTC)
     response = session.get(url, timeout=TIMEOUT)
     response.raise_for_status()
@@ -162,200 +160,247 @@ def measure_edge(session, url):
     pdts = re.findall(r"#EXT-X-PROGRAM-DATE-TIME:\s*(\S+)", body)
     durations = re.findall(r"#EXTINF:\s*([\d.]+)", body)
     if not pdts:
-        raise RuntimeError("PDT отсутствует в media playlist")
+        raise RuntimeError("сервер не отдаёт PROGRAM-DATE-TIME")
     edge = parse_dt(pdts[-1])
-    pdt_raw, pdt_timezone, pdt_offset_sec = pdt_timezone_info(pdts[-1])
+    pdt_raw, pdt_tz, pdt_offset = pdt_timezone_info(pdts[-1])
     if durations:
         edge += timedelta(seconds=float(durations[-1]))
     midpoint = started + (finished - started) / 2
-    age_sec = (midpoint - edge).total_seconds()
-    return edge, age_sec, len(durations), (finished - started).total_seconds(), pdt_raw, pdt_timezone, pdt_offset_sec
+    return {"edge": edge, "age": (midpoint-edge).total_seconds(),
+            "segments": len(durations), "request_sec": (finished-started).total_seconds(),
+            "pdt_raw": pdt_raw, "pdt_timezone": pdt_tz, "pdt_offset_sec": pdt_offset,
+            "sample_utc": midpoint}
 
 def probe(name, url, user_agent=None):
     with requests.Session() as session:
-        session.headers.update(UA)
+        session.headers.update(CHANNEL_UA)
         if user_agent:
             session.headers["User-Agent"] = user_agent
-        resolved = resolve_variant(session, url)
-        edge, age, segments, request_sec, pdt_raw, pdt_timezone, pdt_offset_sec = measure_edge(session, resolved)
-        return {"name": name, "url": url, "edge": edge, "age": age,
-                "segments": segments, "request_sec": request_sec,
-                "pdt_raw": pdt_raw, "pdt_timezone": pdt_timezone,
-                "pdt_offset_sec": pdt_offset_sec}
+        variant = resolve_variant(session, url)
+        result = measure_edge(session, variant)
+        result.update(name=name, url=url, variant=variant)
+        return result
 
-def compare_measurements(target, ref):
-    # Positive seconds: target stream timeline is ahead of reference timeline.
-    return (target["edge"] - ref["edge"]).total_seconds()
+def delta_sec(target, reference):
+    return (target["edge"] - reference["edge"]).total_seconds()
 
-def classify(delta, threshold):
-    if delta >= threshold:
-        return "ОПЕРЕЖЕНИЕ"
-    if delta <= -threshold:
-        return "ОТСТАВАНИЕ"
+def classify(value, threshold):
+    if value > threshold:
+        return "ОПЕРЕЖАЕТ"
+    if value < -threshold:
+        return "ОТСТАЁТ"
     return "В ПРЕДЕЛАХ УСТАВКИ"
 
-def write_headers(writer, file_obj, columns):
-    if file_obj.tell() == 0:
-        writer.writerow(columns)
-        file_obj.flush()
+class DiscreteState:
+    def __init__(self):
+        self.state = None
+    def update(self, new_state):
+        changed = new_state != self.state
+        self.state = new_state
+        return changed
 
-def run_monitor(out_dir, period, slow_period, alarm_sec, stop_event, once=False, samples=15, selected=None):
-    out_dir.mkdir(parents=True, exist_ok=True)
-    fast_file = out_dir / "relative_shift_fast.csv"
-    slow_file = out_dir / "relative_shift_slow.csv"
-    event_file = out_dir / "relative_shift_events.csv"
-    group_file = out_dir / "common_server_shift.csv"
-    channels = [(n, u) for n, u in CHANNELS if selected is None or n == selected]
-    history = []
-    iteration = 0
-    last_alarm = {}
+class ReferenceMonitor:
+    """Параллельное обновление эталонов; workers каналов читают последнее измерение."""
+    def __init__(self, refresh, stop_event, alarm_sec):
+        self.refresh = refresh
+        self.stop_event = stop_event
+        self.alarm_sec = alarm_sec
+        self.lock = threading.Lock()
+        self.snapshot = None
+        self.last_error = None
+        self.thread = threading.Thread(target=self._run, name="WINK-reference", daemon=True)
+    def start(self):
+        self.thread.start()
+    def get(self):
+        with self.lock:
+            return self.snapshot, self.last_error
+    def _run(self):
+        while not self.stop_event.is_set():
+            try:
+                # Wink UA задаётся индивидуально каждому референсу.
+                refs = [probe(n, u, agent) for n, u, agent in REFERENCES]
+                disagreement = abs(delta_sec(refs[0], refs[1]))
+                snap = {"refs": refs, "disagreement": disagreement,
+                        "consistent": disagreement <= self.alarm_sec,
+                        "sample_utc": datetime.now(UTC)}
+                with self.lock:
+                    self.snapshot, self.last_error = snap, None
+                print(f"[{stamp()} МСК] [ЭТАЛОН WINK] +0 PDT={refs[0]['pdt_raw']} ({refs[0]['pdt_timezone']}); "
+                      f"Москва PDT={refs[1]['pdt_raw']} ({refs[1]['pdt_timezone']}); "
+                      f"расхождение edge={disagreement:.3f} с; "
+                      f"{'СОГЛАСОВАНЫ' if snap['consistent'] else 'РАСХОЖДЕНИЕ'}", flush=True)
+            except Exception as exc:
+                with self.lock:
+                    self.last_error = str(exc)
+                print(f"[{stamp()} МСК] [ОШИБКА ЭТАЛОНА WINK] {exc}", flush=True)
+            self.stop_event.wait(self.refresh)
 
-    with open(fast_file, "a", newline="", encoding="utf-8") as ff, \
-         open(slow_file, "a", newline="", encoding="utf-8") as fs, \
-         open(event_file, "a", newline="", encoding="utf-8") as fe, \
-         open(group_file, "a", newline="", encoding="utf-8") as fg:
-        wf, ws, we, wg = csv.writer(ff), csv.writer(fs), csv.writer(fe), csv.writer(fg)
-        write_headers(wf, ff, ["msk", "channel", "ref_primary_delta_sec", "ref_control_delta_sec",
-                               "ref_disagreement_sec", "median_delta_sec", "classification",
-                               "pdt_edge_msk", "source_pdt_timezone", "source_pdt_raw"])
-        write_headers(ws, fs, ["msk", "channel", "mean_delta_sec", "min_delta_sec", "max_delta_sec", "samples"])
-        write_headers(we, fe, ["msk", "channel", "event", "delta_sec", "classification", "note"])
-        write_headers(wg, fg, ["msk", "channels_measured", "common_median_shift_sec", "common_mean_shift_sec",
-                               "common_min_sec", "common_max_sec", "consensus_note"])
-
+def channel_worker(name, url, out_dir, ref_monitor, period, slow_period, alarm_sec,
+                   stop_event, report_flag, once_samples=0):
+    tag = safe_name(name)
+    fast_path = out_dir / f"{tag}_fast.csv"
+    slow_path = out_dir / f"{tag}_slow.csv"
+    event_path = out_dir / f"{tag}_events.csv"
+    history = deque(maxlen=20000)
+    slow_values = []
+    link_state, pdt_state, alarm_state, ref_state = (DiscreteState() for _ in range(4))
+    fast_elapsed = slow_elapsed = 0.0
+    successful_samples = 0
+    report_seen_mtime = None
+    with open(fast_path, "a", newline="", encoding="utf-8") as ffast, \
+         open(slow_path, "a", newline="", encoding="utf-8") as fslow, \
+         open(event_path, "a", newline="", encoding="utf-8") as fevent:
+        wf, ws, we = csv.writer(ffast), csv.writer(fslow), csv.writer(fevent)
+        if ffast.tell() == 0:
+            wf.writerow(["msk", "utc", "channel", "lead_sec", "reference_disagreement_sec", "classification", "target_edge_utc", "target_pdt_timezone", "target_pdt_raw", "reference_edge_utc", "reference_pdt_timezone", "reference_pdt_raw", "wink_ua_reference"])
+        if fslow.tell() == 0:
+            ws.writerow(["msk", "channel", "mean_lead_sec", "min_lead_sec", "max_lead_sec", "samples"])
+        if fevent.tell() == 0:
+            we.writerow(["msk", "channel", "event", "state", "lead_sec", "note"])
         next_fast = time.monotonic()
-        next_slow = time.monotonic()
-        per_channel_values = {name: [] for name, _ in channels}
-
+        next_slow = time.monotonic() + slow_period
+        iteration = 0
         while not stop_event.is_set():
             iteration += 1
-            now_s = stamp()
-            try:
-                # Сначала замеряются оба эталона; каждый цикл независимо проверяет их.
-                refs = [probe(n, u, agent) for n, u, agent in REFERENCES]
-                ref_disagreement = compare_measurements(refs[0], refs[1])
-                ref_ok = abs(ref_disagreement) <= alarm_sec
-                print(f"[{now_s} МСК] [КОНТРОЛЬ ЭТАЛОНОВ] "
-                      f"Первый(+0) PDT-TZ={refs[0]['pdt_timezone']} ({refs[0]['pdt_raw']}); "
-                      f"Москва PDT-TZ={refs[1]['pdt_timezone']} ({refs[1]['pdt_raw']}); "
-                      f"разница edge={ref_disagreement:+.3f} с; "
-                      f"{'СОГЛАСОВАНЫ' if ref_ok else 'РАСХОЖДЕНИЕ'}", flush=True)
-            except Exception as exc:
-                print(f"[{now_s} МСК] [ОШИБКА ЭТАЛОНА] {exc}; цикл без измерений каналов", flush=True)
-                if once and iteration >= samples:
-                    break
+            now_msk = stamp()
+            snap, ref_error = ref_monitor.get()
+            if snap is None:
+                state = f"нет эталона: {ref_error or 'ожидание первого замера'}"
+                if link_state.update(state):
+                    we.writerow([now_msk, name, "эталон", state, "", "ожидание Wink PDT"]); fevent.flush()
                 stop_event.wait(period)
                 continue
-
-            deltas_for_group = []
-            successful = 0
-            for name, url in channels:
-                if stop_event.is_set():
+            if not snap["consistent"]:
+                state = f"расхождение эталонов {snap['disagreement']:.3f} с"
+                if ref_state.update(state):
+                    we.writerow([now_msk, name, "контроль эталонов", state, "", "замер канала продолжен, достоверность снижена"]); fevent.flush()
+            else:
+                if ref_state.update("согласованы"):
+                    we.writerow([now_msk, name, "контроль эталонов", "согласованы", "", "эталонная пара Wink"]); fevent.flush()
+            try:
+                target = probe(name, url)
+                refs = snap["refs"]
+                d0 = delta_sec(target, refs[0])
+                d1 = delta_sec(target, refs[1])
+                lead = statistics.median([d0, d1])
+                classification = classify(lead, alarm_sec)
+                now_utc = datetime.now(UTC)
+                if link_state.update("норма"):
+                    we.writerow([now_msk, name, "связь", "восстановлена", f"{lead:+.3f}", "измерение Flussonic восстановлено"]); fevent.flush()
+                if pdt_state.update("PDT есть"):
+                    we.writerow([now_msk, name, "PDT", "восстановлен", f"{lead:+.3f}", target["pdt_raw"]]); fevent.flush()
+                new_alarm = "тревога" if abs(lead) > alarm_sec else "норма"
+                if alarm_state.update(new_alarm):
+                    we.writerow([now_msk, name, "тревога_уставка", new_alarm, f"{lead:+.3f}", f"порог ±{alarm_sec:g} с; {classification}"]); fevent.flush()
+                    if new_alarm == "тревога":
+                        pred = out_dir / f"{tag}_predyst_{now_utc.astimezone(MSK):%Y%m%d_%H%M%S}.csv"
+                        with open(pred, "w", newline="", encoding="utf-8") as fp:
+                            wp = csv.writer(fp)
+                            wp.writerow(["utc", "msk", "lead_sec", "classification"])
+                            for t, val, cls in history:
+                                wp.writerow([t.strftime("%Y-%m-%dT%H:%M:%SZ"), t.astimezone(MSK).strftime("%H:%M:%S.%f")[:-3], f"{val:.3f}", cls])
+                        print(f"[{now_msk} МСК] ДРЕГ: тревога; предыстория {MAX_BACK_HISTORY_SEC} с -> {pred.name}", flush=True)
+                if time.monotonic() >= next_fast:
+                    wf.writerow([now_msk, now_utc.strftime("%Y-%m-%dT%H:%M:%S.%fZ"), name, f"{lead:+.3f}", f"{snap['disagreement']:.3f}", classification,
+                                 target["edge"].strftime("%Y-%m-%dT%H:%M:%S.%fZ"), target["pdt_timezone"], target["pdt_raw"],
+                                 statistics.median([r["edge"] for r in refs]).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                                 refs[0]["pdt_timezone"], refs[0]["pdt_raw"], REFERENCES[0][2]])
+                    ffast.flush()
+                    history.append((now_utc, lead, classification))
+                    history = deque(((t, v, c) for t, v, c in history if (now_utc-t).total_seconds() <= MAX_BACK_HISTORY_SEC), maxlen=20000)
+                    next_fast = time.monotonic() + period
+                slow_values.append(lead)
+                if time.monotonic() >= next_slow:
+                    if slow_values:
+                        ws.writerow([now_msk, name, f"{statistics.mean(slow_values):+.3f}", f"{min(slow_values):+.3f}", f"{max(slow_values):+.3f}", len(slow_values)])
+                        fslow.flush()
+                    slow_values = []
+                    next_slow = time.monotonic() + slow_period
+                if report_flag.exists():
+                    try:
+                        flag_mtime = report_flag.stat().st_mtime_ns
+                    except OSError:
+                        flag_mtime = None
+                    if flag_mtime is not None and flag_mtime != report_seen_mtime:
+                        report_seen_mtime = flag_mtime
+                        pts = list(history)
+                        report = out_dir / f"{tag}_report_{now_utc.astimezone(MSK):%Y%m%d_%H%M%S}.txt"
+                        with open(report, "w", encoding="utf-8") as fr:
+                            fr.write(f"Отчёт ДРЕГ СЦК СКАЛА — {name}\nна {now_msk} МСК\n\n")
+                            fr.write(f"Эталон: Rostelecom Wink Первый канал (+0), UA={REFERENCES[0][2]}\n")
+                            fr.write(f"Контроль: Первый канал Москва, UA={REFERENCES[1][2]}\n")
+                            fr.write(f"Расхождение эталонов: {snap['disagreement']:.3f} с; статус: {'согласованы' if snap['consistent'] else 'расходятся'}\n")
+                            if pts:
+                                vals = [v for _, v, _ in pts]
+                                fr.write(f"Точек предыстории: {len(vals)}\nТекущий lead: {lead:+.3f} с\nСредний lead: {statistics.mean(vals):+.3f} с\nMin/Max: {min(vals):+.3f} / {max(vals):+.3f} с\nСостояние: {classification}\n")
+                        print(f"[{now_msk} МСК] отчёт по вызову -> {report.name}", flush=True)
+                print(f"[{now_msk} МСК] [ИЗМЕРЕНО] {name}: lead={lead:+.3f} с; {classification}; "
+                      f"край Flussonic={target['edge'].astimezone(MSK):%H:%M:%S.%f} МСК; "
+                      f"край Wink={statistics.median([r['edge'] for r in refs]).astimezone(MSK):%H:%M:%S.%f} МСК; "
+                      f"эталонное расхождение={snap['disagreement']:.3f} с; PDT-TZ={target['pdt_timezone']}", flush=True)
+                successful_samples += 1
+                if once_samples and successful_samples >= once_samples:
                     break
-                try:
-                    target = probe(name, url)
-                    d_primary = compare_measurements(target, refs[0])
-                    d_control = compare_measurements(target, refs[1])
-                    median_delta = statistics.median([d_primary, d_control])
-                    status = classify(median_delta, alarm_sec)
-                    disagreement = abs(d_primary - d_control)
-                    successful += 1
-                    deltas_for_group.append(median_delta)
-                    per_channel_values[name].append(median_delta)
-
-                    if status != last_alarm.get(name, "норма"):
-                        we.writerow([now_s, name, status, f"{median_delta:+.3f}",
-                                     status, f"межэталонное расхождение={disagreement:.3f} с"])
-                        fe.flush()
-                        last_alarm[name] = status
-
-                    print(f"[{now_s} МСК] [ИЗМЕРЕНО] {name}: "
-                          f"относительно Первого(+0)={d_primary:+.3f} с; "
-                          f"относительно Москвы={d_control:+.3f} с; "
-                          f"медиана={median_delta:+.3f} с ({status}); "
-                          f"край={target['edge'].astimezone(MSK):%H:%M:%S} МСК; "
-                          f"PDT-TZ={target['pdt_timezone']} ({target['pdt_raw']}); "
-                          f"сегментов={target['segments']}; "
-                          f"эталоны={'согласованы' if ref_ok else 'расходятся'}", flush=True)
-
-                    if time.monotonic() >= next_fast:
-                        wf.writerow([now_s, name, f"{d_primary:+.3f}", f"{d_control:+.3f}",
-                                     f"{disagreement:.3f}", f"{median_delta:+.3f}", status,
-                                     target["edge"].astimezone(MSK).isoformat(),
-                                     target["pdt_timezone"], target["pdt_raw"]])
-                        ff.flush()
-                except Exception as exc:
-                    print(f"[{now_s} МСК] [ОШИБКА] {name}: {exc}", flush=True)
-
-            if deltas_for_group:
-                common_median = statistics.median(deltas_for_group)
-                common_mean = statistics.mean(deltas_for_group)
-                note = ("кандидат общего сдвига; PDT сравнение" if ref_ok
-                        else "низкая достоверность: эталоны не согласованы")
-                wg.writerow([now_s, successful, f"{common_median:+.3f}", f"{common_mean:+.3f}",
-                             f"{min(deltas_for_group):+.3f}", f"{max(deltas_for_group):+.3f}", note])
-                fg.flush()
-                print(f"[{now_s} МСК] [ОЦЕНКА ГРУППЫ] каналов={successful}; "
-                      f"общая медиана={common_median:+.3f} с; "
-                      f"разброс={min(deltas_for_group):+.3f}..{max(deltas_for_group):+.3f} с; {note}",
-                      flush=True)
-
-            if time.monotonic() >= next_slow:
-                for name, vals in per_channel_values.items():
-                    if vals:
-                        ws.writerow([now_s, name, f"{statistics.mean(vals):+.3f}",
-                                     f"{min(vals):+.3f}", f"{max(vals):+.3f}", len(vals)])
-                fs.flush()
-                next_slow = time.monotonic() + slow_period
-            next_fast = time.monotonic() + period
-
-            if once and iteration >= samples:
-                break
+            except Exception as exc:
+                if link_state.update(f"ошибка измерения: {exc}"):
+                    we.writerow([now_msk, name, "связь", "ошибка измерения", "", str(exc)]); fevent.flush()
+                if pdt_state.update("PDT отсутствует"):
+                    we.writerow([now_msk, name, "PDT", "отсутствует", "", str(exc)]); fevent.flush()
+                print(f"[{now_msk} МСК] [ОШИБКА] {name}: {exc}", flush=True)
             stop_event.wait(period)
 
-    print(f"[ЗАВЕРШЕНО] Журналы записаны в {out_dir}", flush=True)
-
 def main():
-    parser = argparse.ArgumentParser(description="ДРЕГ СЦК «СКАЛА» — относительное сравнение IPTV с московскими эталонами")
-    parser.add_argument("--out-dir", default="OZR_SKALA")
-    parser.add_argument("--period", type=float, default=FAST_PERIOD)
-    parser.add_argument("--slow-period", type=float, default=SLOW_PERIOD)
-    parser.add_argument("--alarm-sec", type=float, default=ALARM_SEC,
-                        help="порог классификации относительного смещения, секунды")
-    parser.add_argument("--m3u", help="внешний M3U вместо встроенного набора каналов")
-    parser.add_argument("--once", action="store_true", help="ограниченная серия замеров")
-    parser.add_argument("--samples", type=int, default=15)
-    parser.add_argument("--channel", help="точное имя одного канала")
-    args = parser.parse_args()
-    if args.period <= 0 or args.slow_period <= 0 or args.samples <= 0 or args.alarm_sec < 0:
-        parser.error("period/slow-period/samples должны быть > 0; alarm-sec >= 0")
-
-    global CHANNELS
-    if args.m3u:
-        CHANNELS = read_m3u(args.m3u)
+    ap = argparse.ArgumentParser(description="ДРЕГ СЦК СКАЛА: Flussonic относительно эталона Rostelecom Wink")
+    ap.add_argument("--out-dir", default="OZR_SKALA")
+    ap.add_argument("--period", type=float, default=FAST_PERIOD)
+    ap.add_argument("--slow-period", type=float, default=SLOW_PERIOD)
+    ap.add_argument("--alarm-sec", type=float, default=ALARM_SEC)
+    ap.add_argument("--reference-period", type=float, default=REFERENCE_REFRESH)
+    ap.add_argument("--m3u", help="M3U список каналов вместо встроенного набора")
+    ap.add_argument("--channel", help="точное имя одного канала")
+    ap.add_argument("--once", action="store_true", help="ограниченный замер (по умолчанию 5 выборок на канал)")
+    ap.add_argument("--samples", type=int, default=5)
+    args = ap.parse_args()
+    if min(args.period, args.slow_period, args.reference_period, args.samples) <= 0 or args.alarm_sec < 0:
+        ap.error("period/slow-period/reference-period/samples должны быть > 0; alarm-sec >= 0")
+    channels = read_m3u(args.m3u) if args.m3u else list(CHANNELS)
     if args.channel:
-        CHANNELS = [(n, u) for n, u in CHANNELS if n == args.channel]
-    if not CHANNELS:
-        parser.error("список каналов пуст или имя канала не найдено")
-
-    print("ДРЕГ СЦК «СКАЛА» — ОЗР / МОСКВА (+0) / ОТНОСИТЕЛЬНЫЙ ИЗМЕРИТЕЛЬ", flush=True)
-    print(f"Каналов: {len(CHANNELS)}; эталонов: {len(REFERENCES)}; "
-          f"опрос={args.period:g} с; порог={args.alarm_sec:g} с", flush=True)
-    print("[ПРИНЦИП] Дельта = PDT edge исследуемого канала − PDT edge эталона. "
-          "PDT-TZ извлекается непосредственно из PROGRAM-DATE-TIME. "
-          "Положительное значение означает опережение временной шкалы потока.", flush=True)
-    print("[ОГРАНИЧЕНИЕ] PDT дает относительное сравнение HLS timeline; "
-          "программу по названию не распознаёт.", flush=True)
-
+        channels = [(n, u) for n, u in channels if n == args.channel]
+    if not channels:
+        ap.error("список каналов пуст или имя канала не найдено")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    print("ДРЕГ СЦК «СКАЛА» — ОЗР / ЭТАЛОН ROSTELECOM WINK / FLUSSONIC", flush=True)
+    print(f"Каналов: {len(channels)}; эталонов: {len(REFERENCES)}; FAST={args.period:g} с; SLOW={args.slow_period:g} с; уставка=±{args.alarm_sec:g} с", flush=True)
+    print("[ПРИНЦИП] lead = PDT-edge Flussonic − PDT-edge Wink reference; обе временные метки нормализуются в UTC.", flush=True)
     stop_event = threading.Event()
     def stop_handler(*_):
         print("\n[ОПЕРАТОР] Сигнал остановки; завершаем монитор.", flush=True)
         stop_event.set()
     signal.signal(signal.SIGINT, stop_handler)
     signal.signal(signal.SIGTERM, stop_handler)
-
-    run_monitor(Path(args.out_dir), args.period, args.slow_period, args.alarm_sec,
-                stop_event, args.once, args.samples, args.channel)
+    ref_monitor = ReferenceMonitor(args.reference_period, stop_event, args.alarm_sec)
+    ref_monitor.start()
+    report_flag = out_dir / "report.now"
+    threads = []
+    for name, url in channels:
+        t = threading.Thread(target=channel_worker,
+            args=(name, url, out_dir, ref_monitor, args.period, args.slow_period, args.alarm_sec,
+                  stop_event, report_flag, args.samples if args.once else 0),
+            name=f"DREG-{safe_name(name)}", daemon=True)
+        threads.append(t)
+        t.start()
+    try:
+        while any(t.is_alive() for t in threads) and not stop_event.is_set():
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        stop_event.set()
+    finally:
+        stop_event.set()
+        for t in threads:
+            t.join(timeout=3)
+        ref_monitor.thread.join(timeout=3)
+    print(f"[ЗАВЕРШЕНО] Журналы записаны в {out_dir}", flush=True)
 
 if __name__ == "__main__":
     main()
