@@ -1,0 +1,116 @@
+name: NEWYEAR HLS — Phoenix 89S
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: newyear-hls-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-hls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Pillow
+        run: |
+          python -m pip install --upgrade pip
+          pip install "Pillow>=10.0.0,<13.0.0"
+
+      - name: Verify script
+        run: |
+          test -f Efir/hls_erir.py
+          python -m py_compile Efir/hls_erir.py
+          ffmpeg -version
+
+      - name: Prepare directories
+        run: |
+          mkdir -p Efir/hls
+          mkdir -p HLS
+
+      - name: Start HLS generator
+        run: |
+          cd Efir
+          python -u hls_erir.py --no-http &
+          echo $! > ../newyear.pid
+
+      - name: Generate HLS stream
+        run: |
+          sleep 21000
+
+      - name: Stop generator
+        if: always()
+        run: |
+          if [ -f newyear.pid ]; then
+            kill -TERM "$(cat newyear.pid)" || true
+          fi
+          sleep 5
+
+      - name: Publish HLS to repository
+        if: always()
+        run: |
+          mkdir -p HLS
+
+          if [ ! -s Efir/hls/stream.m3u8 ]; then
+            echo "ERROR: HLS playlist not found"
+            exit 1
+          fi
+
+          cp -f Efir/hls/stream.m3u8 HLS/
+          cp -f Efir/hls/*.ts HLS/ 2>/dev/null || true
+
+          echo "Published HLS files:"
+          ls -lah HLS/
+
+      - name: Validate HLS playlist
+        if: always()
+        run: |
+          test -s HLS/stream.m3u8
+          grep -q "#EXTM3U" HLS/stream.m3u8
+          grep -q "#EXTINF" HLS/stream.m3u8
+          echo "HLS playlist validation OK"
+
+      - name: Commit and push HLS
+        if: always()
+        run: |
+          git config user.name "Phoenix 89S HLS Bot"
+          git config user.email "phoenix89s-bot@users.noreply.github.com"
+
+          git add HLS/
+
+          if git diff --cached --quiet; then
+            echo "No HLS changes to publish"
+          else
+            git commit -m "Publish NEWYEAR HLS stream"
+            git push origin HEAD:main
+          fi
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEWYEAR-HLS-DIAGNOSTICS
+          path: |
+            Efir/ffmpeg-newyear.log
+            HLS/
+          if-no-files-found: warn
+          retention-days: 3
