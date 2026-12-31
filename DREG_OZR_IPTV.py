@@ -107,6 +107,20 @@ def parse_dt(value):
         dt = dt.replace(tzinfo=UTC)
     return dt.astimezone(UTC)
 
+def pdt_timezone_info(value):
+    """Extract source-declared timezone offset from PDT (Z, +03:00, etc.)."""
+    raw = value.strip()
+    dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    offset = dt.utcoffset()
+    if offset is None:
+        return raw, "naive/unspecified", None
+    total = int(offset.total_seconds())
+    sign = "+" if total >= 0 else "-"
+    total = abs(total)
+    hours, remainder = divmod(total, 3600)
+    minutes = remainder // 60
+    return raw, f"UTC{sign}{hours:02d}:{minutes:02d}", int(offset.total_seconds())
+
 def read_m3u(path):
     entries, name = [], None
     with open(path, encoding="utf-8-sig") as f:
@@ -150,13 +164,12 @@ def measure_edge(session, url):
     if not pdts:
         raise RuntimeError("PDT отсутствует в media playlist")
     edge = parse_dt(pdts[-1])
+    pdt_raw, pdt_timezone, pdt_offset_sec = pdt_timezone_info(pdts[-1])
     if durations:
         edge += timedelta(seconds=float(durations[-1]))
     midpoint = started + (finished - started) / 2
-    # age относительно середины HTTP запроса. Для сравнений каналов это снижает
-    # систематическую ошибку из-за разной задержки ответа.
     age_sec = (midpoint - edge).total_seconds()
-    return edge, age_sec, len(durations), (finished - started).total_seconds()
+    return edge, age_sec, len(durations), (finished - started).total_seconds(), pdt_raw, pdt_timezone, pdt_offset_sec
 
 def probe(name, url, user_agent=None):
     with requests.Session() as session:
@@ -164,9 +177,11 @@ def probe(name, url, user_agent=None):
         if user_agent:
             session.headers["User-Agent"] = user_agent
         resolved = resolve_variant(session, url)
-        edge, age, segments, request_sec = measure_edge(session, resolved)
+        edge, age, segments, request_sec, pdt_raw, pdt_timezone, pdt_offset_sec = measure_edge(session, resolved)
         return {"name": name, "url": url, "edge": edge, "age": age,
-                "segments": segments, "request_sec": request_sec}
+                "segments": segments, "request_sec": request_sec,
+                "pdt_raw": pdt_raw, "pdt_timezone": pdt_timezone,
+                "pdt_offset_sec": pdt_offset_sec}
 
 def compare_measurements(target, ref):
     # Positive seconds: target stream timeline is ahead of reference timeline.
@@ -201,7 +216,8 @@ def run_monitor(out_dir, period, slow_period, alarm_sec, stop_event, once=False,
          open(group_file, "a", newline="", encoding="utf-8") as fg:
         wf, ws, we, wg = csv.writer(ff), csv.writer(fs), csv.writer(fe), csv.writer(fg)
         write_headers(wf, ff, ["msk", "channel", "ref_primary_delta_sec", "ref_control_delta_sec",
-                               "ref_disagreement_sec", "median_delta_sec", "classification", "pdt_edge_msk"])
+                               "ref_disagreement_sec", "median_delta_sec", "classification",
+                               "pdt_edge_msk", "source_pdt_timezone", "source_pdt_raw"])
         write_headers(ws, fs, ["msk", "channel", "mean_delta_sec", "min_delta_sec", "max_delta_sec", "samples"])
         write_headers(we, fe, ["msk", "channel", "event", "delta_sec", "classification", "note"])
         write_headers(wg, fg, ["msk", "channels_measured", "common_median_shift_sec", "common_mean_shift_sec",
@@ -220,7 +236,9 @@ def run_monitor(out_dir, period, slow_period, alarm_sec, stop_event, once=False,
                 ref_disagreement = compare_measurements(refs[0], refs[1])
                 ref_ok = abs(ref_disagreement) <= alarm_sec
                 print(f"[{now_s} МСК] [КОНТРОЛЬ ЭТАЛОНОВ] "
-                      f"Первый(+0) vs Москва={ref_disagreement:+.3f} с; "
+                      f"Первый(+0) PDT-TZ={refs[0]['pdt_timezone']} ({refs[0]['pdt_raw']}); "
+                      f"Москва PDT-TZ={refs[1]['pdt_timezone']} ({refs[1]['pdt_raw']}); "
+                      f"разница edge={ref_disagreement:+.3f} с; "
                       f"{'СОГЛАСОВАНЫ' if ref_ok else 'РАСХОЖДЕНИЕ'}", flush=True)
             except Exception as exc:
                 print(f"[{now_s} МСК] [ОШИБКА ЭТАЛОНА] {exc}; цикл без измерений каналов", flush=True)
@@ -256,13 +274,15 @@ def run_monitor(out_dir, period, slow_period, alarm_sec, stop_event, once=False,
                           f"относительно Москвы={d_control:+.3f} с; "
                           f"медиана={median_delta:+.3f} с ({status}); "
                           f"край={target['edge'].astimezone(MSK):%H:%M:%S} МСК; "
+                          f"PDT-TZ={target['pdt_timezone']} ({target['pdt_raw']}); "
                           f"сегментов={target['segments']}; "
                           f"эталоны={'согласованы' if ref_ok else 'расходятся'}", flush=True)
 
                     if time.monotonic() >= next_fast:
                         wf.writerow([now_s, name, f"{d_primary:+.3f}", f"{d_control:+.3f}",
                                      f"{disagreement:.3f}", f"{median_delta:+.3f}", status,
-                                     target["edge"].astimezone(MSK).isoformat()])
+                                     target["edge"].astimezone(MSK).isoformat(),
+                                     target["pdt_timezone"], target["pdt_raw"]])
                         ff.flush()
                 except Exception as exc:
                     print(f"[{now_s} МСК] [ОШИБКА] {name}: {exc}", flush=True)
@@ -322,6 +342,7 @@ def main():
     print(f"Каналов: {len(CHANNELS)}; эталонов: {len(REFERENCES)}; "
           f"опрос={args.period:g} с; порог={args.alarm_sec:g} с", flush=True)
     print("[ПРИНЦИП] Дельта = PDT edge исследуемого канала − PDT edge эталона. "
+          "PDT-TZ извлекается непосредственно из PROGRAM-DATE-TIME. "
           "Положительное значение означает опережение временной шкалы потока.", flush=True)
     print("[ОГРАНИЧЕНИЕ] PDT дает относительное сравнение HLS timeline; "
           "программу по названию не распознаёт.", flush=True)
