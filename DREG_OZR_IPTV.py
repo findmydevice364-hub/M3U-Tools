@@ -37,6 +37,8 @@ SLOW_PERIOD = 10.0
 MAX_BACK_HISTORY_SEC = 600
 ALARM_SEC = 90.0
 REFERENCE_REFRESH = 2.0
+REFERENCE_TOLERANCE_SEC = 10.0  # допустимое расхождение двух эталонных PDT-edge
+REFERENCE_MAX_AGE_MULTIPLIER = 3.0
 REFERENCES = [
     ("Первый канал (+0) [ЭТАЛОН]", "https://zabava-htlive.cdn.ngenix.net/hls/CH_1TVSD/variant.m3u8",
      "WINK/1.40.1 (AndroidTV/9) HlsWinkPlayer"),
@@ -171,15 +173,32 @@ def measure_edge(session, url):
             "pdt_raw": pdt_raw, "pdt_timezone": pdt_tz, "pdt_offset_sec": pdt_offset,
             "sample_utc": midpoint}
 
-def probe(name, url, user_agent=None):
-    with requests.Session() as session:
+def probe(name, url, user_agent=None, session=None, variant_cache=None):
+    """Снять PDT-edge; session/cache переиспользуются в долгоживущем worker."""
+    owns_session = session is None
+    if owns_session:
+        session = requests.Session()
         session.headers.update(CHANNEL_UA)
-        if user_agent:
-            session.headers["User-Agent"] = user_agent
-        variant = resolve_variant(session, url)
+    if user_agent:
+        session.headers["User-Agent"] = user_agent
+    cache_key = url
+    try:
+        if variant_cache is not None and cache_key in variant_cache:
+            variant = variant_cache[cache_key]
+        else:
+            variant = resolve_variant(session, url)
+            if variant_cache is not None:
+                variant_cache[cache_key] = variant
         result = measure_edge(session, variant)
         result.update(name=name, url=url, variant=variant)
         return result
+    except Exception:
+        if variant_cache is not None:
+            variant_cache.pop(cache_key, None)
+        raise
+    finally:
+        if owns_session:
+            session.close()
 
 def delta_sec(target, reference):
     return (target["edge"] - reference["edge"]).total_seconds()
@@ -200,40 +219,58 @@ class DiscreteState:
         return changed
 
 class ReferenceMonitor:
-    """Параллельное обновление эталонов; workers каналов читают последнее измерение."""
-    def __init__(self, refresh, stop_event, alarm_sec):
+    """Отдельный worker эталонного Wink с persistent sessions и freshness timestamp."""
+    def __init__(self, refresh, stop_event, tolerance_sec=REFERENCE_TOLERANCE_SEC):
         self.refresh = refresh
         self.stop_event = stop_event
-        self.alarm_sec = alarm_sec
+        self.tolerance_sec = tolerance_sec
         self.lock = threading.Lock()
         self.snapshot = None
         self.last_error = None
         self.thread = threading.Thread(target=self._run, name="WINK-reference", daemon=True)
+
     def start(self):
         self.thread.start()
+
     def get(self):
         with self.lock:
             return self.snapshot, self.last_error
+
     def _run(self):
-        while not self.stop_event.is_set():
-            try:
-                # Wink UA задаётся индивидуально каждому референсу.
-                refs = [probe(n, u, agent) for n, u, agent in REFERENCES]
-                disagreement = abs(delta_sec(refs[0], refs[1]))
-                snap = {"refs": refs, "disagreement": disagreement,
-                        "consistent": disagreement <= self.alarm_sec,
-                        "sample_utc": datetime.now(UTC)}
-                with self.lock:
-                    self.snapshot, self.last_error = snap, None
-                print(f"[{stamp()} МСК] [ЭТАЛОН WINK] +0 PDT={refs[0]['pdt_raw']} ({refs[0]['pdt_timezone']}); "
-                      f"Москва PDT={refs[1]['pdt_raw']} ({refs[1]['pdt_timezone']}); "
-                      f"расхождение edge={disagreement:.3f} с; "
-                      f"{'СОГЛАСОВАНЫ' if snap['consistent'] else 'РАСХОЖДЕНИЕ'}", flush=True)
-            except Exception as exc:
-                with self.lock:
-                    self.last_error = str(exc)
-                print(f"[{stamp()} МСК] [ОШИБКА ЭТАЛОНА WINK] {exc}", flush=True)
-            self.stop_event.wait(self.refresh)
+        sessions, caches = {}, {}
+        try:
+            for name, url, agent in REFERENCES:
+                sess = requests.Session()
+                sess.headers.update(CHANNEL_UA)
+                sess.headers["User-Agent"] = agent
+                sessions[name] = sess
+                caches[name] = {}
+            while not self.stop_event.is_set():
+                try:
+                    refs = [probe(name, url, agent, session=sessions[name],
+                                  variant_cache=caches[name])
+                            for name, url, agent in REFERENCES]
+                    disagreement = abs(delta_sec(refs[0], refs[1]))
+                    completed = datetime.now(UTC)
+                    snap = {"refs": refs, "disagreement": disagreement,
+                            "consistent": disagreement <= self.tolerance_sec,
+                            "sample_utc": completed,
+                            "tolerance_sec": self.tolerance_sec}
+                    with self.lock:
+                        self.snapshot, self.last_error = snap, None
+                    print(f"[{stamp(completed)} МСК] [ЭТАЛОН WINK] +0 PDT={refs[0]['pdt_raw']} "
+                          f"({refs[0]['pdt_timezone']}); Москва PDT={refs[1]['pdt_raw']} "
+                          f"({refs[1]['pdt_timezone']}); расхождение={disagreement:.3f} с; "
+                          f"допуск={self.tolerance_sec:.1f} с; "
+                          f"{'СОГЛАСОВАНЫ' if snap['consistent'] else 'РАСХОЖДЕНИЕ'}", flush=True)
+                except Exception as exc:
+                    with self.lock:
+                        self.last_error = str(exc)
+                    print(f"[{stamp()} МСК] [ОШИБКА ЭТАЛОНА WINK] {exc}", flush=True)
+                self.stop_event.wait(self.refresh)
+        finally:
+            for sess in sessions.values():
+                sess.close()
 
 def channel_worker(name, url, out_dir, ref_monitor, period, slow_period, alarm_sec,
                    stop_event, report_flag, once_samples=0):
@@ -247,6 +284,9 @@ def channel_worker(name, url, out_dir, ref_monitor, period, slow_period, alarm_s
     fast_elapsed = slow_elapsed = 0.0
     successful_samples = 0
     report_seen_mtime = None
+    session = requests.Session()
+    session.headers.update(CHANNEL_UA)
+    variant_cache = {}
     with open(fast_path, "a", newline="", encoding="utf-8") as ffast, \
          open(slow_path, "a", newline="", encoding="utf-8") as fslow, \
          open(event_path, "a", newline="", encoding="utf-8") as fevent:
@@ -264,21 +304,30 @@ def channel_worker(name, url, out_dir, ref_monitor, period, slow_period, alarm_s
             iteration += 1
             now_msk = stamp()
             snap, ref_error = ref_monitor.get()
-            if snap is None:
-                state = f"нет эталона: {ref_error or 'ожидание первого замера'}"
+            max_ref_age = max(REFERENCE_MAX_AGE_MULTIPLIER * ref_monitor.refresh, 5.0)
+            ref_age = ((datetime.now(UTC) - snap["sample_utc"]).total_seconds()
+                       if snap is not None else float("inf"))
+            if snap is None or ref_age > max_ref_age:
+                state = (f"нет эталона: {ref_error or 'ожидание первого замера'}" if snap is None
+                         else f"эталон устарел: age={ref_age:.1f} с")
                 if link_state.update(state):
-                    we.writerow([now_msk, name, "эталон", state, "", "ожидание Wink PDT"]); fevent.flush()
+                    we.writerow([now_msk, name, "эталон", state, "",
+                                 "измерение заблокировано; delta не подменяется нулём"]); fevent.flush()
                 stop_event.wait(period)
                 continue
             if not snap["consistent"]:
-                state = f"расхождение эталонов {snap['disagreement']:.3f} с"
+                state = (f"эталоны расходятся {snap['disagreement']:.3f} с "
+                         f"(допуск {snap['tolerance_sec']:.1f} с)")
                 if ref_state.update(state):
-                    we.writerow([now_msk, name, "контроль эталонов", state, "", "замер канала продолжен, достоверность снижена"]); fevent.flush()
-            else:
-                if ref_state.update("согласованы"):
-                    we.writerow([now_msk, name, "контроль эталонов", "согласованы", "", "эталонная пара Wink"]); fevent.flush()
+                    we.writerow([now_msk, name, "контроль эталонов", state, "",
+                                 "измерение заблокировано до согласования Wink PDT"]); fevent.flush()
+                stop_event.wait(period)
+                continue
+            if ref_state.update("согласованы"):
+                we.writerow([now_msk, name, "контроль эталонов", "согласованы", "",
+                             f"пара Wink; расхождение {snap['disagreement']:.3f} с"]); fevent.flush()
             try:
-                target = probe(name, url)
+                target = probe(name, url, session=session, variant_cache=variant_cache)
                 refs = snap["refs"]
                 d0 = delta_sec(target, refs[0])
                 d1 = delta_sec(target, refs[1])
@@ -348,6 +397,7 @@ def channel_worker(name, url, out_dir, ref_monitor, period, slow_period, alarm_s
                     we.writerow([now_msk, name, "PDT", "отсутствует", "", str(exc)]); fevent.flush()
                 print(f"[{now_msk} МСК] [ОШИБКА] {name}: {exc}", flush=True)
             stop_event.wait(period)
+    session.close()
 
 def main():
     ap = argparse.ArgumentParser(description="ДРЕГ СЦК СКАЛА: Flussonic относительно эталона Rostelecom Wink")
@@ -356,13 +406,15 @@ def main():
     ap.add_argument("--slow-period", type=float, default=SLOW_PERIOD)
     ap.add_argument("--alarm-sec", type=float, default=ALARM_SEC)
     ap.add_argument("--reference-period", type=float, default=REFERENCE_REFRESH)
+    ap.add_argument("--reference-tolerance", type=float, default=REFERENCE_TOLERANCE_SEC,
+                    help="допустимое расхождение PDT-edge двух Wink эталонов, с")
     ap.add_argument("--m3u", help="M3U список каналов вместо встроенного набора")
     ap.add_argument("--channel", help="точное имя одного канала")
     ap.add_argument("--once", action="store_true", help="ограниченный замер (по умолчанию 5 выборок на канал)")
     ap.add_argument("--samples", type=int, default=5)
     args = ap.parse_args()
-    if min(args.period, args.slow_period, args.reference_period, args.samples) <= 0 or args.alarm_sec < 0:
-        ap.error("period/slow-period/reference-period/samples должны быть > 0; alarm-sec >= 0")
+    if min(args.period, args.slow_period, args.reference_period, args.samples) <= 0 or args.alarm_sec < 0 or args.reference_tolerance < 0:
+        ap.error("period/slow-period/reference-period/samples должны быть > 0; alarm-sec/reference-tolerance >= 0")
     channels = read_m3u(args.m3u) if args.m3u else list(CHANNELS)
     if args.channel:
         channels = [(n, u) for n, u in channels if n == args.channel]
@@ -371,7 +423,7 @@ def main():
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     print("ДРЕГ СЦК «СКАЛА» — ОЗР / ЭТАЛОН ROSTELECOM WINK / FLUSSONIC", flush=True)
-    print(f"Каналов: {len(channels)}; эталонов: {len(REFERENCES)}; FAST={args.period:g} с; SLOW={args.slow_period:g} с; уставка=±{args.alarm_sec:g} с", flush=True)
+    print(f"Каналов: {len(channels)}; эталонов: {len(REFERENCES)}; FAST={args.period:g} с; SLOW={args.slow_period:g} с; уставка=±{args.alarm_sec:g} с; допуск Wink={args.reference_tolerance:g} с", flush=True)
     print("[ПРИНЦИП] lead = PDT-edge Flussonic − PDT-edge Wink reference; обе временные метки нормализуются в UTC.", flush=True)
     stop_event = threading.Event()
     def stop_handler(*_):
@@ -379,7 +431,7 @@ def main():
         stop_event.set()
     signal.signal(signal.SIGINT, stop_handler)
     signal.signal(signal.SIGTERM, stop_handler)
-    ref_monitor = ReferenceMonitor(args.reference_period, stop_event, args.alarm_sec)
+    ref_monitor = ReferenceMonitor(args.reference_period, stop_event, args.reference_tolerance)
     ref_monitor.start()
     report_flag = out_dir / "report.now"
     threads = []
