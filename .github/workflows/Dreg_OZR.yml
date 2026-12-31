@@ -37,7 +37,7 @@ jobs:
 
       - name: Run DREG SKALA OZR monitor
         run: |
-          python -u "dreg_ozr,_iptv.py" --out-dir OZR_SKALA --period 2 --slow-period 10 --alarm-sec 90
+          python -u "DREG_OZR_IPTV.py" --out-dir OZR_SKALA --period 2 --slow-period 10 --alarm-sec 90
 
       - name: Commit and push logs
         if: always()
